@@ -2,6 +2,7 @@ import uvicorn
 import sqlite3
 from fastapi import FastAPI
 from fastapi import Depends
+
 app = FastAPI()
 
 
@@ -51,12 +52,6 @@ class Database:
         self.cursor.execute(_author_table_)
         self.conn.commit()
 
-    def insert_table(self, task, message):
-        pass
-        # insertion = '''INSERT INTO tasks (task, message) VALUES (?, ?)'''
-        # self.cursor.execute(insertion, (task, message))
-        # self.conn.commit()
-
     def add_book(self):
         pass
 
@@ -68,12 +63,9 @@ class Database:
 
     def get_all(self):
         pass
-        # self.cursor.execute("SELECT id, task, message FROM tasks")
-        # return self.cursor.fetchall()
 
     def close_func(self):
         self.conn.close()
-
 
 
 def get_db():
@@ -89,3 +81,9 @@ if __name__ == "__main__":
     uvicorn.run("main:app", host="127.0.0.1", port=8000, reload=True)
 
 # or use "python -m uvicorn main:app --reload" to run the server locally #
+
+# ---- Code Snippets For Later ---- #
+
+ # For app.get fetchall #
+    # self.cursor.execute("SELECT id, task, message FROM tasks")
+    # return self.cursor.fetchall()
