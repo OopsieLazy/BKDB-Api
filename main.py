@@ -56,8 +56,19 @@ class Database:
         if self.cursor.fetchone()[0] == 0:
             self.seed_dewie()
 
-    def add_book(self):
-        pass
+    def add_book(self, ddc_id, title, synop, date_published, auth_name):
+        self.cursor.execute("SELECT author FROM author_information WHERE auther_name = ?", (auth_name, ))
+        row = self.cursor.fetchone()
+
+        if row[0]:
+            author_id = row[0]
+        else:
+            self.cursor.execute("INSERT INTO author_information (author_name) VALUE (?)", auth_name)
+            author_id = self.cursor.lastrowid
+
+        self.cursor.execute("INSERT INTO book_store (ddc_id, book_title, book_synopsis, date_published, author_id) VALUES (?, ?, ?, ?, ?)",(ddc_id, title, synop, date_published, author_id))
+        self.conn.commit()
+        return self.cursor.lastrowid
 
     def delete_book(self):
         pass
@@ -65,8 +76,13 @@ class Database:
     def fetch_data(self):
         pass
 
+    def fetch_book(self, book_title):
+        self.cursor.execute("SELECT book FROM book_store WHERE booktitle = ?", book_title)
+        return self.cursor.fetchone() and self.fetch_data()
+
     def get_all(self):
-        pass
+        self.cursor.execute('''SELECT ddc_class, ddc_label FROM dewie_catalog''')
+        return self.cursor.fetchall()
 
     def seed_dewie(self):
         _dewie_seed_ = [(0, None, None, 'General Works'), (0, 0, None, 'Computer Science, Knowledge, and Systems'), (0, 10, None, 'Bibliographies'), (0, 20, None, 'Library and Information Sciences'), (0, 30, None, 'Encyclopedias and Books of Facts'), (0, 40, None, 'Unassigned'), (0, 50, None, 'Magazines, Journals and Serials'), (0, 60, None, 'Associations, Organizations and Museums'), (0, 70, None, 'News Media, Journalism and Publishing'), (0, 80, None, 'Quotations'), (0, 90, None, 'Manuscripts and Rare Books'),
@@ -92,9 +108,14 @@ def get_db():
     return db
 
 @app.get("/")
+def root():
+    return {f"message: {'The Beginning'}"}
+
+@app.get("/dewie")
 def root(db = Depends(get_db)):
     lines = db.get_all()
     return {f"message: {lines}"}
+
 
 if __name__ == "__main__":
     uvicorn.run("main:app", host="127.0.0.1", port=8000, reload=True)
