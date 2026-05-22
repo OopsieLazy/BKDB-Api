@@ -57,13 +57,13 @@ class Database:
             self.seed_dewie()
 
     def add_book(self, ddc_id, title, synop, date_published, auth_name):
-        self.cursor.execute("SELECT author FROM author_information WHERE auther_name = ?", (auth_name, ))
+        self.cursor.execute("SELECT author_id FROM author_information WHERE author_name = ?", (auth_name, ))
         row = self.cursor.fetchone()
 
-        if row[0]:
+        if row is not None:
             author_id = row[0]
         else:
-            self.cursor.execute("INSERT INTO author_information (author_name) VALUE (?)", auth_name)
+            self.cursor.execute("INSERT INTO author_information (author_name) VALUES (?)", (auth_name, ))
             author_id = self.cursor.lastrowid
 
         self.cursor.execute("INSERT INTO book_store (ddc_id, book_title, book_synopsis, date_published, author_id) VALUES (?, ?, ?, ?, ?)",(ddc_id, title, synop, date_published, author_id))
@@ -74,11 +74,12 @@ class Database:
         pass
 
     def fetch_data(self):
-        pass
+        self.cursor.execute("SELECT * FROM book_store")
+        return self.cursor.fetchall()
 
     def fetch_book(self, book_title):
-        self.cursor.execute("SELECT book FROM book_store WHERE booktitle = ?", book_title)
-        return self.cursor.fetchone() and self.fetch_data()
+        self.cursor.execute("SELECT b.*, a.author_name FROM book_store b JOIN author_information a on b.author_id = a.author_id WHERE book_title = ?", (book_title, ))
+        return self.cursor.fetchall()
 
     def get_all(self):
         self.cursor.execute('''SELECT ddc_class, ddc_label FROM dewie_catalog''')
@@ -116,9 +117,19 @@ def root(db = Depends(get_db)):
     lines = db.get_all()
     return {f"message: {lines}"}
 
+@app.get("/books")
+def root(db = Depends(get_db)):
+    lines = db.fetch_data()
+    return {f"message: {lines}"}
+
+@app.get("/books/{title}")
+def root(title: str, db = Depends(get_db)):
+    book = db.fetch_book(title)
+    return {"book": book}
 
 if __name__ == "__main__":
     uvicorn.run("main:app", host="127.0.0.1", port=8000, reload=True)
+
 
 # or use "python -m uvicorn main:app --reload" to run the server locally #
 
