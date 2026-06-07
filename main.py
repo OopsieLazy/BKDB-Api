@@ -84,8 +84,9 @@ class Database:
         self.conn.commit()
         return self.cursor.lastrowid
 
-    def delete_book(self):
-        pass
+    def delete_book(self, book_title):
+        self.cursor.execute("DELETE FROM book_store WHERE book_title =?", (book_title,))
+        self.conn.commit()
 
     def fetch_data(self):
         self.cursor.execute("SELECT * FROM book_store")
@@ -262,14 +263,25 @@ def root(db = Depends(get_db)):
     lines = db.fetch_data()
     return {"message": lines}
 
+
+    # Searches and Deletions
+
+# Type title after books to find book
 @app.get("/books/{title}")
 def root(title: str, db = Depends(get_db)):
     book = db.fetch_book(title)
     return {"book": book}
 
+# Type title name after delete to remove #
+@app.get("/delete/{title}")
+def root(title: str, db = Depends(get_db)):
+    db.delete_book(title)
+    return {"deleted": title}
+
+
 if __name__ == "__main__":
     # db = Database()
-    # db.add_book(400, 'Second book', 'test', '02/03/2023', 'Zash')
+    # db.add_book(510, 'Second book', 'test', '2023-03-01', 'Zash')
     uvicorn.run("main:app", host="127.0.0.1", port=8000, reload=True)
 
 
