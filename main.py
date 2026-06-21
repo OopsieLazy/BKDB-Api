@@ -101,6 +101,10 @@ class Database:
                             WHERE b.book_title = ?""", (book_title, ))
         return self.cursor.fetchall()
 
+    def fetch_authors(self):
+        self.cursor.execute("""SELECT author_name FROM author_information""",)
+        return self.cursor.fetchall()
+
     def get_all(self):
         self.cursor.execute('''SELECT c.class_id, c.class_label, d.division_id, d.division_label FROM ddc_class c JOIN ddc_division d ON c.class_id = d.class_id ORDER BY c.class_id, d.division_id''')
         return self.cursor.fetchall()
@@ -251,7 +255,7 @@ def get_db():
 
 @app.get("/")
 def root():
-    return {f"message: {'Type Book/{title} including the title you wish to search for into search bar'}"}
+    return {f"message: {'Type Book/{title} or look at authors in the /authors section. Title is the book you wish to search for'}"}
 
 @app.get("/dewie")
 def root(db = Depends(get_db)):
@@ -263,6 +267,10 @@ def root(db = Depends(get_db)):
     lines = db.fetch_data()
     return {"message": lines}
 
+@app.get("/authors")
+def root(db = Depends(get_db)):
+    lines = db.fetch_authors()
+    return {"author": lines}
 
     # Searches and Deletions
 
@@ -271,6 +279,12 @@ def root(db = Depends(get_db)):
 def root(title: str, db = Depends(get_db)):
     book = db.fetch_book(title)
     return {"book": book}
+
+    # NEEDS REPAIRS --> POST METHOD AND FRONTEND TO BOOT: REACT TAILWIND? #
+@app.get("/add/{division_id, title, synop, date_published, auth_name}")
+def root(division_id: str, title, synop: str, date_published: str, auth_name: str, db = Depends(get_db)):
+    db.add_book(division_id, title, synop, date_published, auth_name)
+    return {f"Book added: {title}"}
 
 # Type title name after delete to remove #
 @app.get("/delete/{title}")
