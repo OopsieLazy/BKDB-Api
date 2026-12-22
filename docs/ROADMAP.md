@@ -1,0 +1,154 @@
+# Roadmap
+
+> **Owner-approved direction (2026-12-21 prompt):** build the Bookshelf
+> database/API/React frontend as a Dewey Decimal home library tracker and a
+> personal Goodreads replacement (read/not-read checklist, reading status,
+> ratings/reviews, shelves, accounts, Goodreads library port). AI-assisted code
+> only, industry-standard git/PR workflow, tracked CI/docs, local-only AI rules.
+>
+> Only the owner can approve, reorder, remove, or add milestones; agents may
+> propose changes. Status values: `Done`, `In progress`, `Approved`, `Blocked`.
+
+## Summary
+
+| # | Milestone | Outcome | Status |
+| --- | --- | --- | --- |
+| M0 | Foundation | Worktree-safe repo hygiene, contributor/style/architecture docs, roadmap, ADR, local AI rules/skills, PR template, CI | **Done** (2026-12-21) |
+| M1 | Backend industry refactor | FastAPI `app/` package (SQLAlchemy models, Pydantic schemas, crud, routers, corrected Dewey seed), FK enforcement, pytest suite, legacy DB migration script | **Done** (2026-12-21) |
+| M2 | React frontend foundation | Strict TypeScript Vite app: API module, library list/search/filter by Dewey, add book form, book detail/edit/delete, empty/error states, tests | Approved |
+| M2.5 | ISBN lookup & covers | ISBN-10/13 validation/normalization; Open Library primary + Google Books fallback; server-side caching; cover display/prefill; tests | Approved |
+| M3 | Reading tracker + Goodreads port | Read/not-read checklist + status (want to read / reading / read), ratings, reviews, shelves/tags, dates, pages; Goodreads CSV import (preview, idempotent upsert, errors) + export-compatible output | Approved |
+| M4 | Accounts & profiles | ADR first: local profiles vs password auth; then accounts/profiles, per-user library/reading data, safe boundaries | Approved |
+| M5 | Library organization polish | Full Dewey call numbers/sections, home location/shelf, cover uploads/local cache, stats, backup/restore, release/ops docs | Approved |
+
+## M0 — Foundation (Done 2026-12-21)
+
+**Goal:** a clean, documented, verify-first starting point in a separate
+working copy so AI-assisted work can proceed without risking the original folder.
+
+- [x] Separate git worktree `../BKDB-Api-ai` on short-lived branch; untracked
+  frontend scaffold and HTML reference copied in; original folder untouched.
+- [x] Tracked repo hygiene: `.gitignore`, `.gitattributes`, `.editorconfig`,
+  untrack `.idea/`, `__pycache__/`, `bookshelf.db`, unrelated `Research Papers/`
+  (kept on disk, ignored).
+- [x] Tracked project docs: `README.md`, `CONTRIBUTING.md`, `CHANGELOG.md`,
+  `LICENSE` (MIT), `docs/STYLE.md`, `docs/ARCHITECTURE.md`, `docs/ROADMAP.md`,
+  `docs/DEVELOPMENT.md`, `docs/decisions/0000-template.md`,
+  `docs/decisions/0001-architecture.md`.
+- [x] Tracked CI workflow (backend + conditional frontend job) and PR template.
+- [x] Local-only (git-ignored) `deepseek.md`, `AGENTS.md`, `opencode.jsonc`,
+  `docs/skills.md`, `docs/HANDOFF.md`, and repo-scoped skills
+  (`verify-bookshelf`, `add-api-feature`, `prepare-pr`).
+- [x] Senior review note for M0.
+
+**Exit criteria:** clean `git status` except ignored local files; docs/roadmap
+present; local OpenCode instructions load `deepseek.md`; M0 committed and
+verified.
+
+## M1 — Backend industry refactor (Done 2026-12-21)
+
+**Goal:** replace the single-file `main.py` with the industry-standard layout
+from the explained review while keeping the owner's plain voice and fixing all
+confirmed API/database bugs.
+
+- [x] `app/` package: `config.py`, `database.py` (SQLite FK hook + `get_db`
+  yield), `models.py` (Dewey class/division/section, authors, books, images),
+  `schemas.py` (BookCreate/BookUpdate/BookRead, AuthorRead, Dewey read schemas),
+  `crud.py` (no HTTP; case-insensitive author find/create; joined queries;
+  search/filter/pagination; cascade image delete), `seed.py` (DDC 23 labels with
+  corrected 200s), `routers/` (`books`, `authors`, `dewey`), `main.py`
+  (lifespan create+seed, CORS, `/health`).
+- [x] REST semantics: POST create (201), GET read/list (200/404), PATCH partial
+  update (200/422), DELETE by id (204/404), DELETE only one row with duplicate
+  titles, missing books 404 not empty list, clear validation errors.
+- [x] One-time `scripts/migrate_legacy_db.py`: read old `bookshelf.db` schema
+  unchanged, write new schema (authors, books, images, corrected seed); never
+  modify original.
+- [x] Tooling: `requirements.txt`, `requirements-dev.txt`, `pyproject.toml`
+  (ruff + pytest), `.env.example`; fix README quick start.
+- [x] Tests: health, create/read/list/search/patch/delete, 404/422, author
+  reuse case-insensitive, same-title books separate, FK enforcement, Dewey
+  seed/200s labels/seed-once, CORS, legacy migration (21 tests passing).
+- [x] Verification: `ruff check .`, `ruff format --check .`, `pytest` all pass;
+  senior review note `docs/reviews/2026-12-21-m1-backend-refactor-review.md`;
+  live uvicorn + migration smokes passed; docs updated.
+- [x] Remove the obsolete single-file `main.py` from the branch (history keeps
+  it; migration script documents legacy schema).
+
+**Exit criteria:** fresh server starts with corrected seed; full pytest suite
+green; legacy migration preserves data on a copy; docs/commands accurate.
+
+## M2 — React frontend foundation (Approved)
+
+**Goal:** replace the Vite starter with the real library interface in strict
+TypeScript.
+
+- [ ] Migrate `frontend/` to React 19 + Vite + strict TypeScript; keep plain
+  CSS design tokens (or confirm change), oxlint/eslint, Vitest + Testing Library.
+- [ ] API module (`src/api/...`) with shared error parsing; Vite `/api` proxy
+  to `http://127.0.0.1:8000`.
+- [ ] Library view: list/grid, search, filters (author, Dewey class/division,
+  read status later), pagination/empty/loading/error states.
+- [ ] Add Book form: title, author, synopsis, publication date, Dewey division
+  select (nested classes → divisions); ISBN input placeholder for M2.5.
+- [ ] Book detail/edit/delete with accessible confirmation; responsive,
+  keyboard-friendly, AA contrast.
+- [ ] Tests + build + lint/typecheck green; review note.
+
+## M2.5 — ISBN lookup and covers (Approved)
+
+- [ ] Validate/normalize ISBN-10/13 (checksum, strip CSV/Excel artifacts) and
+  store normalized ISBNs.
+- [ ] Server-side lookup endpoint with provider adapter: Open Library primary
+  (edition JSON, authors, cover ID; descriptive User-Agent) → Google Books
+  fallback; timeouts, rate-limit-friendly caching in SQLite, no arbitrary URLs.
+- [ ] Cover path/URL stored in `book_images`; placeholder when missing; show
+  attribution; never fetch unsanitized URLs.
+- [ ] UI: lookup by ISBN prefills the add/edit form (title, author(s),
+  synopsis, date, pages, publisher, cover) and requires user confirmation.
+- [ ] Tests for normalization, provider success/fallback/errors, caching, UI
+  states; ADR for provider choice/attribution.
+
+## M3 — Reading tracker + Goodreads library port (Approved)
+
+**Goal:** the app works as a personal Goodreads replacement and can import an
+existing Goodreads library.
+
+- [ ] Schema/migration (introduce Alembic here or earlier if first schema
+  change arrives): reading entries with status (`want_to_read`, `reading`,
+  `read`), read/not-read checklist, rating 1–5, review/private notes, date
+  added, date read, progress/pages, owned copies; shelves/tags; Goodreads book
+  id + source metadata; multiple authors support if needed.
+- [ ] ADR for reading data model and Goodreads CSV mapping.
+- [ ] Goodreads CSV import: upload → validation/preview/dry-run → import;
+  handle ISBN/ISBN13 normalization, rating/review/date parsing, shelves, owned
+  copies, duplicate/idempotent re-import, per-row error report; never scrape
+  Goodreads. Export Goodreads-compatible CSV later in the milestone.
+- [ ] Frontend: Read shelf / library checklist, status filters, rating/review
+  editing, shelves/tags, import page with preview/results, stats.
+- [ ] Tests: CSV fixtures, idempotent re-import, malformed rows, UI flows;
+  review + docs.
+
+## M4 — Accounts & profiles (Approved; ADR required first)
+
+- [ ] ADR comparing local profiles (no password, good for localhost) vs real
+  authentication (password/session/token) for LAN exposure.
+- [ ] Implement chosen model: account/profile creation/selection, per-user
+  library/reading data isolation, safe defaults, password hashing if auth is
+  chosen, tests for authorization boundaries.
+- [ ] Frontend account menu/profile switcher; documentation for privacy/backup.
+
+## M5 — Library organization polish & release (Approved)
+
+- [ ] Full Dewey call number field (`dewey_number`, e.g. `005.133`), optional
+  section support; curate section seed data with attribution/licensing note.
+- [ ] Home location/shelf/box tracking; tags; cover upload/local cache with
+  size/type validation; backup/restore and export.
+- [ ] Stats/dashboard; performance and accessibility pass; dependency audit;
+  release checklist/tag; CHANGELOG and docs finalized.
+
+## Approval log
+
+| Date | Change | Approved by |
+| --- | --- | --- |
+| 2026-12-21 | Initial roadmap created from owner prompt and six clarification answers: separate worktree, SQLAlchemy + migrate data, TypeScript + plain CSS, M0+M1 first, PR flow + tracked CI, Dewey/ISBN first then Goodreads CSV; app should become a Goodreads replacement with read checklist and accounts. | Owner |

@@ -1,0 +1,17 @@
+# Normalise text files to LF so Windows and Linux checkouts stay identical.
+* text=auto eol=lf
+
+# Binary assets should never be line-ending converted.
+*.png binary
+*.ico binary
+*.icns binary
+*.jpg binary
+*.jpeg binary
+*.jfif binary
+*.gif binary
+*.pdf binary
+*.db binary
+*.sqlite binary
+*.sqlite3 binary
+*.woff binary
+*.woff2 binary

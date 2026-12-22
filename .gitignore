@@ -1,0 +1,62 @@
+# --- Python -----------------------------------------------------------------
+venv/
+.venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.coverage
+htmlcov/
+
+# --- Local data & secrets ---------------------------------------------------
+*.db
+*.db-shm
+*.db-wal
+*.sqlite
+*.sqlite3
+.env
+.env.*
+!.env.example
+
+# --- Frontend / Node --------------------------------------------------------
+node_modules/
+frontend/dist/
+frontend/dist-ssr/
+coverage/
+*.tsbuildinfo
+.vite/
+
+# --- Editors & operating systems -------------------------------------------
+.idea/
+.vscode/
+*.swp
+.DS_Store
+Thumbs.db
+
+# --- Logs -------------------------------------------------------------------
+*.log
+npm-debug.log*
+
+# --- Local-only references & research --------------------------------------
+# Kept on the owner's machine; not part of the public project source.
+Research Papers/
+Bookshelf API explained.html
+
+# --- Local-only AI/workflow tooling ----------------------------------------
+# Operating rules, agent entry points, skills and handoff notes stay local.
+# Shared engineering standards live in tracked CONTRIBUTING.md / docs/.
+.deepseek/
+.opencode/
+.claude/
+.cursor/
+.codex/
+.windsurf/
+deepseek.md
+AGENTS.md
+CLAUDE.md
+GEMINI.md
+opencode.jsonc
+docs/skills.md
+docs/HANDOFF.md
