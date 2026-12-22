@@ -1,0 +1,103 @@
+"""The /api/books endpoints: GET, POST, PATCH, and DELETE.
+
+REST pattern: the URL names the thing, the HTTP method says what to do:
+  GET    /api/books        list / search books
+  POST   /api/books        create a book           -> 201 Created
+  GET    /api/books/{id}   get one book            -> 404 if missing
+  PATCH  /api/books/{id}   change some fields      -> 404 if missing
+  DELETE /api/books/{id}   delete a book           -> 204 No Content
+
+Routers handle HTTP only; the database work lives in crud.py.
+"""
+
+from typing import Annotated
+
+from fastapi import APIRouter, Depends, HTTPException, Query, status
+from sqlalchemy.orm import Session
+
+from app import crud
+from app.database import get_db
+from app.models import Book
+from app.schemas import BookCreate, BookRead, BookUpdate
+
+router = APIRouter(prefix="/books", tags=["books"])
+
+# "This parameter is a Session, fetched by calling get_db()." Naming it once
+# saves repeating Annotated[Session, Depends(get_db)] in every endpoint.
+DbSession = Annotated[Session, Depends(get_db)]
+
+
+def get_book_or_404(book_id: int, db: DbSession) -> Book:
+    """Reusable dependency: load {book_id} or stop with a 404.
+
+    GET, PATCH, and DELETE all need this, so the "not found" check is written
+    only once.
+    """
+    book = crud.get_book(db, book_id)
+    if book is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Book not found")
+    return book
+
+
+# Any endpoint with a `book: BookFromPath` parameter receives the loaded book.
+BookFromPath = Annotated[Book, Depends(get_book_or_404)]
+
+
+def _require_division(db: Session, division_id: int) -> None:
+    """Pydantic checks the 0..990 range; only the DB knows what exists."""
+    if crud.get_division(db, division_id) is None:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
+            detail=f"Dewey division {division_id} does not exist",
+        )
+
+
+@router.get("", response_model=list[BookRead])
+def list_books(
+    db: DbSession,
+    search: Annotated[
+        str | None,
+        Query(description="Matches title or author, partial, any case"),
+    ] = None,
+    author_id: int | None = None,
+    division_id: int | None = None,
+    skip: Annotated[int, Query(ge=0)] = 0,
+    limit: Annotated[int, Query(ge=1, le=200)] = 50,
+):
+    """Search/filter the library; returns a list sorted by title then id."""
+    return crud.list_books(
+        db,
+        search=search,
+        author_id=author_id,
+        division_id=division_id,
+        skip=skip,
+        limit=limit,
+    )
+
+
+@router.post("", response_model=BookRead, status_code=status.HTTP_201_CREATED)
+def create_book(payload: BookCreate, db: DbSession):
+    """Create a book. `payload` has already passed every BookCreate rule."""
+    _require_division(db, payload.division_id)
+    return crud.create_book(db, payload)
+
+
+@router.get("/{book_id}", response_model=BookRead)
+def read_book(book: BookFromPath):
+    """Return one book (the dependency already loaded it or raised 404)."""
+    return book
+
+
+@router.patch("/{book_id}", response_model=BookRead)
+def update_book(payload: BookUpdate, book: BookFromPath, db: DbSession):
+    """Change only the fields included in the JSON body."""
+    # Only validate the division if the request actually changes it.
+    if payload.division_id is not None:
+        _require_division(db, payload.division_id)
+    return crud.update_book(db, book, payload)
+
+
+@router.delete("/{book_id}", status_code=status.HTTP_204_NO_CONTENT)
+def delete_book(book: BookFromPath, db: DbSession) -> None:
+    """Delete exactly one book by id; returns 204 with no body."""
+    crud.delete_book(db, book)
