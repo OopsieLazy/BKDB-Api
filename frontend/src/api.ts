@@ -5,7 +5,7 @@
  * `{"detail": "message"}` for HTTPException and `{"detail": [{loc, msg}, ...]}`
  * for validation errors (422); this module turns either into a readable Error.
  */
-import type { Author, Book, BookFilters, BookInput, DeweyClass } from './types'
+import type { Author, Book, BookFilters, BookInput, DeweyClass, IsbnLookup } from './types'
 
 const API_BASE = '/api'
 
@@ -159,4 +159,8 @@ export function listAuthors(signal?: AbortSignal): Promise<Author[]> {
 
 export function listDewey(signal?: AbortSignal): Promise<DeweyClass[]> {
   return request<DeweyClass[]>('/dewey', { signal })
+}
+
+export function lookupIsbn(isbn: string): Promise<IsbnLookup> {
+  return request<IsbnLookup>(`/isbn/${encodeURIComponent(isbn.trim())}`)
 }

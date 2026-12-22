@@ -24,6 +24,11 @@ export interface Book {
   title: string
   synopsis: string | null
   date_published: string | null
+  isbn_10: string | null
+  isbn_13: string | null
+  publisher: string | null
+  page_count: number | null
+  cover_url: string | null
   author: Author
   division: Division
   created_at: string
@@ -37,6 +42,24 @@ export interface BookInput {
   division_id: number
   synopsis: string | null
   date_published: string | null
+  isbn?: string | null
+  publisher?: string | null
+  page_count?: number | null
+  cover_url?: string | null
+}
+
+/** Metadata returned by GET /api/isbn/{isbn}; not yet a stored book. */
+export interface IsbnLookup {
+  title: string
+  author_name: string
+  synopsis: string | null
+  date_published: string | null
+  publisher: string | null
+  page_count: number | null
+  isbn_10: string | null
+  isbn_13: string
+  cover_url: string | null
+  source: 'open_library' | 'google_books'
 }
 
 /** Query filters supported by GET /api/books. */

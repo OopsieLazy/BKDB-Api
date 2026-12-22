@@ -8,9 +8,10 @@ import {
   listAuthors,
   listBooks,
   listDewey,
+  lookupIsbn,
   updateBook,
 } from './api'
-import type { Author, Book, DeweyClass } from './types'
+import type { Author, Book, DeweyClass, IsbnLookup } from './types'
 
 vi.mock('./api', async (importOriginal) => {
   const actual = await importOriginal<typeof import('./api')>()
@@ -22,6 +23,7 @@ vi.mock('./api', async (importOriginal) => {
     createBook: vi.fn(),
     updateBook: vi.fn(),
     deleteBook: vi.fn(),
+    lookupIsbn: vi.fn(),
   }
 })
 
@@ -31,6 +33,7 @@ const mockedListDewey = vi.mocked(listDewey)
 const mockedCreateBook = vi.mocked(createBook)
 const mockedUpdateBook = vi.mocked(updateBook)
 const mockedDeleteBook = vi.mocked(deleteBook)
+const mockedLookupIsbn = vi.mocked(lookupIsbn)
 
 const dewey: DeweyClass[] = [
   {
@@ -59,6 +62,11 @@ const joy: Book = {
   title: 'The Joy of x',
   synopsis: 'A guided tour of math.',
   date_published: '2012-10-02',
+  isbn_10: '0306406152',
+  isbn_13: '9780306406157',
+  publisher: 'Wiley',
+  page_count: 316,
+  cover_url: 'https://covers.openlibrary.org/b/id/12345-L.jpg',
   author: { id: 1, name: 'Steven Strogatz' },
   division: { id: 510, code: '510', label: 'Mathematics', class_id: 500 },
   created_at: '2026-12-21T10:00:00',
@@ -70,10 +78,28 @@ const dune: Book = {
   title: 'Dune',
   synopsis: 'Desert planet.',
   date_published: null,
+  isbn_10: null,
+  isbn_13: null,
+  publisher: null,
+  page_count: null,
+  cover_url: null,
   author: { id: 3, name: 'Frank Herbert' },
   division: { id: 510, code: '510', label: 'Mathematics', class_id: 500 },
   created_at: '2026-12-22T09:00:00',
   updated_at: null,
+}
+
+const lookupMetadata: IsbnLookup = {
+  title: 'Dune',
+  author_name: 'Frank Herbert',
+  synopsis: 'Desert planet.',
+  date_published: '1965-08-01',
+  publisher: 'Chilton',
+  page_count: 412,
+  isbn_10: '0441172717',
+  isbn_13: '9780441172719',
+  cover_url: 'https://covers.openlibrary.org/b/id/9-L.jpg',
+  source: 'open_library',
 }
 
 beforeEach(() => {
@@ -101,6 +127,10 @@ describe('Bookshelf App', () => {
     expect(within(detail).getByRole('heading', { name: 'The Joy of x' })).toBeInTheDocument()
     expect(within(detail).getByText('by Steven Strogatz')).toBeInTheDocument()
     expect(within(detail).getByText('A guided tour of math.')).toBeInTheDocument()
+    expect(within(detail).getByText('9780306406157')).toBeInTheDocument()
+    expect(
+      within(detail).getByRole('img', { name: 'Cover of The Joy of x' }),
+    ).toHaveAttribute('src', 'https://covers.openlibrary.org/b/id/12345-L.jpg')
     expect(within(detail).getByRole('button', { name: 'Edit book' })).toBeInTheDocument()
     expect(within(detail).getByRole('button', { name: 'Delete book' })).toBeInTheDocument()
   })
@@ -178,11 +208,72 @@ describe('Bookshelf App', () => {
         division_id: 510,
         date_published: null,
         synopsis: 'Desert planet.',
+        isbn: null,
+        publisher: null,
+        page_count: null,
+        cover_url: null,
       }),
     )
     expect(await screen.findByRole('heading', { name: 'Dune' })).toBeInTheDocument()
     expect(screen.getByText('Added “Dune” to your library.')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: /Dune/ })).toHaveAttribute('aria-pressed', 'true')
+  })
+
+  it('looks up an ISBN and prefills metadata and cover before saving', async () => {
+    const user = userEvent.setup()
+    mockedListBooks.mockResolvedValue([])
+    mockedLookupIsbn.mockResolvedValue(lookupMetadata)
+    mockedCreateBook.mockResolvedValue({
+      ...dune,
+      synopsis: 'Desert planet.',
+      date_published: '1965-08-01',
+      isbn_10: '0441172717',
+      isbn_13: '9780441172719',
+      publisher: 'Chilton',
+      page_count: 412,
+      cover_url: 'https://covers.openlibrary.org/b/id/9-L.jpg',
+    })
+    render(<App />)
+    await screen.findByRole('heading', { name: 'Your shelves are empty' })
+
+    await user.click(screen.getByRole('button', { name: 'Add a book' }))
+    const form = screen.getByRole('form', { name: 'Add a book' })
+    await user.click(within(form).getByRole('button', { name: 'Look up ISBN' }))
+    expect(screen.getByText('Enter an ISBN first.')).toBeInTheDocument()
+
+    await user.type(within(form).getByLabelText('ISBN (optional)'), '978-0-441-17271-9')
+    await user.click(within(form).getByRole('button', { name: 'Look up ISBN' }))
+    await waitFor(() => expect(mockedLookupIsbn).toHaveBeenCalledWith('978-0-441-17271-9'))
+
+    await waitFor(() => expect(within(form).getByLabelText('Title')).toHaveValue('Dune'))
+    expect(within(form).getByLabelText('Author')).toHaveValue('Frank Herbert')
+    expect(within(form).getByLabelText('Publisher (optional)')).toHaveValue('Chilton')
+    expect(within(form).getByLabelText('Pages (optional)')).toHaveValue(412)
+    expect(within(form).getByLabelText('Publication date (optional)')).toHaveValue('1965-08-01')
+    expect(within(form).getByLabelText('Synopsis (optional)')).toHaveValue('Desert planet.')
+    expect(within(form).getByLabelText('ISBN (optional)')).toHaveValue('9780441172719')
+    expect(within(form).getByRole('status')).toHaveTextContent('Found on Open Library')
+    expect(within(form).getByRole('img', { name: 'Cover for Dune' })).toHaveAttribute(
+      'src',
+      'https://covers.openlibrary.org/b/id/9-L.jpg',
+    )
+
+    await user.selectOptions(within(form).getByLabelText('Dewey division'), '510')
+    await user.click(within(form).getByRole('button', { name: 'Add book' }))
+    await waitFor(() =>
+      expect(mockedCreateBook).toHaveBeenCalledWith({
+        title: 'Dune',
+        author_name: 'Frank Herbert',
+        division_id: 510,
+        date_published: '1965-08-01',
+        synopsis: 'Desert planet.',
+        isbn: '9780441172719',
+        publisher: 'Chilton',
+        page_count: 412,
+        cover_url: 'https://covers.openlibrary.org/b/id/9-L.jpg',
+      }),
+    )
+    expect(await screen.findByRole('img', { name: 'Cover of Dune' })).toBeInTheDocument()
   })
 
   it('shows a server error in the form and keeps the draft', async () => {

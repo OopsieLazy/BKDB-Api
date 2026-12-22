@@ -26,6 +26,7 @@ export function BookDetail({ book, onEdit, onDelete }: BookDetailProps) {
   const [deleting, setDeleting] = useState(false)
   const [deleteError, setDeleteError] = useState<string | null>(null)
   const headingId = 'book-detail-title'
+  const isbn = book.isbn_13 ?? book.isbn_10
 
   async function handleDelete() {
     setDeleting(true)
@@ -41,8 +42,20 @@ export function BookDetail({ book, onEdit, onDelete }: BookDetailProps) {
   return (
     <article className="panel-card detail-card" aria-labelledby={headingId}>
       <p className="eyebrow">Book details</p>
-      <h2 id={headingId}>{book.title}</h2>
-      <p className="detail-author">by {book.author.name}</p>
+
+      <div className="detail-top">
+        {book.cover_url ? (
+          <img className="detail-cover" src={book.cover_url} alt={`Cover of ${book.title}`} />
+        ) : (
+          <div className="detail-cover detail-cover--empty" aria-hidden="true">
+            {book.division.code}
+          </div>
+        )}
+        <div>
+          <h2 id={headingId}>{book.title}</h2>
+          <p className="detail-author">by {book.author.name}</p>
+        </div>
+      </div>
 
       <dl className="detail-grid">
         <div>
@@ -62,6 +75,18 @@ export function BookDetail({ book, onEdit, onDelete }: BookDetailProps) {
         <div>
           <dt>Added to library</dt>
           <dd>{formatDay(book.created_at)}</dd>
+        </div>
+        <div>
+          <dt>ISBN</dt>
+          <dd>{isbn ?? 'Not recorded'}</dd>
+        </div>
+        <div>
+          <dt>Pages</dt>
+          <dd>{book.page_count ? String(book.page_count) : 'Not recorded'}</dd>
+        </div>
+        <div>
+          <dt>Publisher</dt>
+          <dd>{book.publisher ?? 'Not recorded'}</dd>
         </div>
       </dl>
 
