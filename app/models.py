@@ -88,6 +88,12 @@ class Book(Base):
     title: Mapped[str] = mapped_column(String(300), index=True)
     synopsis: Mapped[str | None] = mapped_column(Text)
     date_published: Mapped[date | None] = mapped_column(Date)
+    isbn_10: Mapped[str | None] = mapped_column(String(10), index=True)
+    isbn_13: Mapped[str | None] = mapped_column(String(13), index=True)
+    publisher: Mapped[str | None] = mapped_column(String(200))
+    page_count: Mapped[int | None]
+    # A cover URL/path only; cover bytes never live in SQLite.
+    cover_url: Mapped[str | None] = mapped_column(String(500))
     author_id: Mapped[int] = mapped_column(ForeignKey("authors.id"), index=True)
     division_id: Mapped[int] = mapped_column(ForeignKey("ddc_divisions.id"), index=True)
     # The database fills created_at on INSERT; updated_at is bumped on UPDATE.
@@ -112,3 +118,14 @@ class BookImage(Base):
     image_path: Mapped[str] = mapped_column(String(500))
 
     book: Mapped[Book] = relationship(back_populates="images")
+
+
+class IsbnLookupCache(Base):
+    """Cached provider response for an ISBN, so repeat lookups do not hit the network."""
+
+    __tablename__ = "isbn_lookup_cache"
+
+    isbn_13: Mapped[str] = mapped_column(String(13), primary_key=True)
+    source: Mapped[str] = mapped_column(String(40))
+    payload: Mapped[str] = mapped_column(Text)
+    fetched_at: Mapped[datetime] = mapped_column(server_default=func.now())

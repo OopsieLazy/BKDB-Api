@@ -8,13 +8,26 @@ SQLAlchemy sends values as bound parameters (like ? placeholders), so queries
 here are protected from SQL injection automatically.
 """
 
+import json
 from collections.abc import Sequence
+from datetime import UTC, datetime, timedelta
 
+from pydantic import ValidationError
 from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session, joinedload, selectinload
 
-from app.models import Author, Book, BookImage, DeweyClass, DeweyDivision
-from app.schemas import BookCreate, BookUpdate
+from app.isbn import normalize_isbn
+from app.models import (
+    Author,
+    Book,
+    BookImage,
+    DeweyClass,
+    DeweyDivision,
+    IsbnLookupCache,
+)
+from app.schemas import BookCreate, BookUpdate, IsbnLookup
+
+ISBN_CACHE_MAX_AGE = timedelta(days=30)
 
 
 def _escape_like(value: str) -> str:
@@ -102,6 +115,8 @@ def list_books(
             or_(
                 Book.title.ilike(pattern, escape="\\"),
                 Book.author.has(Author.name.ilike(pattern, escape="\\")),
+                Book.isbn_13.ilike(pattern, escape="\\"),
+                Book.isbn_10.ilike(pattern, escape="\\"),
             )
         )
     if author_id is not None:
@@ -123,10 +138,16 @@ def create_book(db: Session, data: BookCreate) -> Book:
         raise ValueError(f"Dewey division {data.division_id} does not exist")
 
     author = get_or_create_author(db, data.author_name)
+    pair = normalize_isbn(data.isbn) if data.isbn else None
     book = Book(
         title=data.title,
         synopsis=data.synopsis,
         date_published=data.date_published,
+        isbn_10=pair.isbn10 if pair else None,
+        isbn_13=pair.isbn13 if pair else None,
+        publisher=data.publisher,
+        page_count=data.page_count,
+        cover_url=data.cover_url,
         author=author,
         division=division,
     )
@@ -142,6 +163,15 @@ def create_book(db: Session, data: BookCreate) -> Book:
 def update_book(db: Session, book: Book, data: BookUpdate) -> Book:
     """Apply only the fields the client actually sent."""
     changes = data.model_dump(exclude_unset=True)
+    if "isbn" in changes:
+        raw_isbn = changes.pop("isbn")
+        if raw_isbn:
+            pair = normalize_isbn(raw_isbn)
+            book.isbn_10 = pair.isbn10
+            book.isbn_13 = pair.isbn13
+        else:
+            book.isbn_10 = None
+            book.isbn_13 = None
     if "author_name" in changes:
         book.author = get_or_create_author(db, changes.pop("author_name"))
     if "division_id" in changes:
@@ -163,7 +193,41 @@ def delete_book(db: Session, book: Book) -> None:
 
 
 def get_book_images(db: Session, book_id: int) -> Sequence[BookImage]:
-    """Return image rows for a book (used by tests and future cover features)."""
+    """Return image rows for a book (reserved for future uploaded gallery images)."""
     return db.scalars(
         select(BookImage).where(BookImage.book_id == book_id).order_by(BookImage.id)
     ).all()
+
+
+# --- ISBN lookup cache ------------------------------------------------------
+
+
+def get_cached_isbn_lookup(db: Session, isbn_13: str) -> IsbnLookup | None:
+    """Return a fresh cached lookup payload, or None if missing/stale/corrupt."""
+    row = db.get(IsbnLookupCache, isbn_13)
+    if row is None:
+        return None
+    if row.fetched_at is not None:
+        fetched = row.fetched_at
+        if fetched.tzinfo is not None:
+            fetched = fetched.astimezone(UTC).replace(tzinfo=None)
+        if datetime.now(UTC).replace(tzinfo=None) - fetched > ISBN_CACHE_MAX_AGE:
+            return None
+    try:
+        return IsbnLookup.model_validate(json.loads(row.payload))
+    except (ValueError, ValidationError):
+        # Corrupt cache should never break lookups; just refetch.
+        return None
+
+
+def save_cached_isbn_lookup(db: Session, result: IsbnLookup) -> None:
+    """Store or refresh one lookup result, keyed by normalized ISBN-13."""
+    row = db.get(IsbnLookupCache, result.isbn_13)
+    payload = result.model_dump_json()
+    if row is None:
+        db.add(IsbnLookupCache(isbn_13=result.isbn_13, source=result.source, payload=payload))
+    else:
+        row.source = result.source
+        row.payload = payload
+        row.fetched_at = datetime.now(UTC).replace(tzinfo=None)
+    db.commit()

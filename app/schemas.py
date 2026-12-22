@@ -12,8 +12,38 @@ never leaks into responses unless it is added here on purpose.
 """
 
 from datetime import date, datetime
+from urllib.parse import urlparse
 
 from pydantic import BaseModel, ConfigDict, Field, computed_field, field_validator
+
+from app.isbn import normalize_isbn
+
+
+def _check_isbn(value: str | None) -> str | None:
+    """Validate an ISBN at the API edge; blank strings mean 'not provided'."""
+    if value is None:
+        return None
+    cleaned = value.strip()
+    if not cleaned:
+        return None
+    normalize_isbn(cleaned)  # raises ValueError -> FastAPI 422 naming this field
+    return cleaned
+
+
+def _check_cover_url(value: str | None) -> str | None:
+    """Accept only http(s) URLs for covers, never local file or script schemes."""
+    if value is None:
+        return None
+    cleaned = value.strip()
+    if not cleaned:
+        return None
+    parsed = urlparse(cleaned)
+    if parsed.scheme not in {"http", "https"} or not parsed.netloc:
+        raise ValueError("cover_url must be an http(s) URL")
+    if len(cleaned) > 500:
+        raise ValueError("cover_url must be 500 characters or fewer")
+    return cleaned
+
 
 # --- Dewey (output only) ----------------------------------------------------
 
@@ -55,6 +85,21 @@ class AuthorRead(BaseModel):
     name: str
 
 
+class IsbnLookup(BaseModel):
+    """Metadata returned by an ISBN provider lookup (not stored as a book yet)."""
+
+    title: str
+    author_name: str
+    synopsis: str | None = None
+    date_published: date | None = None
+    publisher: str | None = None
+    page_count: int | None = None
+    isbn_10: str | None = None
+    isbn_13: str
+    cover_url: str | None = None
+    source: str  # "open_library" or "google_books"
+
+
 # --- Books ------------------------------------------------------------------
 
 
@@ -78,10 +123,25 @@ class BookCreate(BaseModel):
     title: str = Field(min_length=1, max_length=300)
     synopsis: str | None = Field(default=None, max_length=5000)
     date_published: date | None = None
+    # Raw ISBN from the user; validated here and normalized in crud.py.
+    isbn: str | None = Field(default=None, max_length=32)
+    publisher: str | None = Field(default=None, max_length=200)
+    page_count: int | None = Field(default=None, ge=1, le=20000)
+    cover_url: str | None = None
     # The client sends an author NAME; crud.py finds or creates the row.
     author_name: str = Field(min_length=1, max_length=200)
     # 0..990 covers every real division; the router checks that the row exists.
     division_id: int = Field(ge=0, le=990)
+
+    @field_validator("isbn")
+    @classmethod
+    def _validate_isbn(cls, value: str | None) -> str | None:
+        return _check_isbn(value)
+
+    @field_validator("cover_url")
+    @classmethod
+    def _validate_cover_url(cls, value: str | None) -> str | None:
+        return _check_cover_url(value)
 
 
 class BookUpdate(BaseModel):
@@ -92,6 +152,10 @@ class BookUpdate(BaseModel):
     title: str | None = Field(default=None, min_length=1, max_length=300)
     synopsis: str | None = Field(default=None, max_length=5000)
     date_published: date | None = None
+    isbn: str | None = Field(default=None, max_length=32)
+    publisher: str | None = Field(default=None, max_length=200)
+    page_count: int | None = Field(default=None, ge=1, le=20000)
+    cover_url: str | None = None
     author_name: str | None = Field(default=None, min_length=1, max_length=200)
     division_id: int | None = Field(default=None, ge=0, le=990)
 
@@ -104,6 +168,16 @@ class BookUpdate(BaseModel):
             raise ValueError("cannot be null")
         return value
 
+    @field_validator("isbn")
+    @classmethod
+    def _validate_isbn(cls, value: str | None) -> str | None:
+        return _check_isbn(value)
+
+    @field_validator("cover_url")
+    @classmethod
+    def _validate_cover_url(cls, value: str | None) -> str | None:
+        return _check_cover_url(value)
+
 
 class BookRead(BaseModel):
     """What the API returns for a book: real keys, nested author/division."""
@@ -114,6 +188,11 @@ class BookRead(BaseModel):
     title: str
     synopsis: str | None
     date_published: date | None
+    isbn_10: str | None
+    isbn_13: str | None
+    publisher: str | None
+    page_count: int | None
+    cover_url: str | None
     author: AuthorRead
     division: DivisionRead
     created_at: datetime

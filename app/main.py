@@ -13,8 +13,9 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.config import settings
-from app.database import Base, SessionLocal, engine
-from app.routers import authors, books, dewey
+from app.database import SessionLocal
+from app.migrations import run_migrations
+from app.routers import authors, books, dewey, isbn
 from app.seed import seed_dewey
 
 
@@ -22,11 +23,11 @@ from app.seed import seed_dewey
 async def lifespan(_app: FastAPI):
     """Startup and shutdown work.
 
-    Everything before `yield` runs once when the server starts: create any
-    missing tables from models.py, then seed the Dewey tables if empty.
-    The old main.py did this on every request; here it happens once.
+    Everything before `yield` runs once when the server starts: bring the
+    schema up to date with Alembic migrations, then seed the Dewey tables if
+    empty. The old main.py did this on every request; here it happens once.
     """
-    Base.metadata.create_all(bind=engine)
+    run_migrations()
     with SessionLocal() as db:
         seed_dewey(db)
     yield
@@ -50,6 +51,7 @@ app.add_middleware(
 app.include_router(books.router, prefix="/api")
 app.include_router(authors.router, prefix="/api")
 app.include_router(dewey.router, prefix="/api")
+app.include_router(isbn.router, prefix="/api")
 
 
 @app.get("/health", tags=["meta"])
