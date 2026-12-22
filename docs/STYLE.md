@@ -81,7 +81,7 @@ and AI contributors. It preserves the plain, practical voice of the original
   example a division that does not exist) return clear `422`/`404` details.
 - CORS is configured from `CORS_ORIGINS`; Vite proxies `/api` in development.
 
-## 5. Frontend (from M2)
+## 5. Frontend (`frontend/`)
 
 - React 19 + Vite + strict TypeScript, function components, local state where
   possible.

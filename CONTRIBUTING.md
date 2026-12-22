@@ -37,7 +37,7 @@ can continue without chat history.
 - **Security/privacy by default:** local-first, no telemetry or required
   accounts, validate at boundaries, secrets never enter git, database files and
   `.env` are ignored, external URLs are constructed from known providers only.
-- **Frontend (from M2):** React 19 + Vite + strict TypeScript, design-token
+- **Frontend (`frontend/`):** React 19 + Vite + strict TypeScript, design-token
   CSS, components use an `api` module (never raw `fetch` in components),
   accessible keyboard/focus/contrast, Vitest + Testing Library tests.
 - **Dependencies:** prefer platform features and small libraries; justify a new

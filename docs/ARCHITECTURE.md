@@ -1,7 +1,9 @@
 ﻿# Architecture
 
-> **Status:** Current through M0 foundation and M1 backend refactor
-> (2026-12-21). Features are tracked in [`ROADMAP.md`](ROADMAP.md).
+> **Status:** Current through **M2 React frontend foundation** (2026-12-22),
+> on top of M1 backend refactor and M0 foundation. Features are tracked in
+> [`ROADMAP.md`](ROADMAP.md). Key decisions are in
+> [`decisions/`](decisions/) (ADR 0001 architecture, ADR 0002 frontend).
 
 ## 1. What we are building
 
@@ -27,39 +29,78 @@ single-user library.
 ## 2. System at a glance
 
 ```
-â”Œâ”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”
-â”‚ frontend/  React 19 + Vite    â”‚   (M2+)
-â”‚ strict TypeScript, plain CSS  â”‚
-â”‚ api module â†’ /api/*           â”‚
-â””â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”¬â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”˜
-               â”‚ HTTP/JSON (dev proxy or same origin)
-â”Œâ”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â–¼â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”
-â”‚ backend: app/ (FastAPI)       â”‚
-â”‚                               â”‚
-â”‚ routers/  â†’ crud.py â†’ models  â”‚
-â”‚    â†‘          â†‘               â”‚
-â”‚ schemas.py  config/database   â”‚
-â”‚                               â”‚
-â”‚ ISBN lookup service (M2.5)    â”‚
-â”‚  Open Library â†’ Google Books  â”‚
-â”‚  cached in SQLite + covers    â”‚
-â””â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”¬â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”˜
-               â”‚ SQLAlchemy 2 (SQLite, FK enforced per connection)
-        â”Œâ”€â”€â”€â”€â”€â”€â–¼â”€â”€â”€â”€â”€â”€â”
-        â”‚ bookshelf.dbâ”‚  (local, git-ignored)
-        â””â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”˜
+┌──────────────────────────────────────────────┐
+│ frontend/  React 19 + Vite + strict TS       │
+│ plain CSS tokens, accessible components      │
+│ api.ts → /api/* (Vite dev proxy in dev)      │
+└───────────────────────┬──────────────────────┘
+                        │ HTTP/JSON
+┌───────────────────────▼──────────────────────┐
+│ backend: app/ (FastAPI)                      │
+│                                              │
+│ routers/ → crud.py → models.py               │
+│    ↑          ↑                              │
+│ schemas.py  config.py / database.py          │
+│                                              │
+│ ISBN lookup service (M2.5)                   │
+│  Open Library → Google Books, cached SQLite  │
+└───────────────────────┬──────────────────────┘
+                        │ SQLAlchemy 2 (SQLite, FK enforced per connection)
+                 ┌──────▼───────┐
+                 │ bookshelf.db │  (local, git-ignored)
+                 └──────────────┘
 ```
 
-## 3. Backend layers
+## 3. Components
+
+### 3.1 Frontend (`frontend/`)
+
+| Item | Value |
+| --- | --- |
+| Stack | React 19, Vite 8, strict TypeScript, plain CSS custom-property tokens |
+| Tests | Vitest + Testing Library + jsdom (2 files, 18 tests) |
+| Lint | oxlint (clean, zero warnings) |
+| Build (M2) | 73.45 KB gzip JS (`index-DkST2v5y.js`), 2.63 KB gzip CSS (`index-C2DcCDbv.css`), 0.38 KB gzip HTML |
+| Dev transport | `npm run dev` at `localhost:5173`; `vite.config.ts` proxies `/api` → `http://127.0.0.1:8000` |
+
+Responsibilities and files:
+
+| Path | Purpose |
+| --- | --- |
+| `src/api.ts` | Sole fetch layer: `/api` base, JSON headers, query strings, 204 handling, FastAPI string/array error normalization, network/abort handling, typed methods (`listBooks`, `createBook`, `updateBook`, `deleteBook`, `listAuthors`, `listDewey`) |
+| `src/types.ts` | TypeScript API shapes mirroring `app/schemas.py` (`Book`, `Author`, `Division`, `DeweyClass`, `BookInput`, `BookFilters`) |
+| `src/App.tsx` | Library loading, search form, author/Dewey filters with clear, "Load more" pagination (`skip`/`limit`, 12 per page), loading/empty/error/retry states, selection and view/edit/add panel modes, local list updates, polite notice, semantic header/brand |
+| `src/components/BookForm.tsx` | Shared Add/Edit form: required title/author/division, optional date/synopsis, inline field errors, `aria-invalid`/`aria-describedby`, server error alert, disabled saving state |
+| `src/components/BookDetail.tsx` | Detail view with Dewey class/division, formatted dates, synopsis, Edit action, two-step confirmed Delete, delete error display |
+| `src/styles.css` | Design tokens, paper-green visual system, focus rings, responsive two-column → single-column layout, AA contrast, reduced-motion rule |
+| `src/test/setup.ts` | jest-dom matchers + Testing Library cleanup for Vitest |
+| `src/api.test.ts`, `src/App.test.tsx` | API client tests (mocked fetch) and UI behavior/integration tests (mocked API module) |
+| `vite.config.ts` | React plugin, dev proxy, Vitest jsdom setup |
+| `tsconfig.json` | Strict TypeScript (`strict`, no unused locals/params, `verbatimModuleSyntax`) |
+| `index.html`, `public/favicon.svg` | App shell title/meta and book favicon |
+
+UI conventions:
+
+- **Components never call `fetch`.** All requests go through `src/api.ts`.
+- **Local state first.** Filters/search/selection live in `App`; no global
+  state library or router until navigation needs them (ADR 0002).
+- **Async safety.** List/metadata effects use `AbortController`; cancelled
+  requests are ignored by name (works across jsdom/browser realms).
+- **Accessible by default.** Real buttons, labelled inputs, pressed state on
+  book cards, error alerts, polite status regions, keyboard-friendly
+  confirmation for deletes, visible focus, reduced-motion support.
+- **No stale selection.** Changing filters closes an open edit/detail panel.
+
+### 3.2 Backend layers
 
 Request flow for a write:
 
 ```
-React form â†’ POST /api/books (JSON body)
-  â†’ rÄuter/schemas: BookCreate validation (422 on bad input)
-  â†’ router: checks Dewey division exists (422 if not)
-  â†’ crud.create_book: find or create author, insert book, commit
-  â†’ BookRead response: 201 Created with nested author + division
+React form (BookForm) → api.ts POST /api/books (JSON body)
+  → schemas.py BookCreate validation (422 naming the field on bad input)
+  → router: checks Dewey division exists (422 if not)
+  → crud.create_book: find or create author, insert book, commit
+  → BookRead response: 201 Created with nested author + division
 ```
 
 | Layer | File(s) | Responsibility |
@@ -69,12 +110,12 @@ React form â†’ POST /api/books (JSON body)
 | Database plumbing | `app/database.py` | Engine, session factory, `get_db()` yield dependency, SQLite `PRAGMA foreign_keys = ON` connect hook, `Base` |
 | Tables | `app/models.py` | `DeweyClass`, `DeweyDivision`, `DeweySection`, `Author`, `Book`, `BookImage` |
 | Schemas | `app/schemas.py` | Input/output validation and JSON shapes (`BookCreate`, `BookUpdate`, `BookRead`, `AuthorRead`, `DeweyClassRead`, `DivisionRead`) |
-| Database operations | `app/crud.py` | Pure DB logic, no HTTP: authors, Dewey tree, books; joined queries avoid N+1; pagination/search/filter; cascade delete images |
+| Database operations | `app/crud.py` | Pure DB logic, no HTTP: authors, Dewey tree, books; joined queries avoid N+1; escaped search/filter/pagination; cascade delete images |
 | Routers | `app/routers/books.py`, `authors.py`, `dewey.py` | HTTP endpoints, shared `get_book_or_404` dependency, status codes, error mapping |
 | Seed | `app/seed.py` | Idempotent DDC 23 class/division labels (200s corrected) |
 | Legacy import | `scripts/migrate_legacy_db.py` | One-time copy from old `book_store`/`author_information`/`ddc_*` schema into new tables; original file read-only |
 
-### Design rules
+#### Backend design rules
 
 - **Thin routers, reusable CRUD.** Business/SQL logic stays out of route
   handlers so it can be reused by scripts and future features.
@@ -143,7 +184,7 @@ import.
 ### Invariants
 
 - **Dewey labels match DDC summaries**; 200s use divisions (210 Philosophy and
-  Theory of Religion â€¦ 290 Other Religions), not the old 29x section labels.
+  Theory of Religion … 290 Other Religions), not the old 29x section labels.
 - **Authors are reused case-insensitively** (trim whitespace; compare lower).
 - **Books with the same title stay separate**; deletes/updates use `id`.
 - **Deleting a book removes its image rows** (cascade + ORM relationship).
@@ -154,42 +195,61 @@ import.
 
 ```
 .
-â”œâ”€â”€ app/
-â”‚   â”œâ”€â”€ __init__.py
-â”‚   â”œâ”€â”€ main.py          builds app: lifespan, CORS, routers, /health
-â”‚   â”œâ”€â”€ config.py        settings from env/.env
-â”‚   â”œâ”€â”€ database.py      engine, SessionLocal, get_db, FK hook, Base
-â”‚   â”œâ”€â”€ models.py        SQLAlchemy tables
-â”‚   â”œâ”€â”€ schemas.py       Pydantic request/response schemas
-â”‚   â”œâ”€â”€ crud.py          database operations (no HTTP)
-â”‚   â”œâ”€â”€ seed.py          Dewey classes/divisions seed (DDC 23 labels)
-â”‚   â””â”€â”€ routers/
-â”‚       â”œâ”€â”€ books.py     /api/books
-â”‚       â”œâ”€â”€ authors.py   /api/authors
-â”‚       â””â”€â”€ dewey.py     /api/dewey
-â”œâ”€â”€ scripts/
-â”‚   â””â”€â”€ migrate_legacy_db.py   one-time old bookshelf.db â†’ new schema
-â”œâ”€â”€ tests/
-â”‚   â”œâ”€â”€ conftest.py      fresh temp DB per test
-â”‚   â”œâ”€â”€ test_books.py
-â”‚   â”œâ”€â”€ test_dewey_and_authors.py
-â”‚   â””â”€â”€ test_migration.py
-â”œâ”€â”€ docs/                architecture, roadmap, style, development, ADRs, reviews
-â”œâ”€â”€ frontend/            React + TypeScript app (M2+, scaffold preserved locally)
-â”œâ”€â”€ DOCUMENTATION/       original owner notes/reference images
-â”œâ”€â”€ .github/             CI workflow + PR template
-â”œâ”€â”€ requirements.txt     runtime deps
-â”œâ”€â”€ requirements-dev.txt runtime + pytest/httpx/ruff
-â”œâ”€â”€ pyproject.toml       ruff + pytest config
-â”œâ”€â”€ .env.example
-â”œâ”€â”€ CONTRIBUTING.md
-â”œâ”€â”€ CHANGELOG.md
-â””â”€â”€ README.md
+├── app/
+│   ├── __init__.py
+│   ├── main.py          builds app: lifespan, CORS, routers, /health
+│   ├── config.py        settings from env/.env
+│   ├── database.py      engine, SessionLocal, get_db, FK hook, Base
+│   ├── models.py        SQLAlchemy tables
+│   ├── schemas.py       Pydantic request/response schemas
+│   ├── crud.py          database operations (no HTTP)
+│   ├── seed.py          Dewey classes/divisions seed (DDC 23 labels)
+│   └── routers/
+│       ├── books.py     /api/books
+│       ├── authors.py   /api/authors
+│       └── dewey.py     /api/dewey
+├── frontend/
+│   ├── src/
+│   │   ├── App.tsx              library shell, filters, panel modes, states
+│   │   ├── main.tsx             React mount
+│   │   ├── api.ts               typed fetch layer + error normalization
+│   │   ├── types.ts             API types mirroring schemas.py
+│   │   ├── styles.css           design tokens + responsive/accessibility CSS
+│   │   ├── components/
+│   │   │   ├── BookForm.tsx     shared Add/Edit form with validation
+│   │   │   └── BookDetail.tsx   detail view + confirmed delete
+│   │   ├── test/setup.ts        Vitest/RTL setup
+│   │   ├── api.test.ts          API client tests (mocked fetch)
+│   │   └── App.test.tsx         UI behavior/integration tests
+│   ├── public/favicon.svg
+│   ├── index.html
+│   ├── vite.config.ts   React plugin, /api dev proxy, Vitest jsdom config
+│   ├── tsconfig.json    strict TypeScript
+│   ├── package.json / package-lock.json / README.md
+├── scripts/
+│   ├── migrate_legacy_db.py   one-time old bookshelf.db → new schema
+│   └── __init__.py
+├── tests/
+│   ├── conftest.py      fresh temp DB per test
+│   ├── test_books.py
+│   ├── test_dewey_and_authors.py
+│   └── test_migration.py
+├── docs/                architecture, roadmap, style, development, ADRs, reviews
+├── DOCUMENTATION/       original owner notes/reference images
+├── .github/             CI workflow + PR template
+├── requirements.txt     runtime deps
+├── requirements-dev.txt runtime + pytest/httpx/ruff
+├── pyproject.toml       ruff + pytest config
+├── .env.example
+├── CONTRIBUTING.md
+├── CHANGELOG.md
+└── README.md
 ```
 
 Local-only and git-ignored: `deepseek.md`, `AGENTS.md`, `opencode.jsonc`,
 `.opencode/`, `docs/HANDOFF.md`, `docs/skills.md`, `Bookshelf API explained.html`,
-`Research Papers/`, `venv/`, `*.db`, `.env`.
+`Research Papers/`, `venv/`, `frontend/node_modules/`, `frontend/dist/`,
+`*.db`, `.env`.
 
 ## 6. API surface (M1)
 
@@ -211,6 +271,9 @@ Local-only and git-ignored: `deepseek.md`, `AGENTS.md`, `opencode.jsonc`,
   git. No secrets in repo; `.env` ignored.
 - **Input validation at boundaries** via Pydantic schemas + DB constraints.
 - **SQL injection resistant** via ORM/bound parameters.
+- **Frontend safety.** React escapes text automatically; no
+  `dangerouslySetInnerHTML`; API errors surface as text; no tokens or secrets
+  in the bundle.
 - **External services (future ISBN lookup)** are server-side only, constructed
   from fixed provider URLs (never arbitrary user URLs), with timeouts, user
   agent, rate-limit-friendly caching, and source attribution. Cover images are
@@ -242,8 +305,11 @@ Local-only and git-ignored: `deepseek.md`, `AGENTS.md`, `opencode.jsonc`,
 
 ## 9. Verification and change discipline
 
-- Backend gate: `ruff check .`, `ruff format --check .`, `pytest` (fresh temp
-  DB per test; migration, FK, validation, CORS, seed-once tests).
-- Frontend gate (from M2): lint, strict typecheck, Vitest/RTL, production build.
+- **Backend gate:** `ruff check .`, `ruff format --check .`, `pytest` (fresh
+  temp DB per test; migration, FK, validation, CORS, seed-once tests; 21 tests).
+- **Frontend gate:** `npm run lint`, `npm run typecheck`, `npm run test`
+  (Vitest/RTL; 18 tests), `npm run build`.
+- **Live dev smoke:** backend on `127.0.0.1:8000` + `npm run dev`; confirm
+  `/api` proxy reaches uvicorn (`/api/dewey` 200, book create/list 201/200).
 - Every PR uses the template, updates roadmap/changelog/docs, and adds a dated
   senior review note in `docs/reviews/`.

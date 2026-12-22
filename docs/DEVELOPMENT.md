@@ -1,18 +1,20 @@
 # Development guide
 
-A beginner-friendly handbook for running, changing, and verifying Bookshelf.
+A beginner-friendly handbook for running, changing, and verifying Bookshelf
+(backend + frontend).
 
 ## 1. Toolchain
 
-| Tool | Minimum | Notes |
+| Tool | Minimum | Verified with |
 | --- | --- | --- |
-| Python | 3.11+ (verified 3.14) | Backend, tests, migration script |
-| pip / venv | bundled with Python | Local virtual environment |
-| Node.js | 20.19+ | Frontend work from M2 (verified 20.20) |
-| npm | 10+ | Frontend dependencies |
-| Git | recent | Conventional Commits + PR flow |
-| ruff | installed from `requirements-dev.txt` | Lint + format |
-| pytest | installed from `requirements-dev.txt` | Tests |
+| Python | 3.11+ | 3.14.2 |
+| pip / venv | bundled with Python | bundled |
+| Node.js | 20.19+ (Vite 8) | 20.20.2 |
+| npm | 10+ | 10.8.2 |
+| ruff | installed from `requirements-dev.txt` | latest from requirements |
+| pytest | installed from `requirements-dev.txt` | latest from requirements |
+| Git | recent | 2.45.1 |
+| oxlint / Vitest / Testing Library | installed from `frontend/package-lock.json` | locked versions |
 
 ## 2. First-time setup
 
@@ -23,14 +25,18 @@ python -m venv venv
 .\venv\Scripts\Activate.ps1
 python -m pip install --upgrade pip
 pip install -r requirements-dev.txt
+cd frontend
+npm install
 ```
 
 Linux/macOS activation: `source venv/bin/activate`.
 
-Copy `.env.example` to `.env` only if you want to change defaults (`.env` is
-ignored by git).
+Copy `.env.example` to `.env` only if you want to change backend defaults
+(`.env` is ignored by git).
 
 ## 3. Everyday commands
+
+### Backend (from repo root, venv active)
 
 | Command | What it does |
 | --- | --- |
@@ -39,11 +45,24 @@ ignored by git).
 | `ruff format --check .` | Verify formatting (use `ruff format .` to apply) |
 | `pytest` | Run all backend tests (fresh temp DB per test) |
 | `python scripts/migrate_legacy_db.py old.db --output bookshelf.db` | One-time import from the original single-file DB schema |
-| `cd frontend && npm install` | Install frontend deps (M2+) |
-| `cd frontend && npm run dev` | Vite dev server (proxies `/api` to the backend) |
-| `cd frontend && npm run lint && npm run typecheck && npm run test && npm run build` | Frontend gate (M2+) |
 
-Open <http://127.0.0.1:8000/docs> for Swagger UI, or `/redoc` for ReDoc.
+Open <http://127.0.0.1:8000/docs> for Swagger UI or `/redoc` for ReDoc.
+
+### Frontend (from `frontend/`)
+
+| Command | What it does |
+| --- | --- |
+| `npm run dev` | Vite dev server at <http://localhost:5173>, proxies `/api` → `http://127.0.0.1:8000` |
+| `npm run lint` | oxlint |
+| `npm run typecheck` | `tsc --noEmit` in strict mode |
+| `npm run test` | Vitest + Testing Library (18 tests) |
+| `npm run test:watch` | Vitest in watch mode |
+| `npm run build` | Type-check + production build into `frontend/dist/` (ignored) |
+| `npm run preview` | Preview the built `dist/` (uses its own server; API proxy is configured only for dev) |
+
+Run the backend in one terminal and `npm run dev` in another. The Vite config
+file is `vite.config.ts` (there must be no leftover `vite.config.js`, because
+Vite would load the JS one instead and the `/api` proxy would disappear).
 
 ## 4. Environment variables
 
@@ -67,10 +86,10 @@ in. Run from the project root or set an absolute `DATABASE_URL`.
 ## 5. Where data lives
 
 - Local DB: `bookshelf.db` in the project root by default (git-ignored).
-- Tests: each test uses a throwaway temporary SQLite file; your real database
-  is never touched.
+- Tests: each backend test uses a throwaway temporary SQLite file; your real
+  database is never touched. Frontend tests mock the API layer/`fetch`.
 - Covers/images: `book_images.image_path` stores a path or URL, never bytes in
-  SQLite (image upload/cache arrives in M5).
+  SQLite (cover upload/cache arrives in M2.5/M5).
 - Legacy DB: keep your original `bookshelf.db` backed up; migration reads it
   and writes a new file, never modifies the original.
 
@@ -89,7 +108,34 @@ The script reads the old file read-only, copies authors/books/images if
 present, seeds the corrected Dewey classes/divisions, and reports counts. It
 refuses to overwrite an existing output file unless `--force` is passed.
 
-## 6. Troubleshooting
+## 6. Verification expectations
+
+Before saying a backend task is done, run from the repo root:
+
+```powershell
+ruff check .
+ruff format --check .
+pytest
+```
+
+Before saying a frontend task is done, run from `frontend/`:
+
+```powershell
+npm run lint
+npm run typecheck
+npm run test
+npm run build
+```
+
+For changes that affect the dev wiring, also smoke-test the proxy: run the
+backend on port 8000 and `npm run dev`, then verify a request to
+`http://127.0.0.1:5173/api/dewey` reaches the API. The GitHub CI workflow runs
+both gates (the frontend job runs automatically now that `frontend/` is tracked).
+
+Never report a check as passing unless you ran it. If something cannot run in
+the current environment, say why and record it in the PR/handoff.
+
+## 7. Troubleshooting
 
 - **`No module named app`** — run `uvicorn app.main:app --reload` from the repo
   root (the folder containing `app/`), not from inside `app/`.
@@ -100,18 +146,12 @@ refuses to overwrite an existing output file unless `--force` is passed.
 - **PowerShell blocks `Activate.ps1`** — run
   `Set-ExecutionPolicy -Scope Process Bypass` for the session, or call
   `.\venv\Scripts\python.exe` directly.
-- **Frontend can't reach API** — ensure the backend runs on port 8000 and the
-  Vite proxy in `frontend/vite.config.*` forwards `/api` there.
-
-## 7. Verification expectations
-
-Before saying a backend task is done, run:
-
-```powershell
-ruff check .
-ruff format --check .
-pytest
-```
-
-Never report a check as passing unless you ran it. If something cannot run in
-the current environment, say why and record it in the PR/handoff.
+- **Frontend can't reach the API / sees HTML 404 from Vite** — ensure the
+  backend runs on port 8000, `frontend/vite.config.ts` is the only Vite config
+  file (no `vite.config.js`), and you started Vite with `npm run dev` from
+  `frontend/`.
+- **TypeScript errors about missing React types** — run `npm install` in
+  `frontend/` (dependencies are not shared with Python).
+- **Port already in use** — stop the other dev server or pass a different
+  `--port` to Vite; the backend port can be changed with `--port`, but update
+  the proxy target in `vite.config.ts` if you do.
