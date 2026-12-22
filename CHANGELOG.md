@@ -16,11 +16,18 @@ versioned releases.
 - Industry-standard FastAPI backend layout (`app/`) with SQLAlchemy models,
   Pydantic schemas, CRUD functions, routers, corrected Dewey seed data, pytest
   coverage, and a one-time legacy `bookshelf.db` migration script.
+- React 19 + Vite + strict TypeScript frontend in `frontend/`: typed API
+  client with FastAPI error parsing, library list/search/author/Dewey filters,
+  "Load more" pagination, Add/Edit form with validation, book detail panel,
+  confirmed delete, loading/empty/error/retry states, plain design-token CSS,
+  and 18 Vitest/Testing Library tests.
 
 ### Changed
 
 - Replaced the original single-file API with the `app/` package while keeping
   the original `bookshelf.db` untouched (migrated to the new schema on demand).
+- Replaced the default Vite JavaScript counter scaffold with the Bookshelf
+  library UI and a dev `/api` proxy to the FastAPI backend (ADR 0002).
 
 ### Removed
 

@@ -1,0 +1,184 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import {
+  ApiError,
+  createBook,
+  deleteBook,
+  isAbortError,
+  listAuthors,
+  listBooks,
+  listDewey,
+  updateBook,
+} from './api'
+import type { Book, BookInput } from './types'
+
+const fetchMock = vi.fn<typeof fetch>()
+
+const book: Book = {
+  id: 1,
+  title: 'The Joy of x',
+  synopsis: 'A guided tour of math.',
+  date_published: '2012-10-02',
+  author: { id: 1, name: 'Steven Strogatz' },
+  division: { id: 510, code: '510', label: 'Mathematics', class_id: 500 },
+  created_at: '2026-12-21T10:00:00',
+  updated_at: null,
+}
+
+const input: BookInput = {
+  title: 'The Joy of x',
+  author_name: 'Steven Strogatz',
+  division_id: 510,
+  synopsis: 'A guided tour of math.',
+  date_published: '2012-10-02',
+}
+
+function jsonResponse(body: unknown, status = 200): Response {
+  return new Response(JSON.stringify(body), {
+    status,
+    headers: { 'Content-Type': 'application/json' },
+  })
+}
+
+beforeEach(() => {
+  fetchMock.mockReset()
+  vi.stubGlobal('fetch', fetchMock)
+})
+
+afterEach(() => {
+  vi.unstubAllGlobals()
+})
+
+describe('books API client', () => {
+  it('lists books with query filters and skips empty params', async () => {
+    fetchMock.mockResolvedValue(jsonResponse([book]))
+
+    await expect(
+      listBooks({ search: 'joy', division_id: 510, author_id: undefined }),
+    ).resolves.toEqual([book])
+
+    expect(fetchMock).toHaveBeenCalledTimes(1)
+    const [url, init] = fetchMock.mock.calls[0]
+    expect(url).toBe('/api/books?search=joy&division_id=510')
+    expect(init?.method).toBeUndefined()
+    expect(new Headers(init?.headers).get('Accept')).toBe('application/json')
+  })
+
+  it('uses /api/books with no query string when filters are empty', async () => {
+    fetchMock.mockResolvedValue(jsonResponse([]))
+    await listBooks()
+    expect(fetchMock.mock.calls[0][0]).toBe('/api/books')
+  })
+
+  it('creates a book with a JSON POST body', async () => {
+    fetchMock.mockResolvedValue(jsonResponse(book, 201))
+
+    await expect(createBook(input)).resolves.toEqual(book)
+
+    const [url, init] = fetchMock.mock.calls[0]
+    expect(url).toBe('/api/books')
+    expect(init?.method).toBe('POST')
+    expect(init?.body).toBe(JSON.stringify(input))
+    expect(new Headers(init?.headers).get('Content-Type')).toBe('application/json')
+  })
+
+  it('updates a book with PATCH and its id in the path', async () => {
+    const updated = { ...book, title: 'The Joy of X' }
+    fetchMock.mockResolvedValue(jsonResponse(updated))
+
+    await expect(updateBook(7, { ...input, title: 'The Joy of X' })).resolves.toEqual(updated)
+
+    const [url, init] = fetchMock.mock.calls[0]
+    expect(url).toBe('/api/books/7')
+    expect(init?.method).toBe('PATCH')
+  })
+
+  it('deletes a book and handles 204 No Content', async () => {
+    fetchMock.mockResolvedValue(new Response(null, { status: 204 }))
+
+    await expect(deleteBook(7)).resolves.toBeUndefined()
+
+    const [url, init] = fetchMock.mock.calls[0]
+    expect(url).toBe('/api/books/7')
+    expect(init?.method).toBe('DELETE')
+  })
+
+  it('loads authors and the Dewey tree', async () => {
+    fetchMock
+      .mockResolvedValueOnce(jsonResponse([{ id: 1, name: 'Steven Strogatz' }]))
+      .mockResolvedValueOnce(
+        jsonResponse([
+          {
+            id: 500,
+            code: '500',
+            label: 'Science',
+            divisions: [{ id: 510, code: '510', label: 'Mathematics', class_id: 500 }],
+          },
+        ]),
+      )
+
+    await expect(listAuthors()).resolves.toEqual([{ id: 1, name: 'Steven Strogatz' }])
+    await expect(listDewey()).resolves.toEqual([
+      {
+        id: 500,
+        code: '500',
+        label: 'Science',
+        divisions: [{ id: 510, code: '510', label: 'Mathematics', class_id: 500 }],
+      },
+    ])
+    expect(fetchMock.mock.calls[0][0]).toBe('/api/authors')
+    expect(fetchMock.mock.calls[1][0]).toBe('/api/dewey')
+  })
+
+  it('formats FastAPI validation error arrays into a readable message', async () => {
+    fetchMock.mockResolvedValue(
+      jsonResponse(
+        {
+          detail: [
+            {
+              loc: ['body', 'title'],
+              msg: 'String should have at least 1 character',
+              type: 'string_too_short',
+            },
+          ],
+        },
+        422,
+      ),
+    )
+
+    const error = await createBook(input).catch((caught: unknown) => caught)
+    expect(error).toBeInstanceOf(ApiError)
+    expect(error).toMatchObject({
+      status: 422,
+      message: 'title: String should have at least 1 character',
+    })
+  })
+
+  it('formats object/string error details and 404s', async () => {
+    fetchMock.mockResolvedValue(jsonResponse({ detail: 'Book not found' }, 404))
+
+    await expect(deleteBook(99)).rejects.toMatchObject({
+      name: 'ApiError',
+      status: 404,
+      message: 'Book not found',
+    })
+  })
+
+  it('turns network failures into a calm ApiError', async () => {
+    fetchMock.mockRejectedValue(new TypeError('Failed to fetch'))
+
+    await expect(listBooks()).rejects.toMatchObject({
+      name: 'ApiError',
+      status: 0,
+      message: 'Could not reach the library server. Is the API running?',
+    })
+  })
+
+  it('rethrows abort errors so callers can ignore cancelled loads', async () => {
+    const abortError = new DOMException('Aborted', 'AbortError')
+    fetchMock.mockRejectedValue(abortError)
+
+    await expect(listBooks({}, new AbortController().signal)).rejects.toBe(abortError)
+    expect(isAbortError(abortError)).toBe(true)
+    expect(isAbortError(new Error('nope'))).toBe(false)
+  })
+})

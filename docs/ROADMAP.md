@@ -15,7 +15,7 @@
 | --- | --- | --- | --- |
 | M0 | Foundation | Worktree-safe repo hygiene, contributor/style/architecture docs, roadmap, ADR, local AI rules/skills, PR template, CI | **Done** (2026-12-21) |
 | M1 | Backend industry refactor | FastAPI `app/` package (SQLAlchemy models, Pydantic schemas, crud, routers, corrected Dewey seed), FK enforcement, pytest suite, legacy DB migration script | **Done** (2026-12-21) |
-| M2 | React frontend foundation | Strict TypeScript Vite app: API module, library list/search/filter by Dewey, add book form, book detail/edit/delete, empty/error states, tests | Approved |
+| M2 | React frontend foundation | Strict TypeScript Vite app: API module, library list/search/filter by Dewey, load-more pagination, add book form, book detail/edit/delete, empty/error states, tests | **Done** (2026-12-22) |
 | M2.5 | ISBN lookup & covers | ISBN-10/13 validation/normalization; Open Library primary + Google Books fallback; server-side caching; cover display/prefill; tests | Approved |
 | M3 | Reading tracker + Goodreads port | Read/not-read checklist + status (want to read / reading / read), ratings, reviews, shelves/tags, dates, pages; Goodreads CSV import (preview, idempotent upsert, errors) + export-compatible output | Approved |
 | M4 | Accounts & profiles | ADR first: local profiles vs password auth; then accounts/profiles, per-user library/reading data, safe boundaries | Approved |
@@ -78,22 +78,33 @@ confirmed API/database bugs.
 **Exit criteria:** fresh server starts with corrected seed; full pytest suite
 green; legacy migration preserves data on a copy; docs/commands accurate.
 
-## M2 — React frontend foundation (Approved)
+## M2 — React frontend foundation (Done 2026-12-22)
 
 **Goal:** replace the Vite starter with the real library interface in strict
 TypeScript.
 
-- [ ] Migrate `frontend/` to React 19 + Vite + strict TypeScript; keep plain
-  CSS design tokens (or confirm change), oxlint/eslint, Vitest + Testing Library.
-- [ ] API module (`src/api/...`) with shared error parsing; Vite `/api` proxy
-  to `http://127.0.0.1:8000`.
-- [ ] Library view: list/grid, search, filters (author, Dewey class/division,
-  read status later), pagination/empty/loading/error states.
-- [ ] Add Book form: title, author, synopsis, publication date, Dewey division
-  select (nested classes → divisions); ISBN input placeholder for M2.5.
-- [ ] Book detail/edit/delete with accessible confirmation; responsive,
-  keyboard-friendly, AA contrast.
-- [ ] Tests + build + lint/typecheck green; review note.
+- [x] Migrate `frontend/` to React 19 + Vite + strict TypeScript; plain CSS
+  design tokens, oxlint, Vitest + Testing Library.
+- [x] API module (`src/api.ts`) with shared FastAPI error parsing; Vite `/api`
+  proxy to `http://127.0.0.1:8000` (verified live; stale `vite.config.js`
+  removed).
+- [x] Library view: searchable list, author and Dewey division filters with
+  clear, load-more pagination via `skip`/`limit` (12 per page), empty/loading/
+  error/retry states (read-status filters arrive with M3).
+- [x] Add Book form: title, author, synopsis, publication date, Dewey division
+  select (nested classes → divisions); ISBN input arrives in M2.5.
+- [x] Book detail/edit/delete with accessible confirmation; responsive,
+  keyboard-friendly, AA-token contrast, reduced-motion support.
+- [x] Tests + build + lint/typecheck green: `tsc --noEmit` clean, oxlint clean
+  (no warnings), **18 tests** in 2 files, production build 73.45 KB gzip JS /
+  2.63 KB gzip CSS / 0.38 KB HTML; review note
+  `docs/reviews/2026-12-22-m2-frontend-foundation-review.md`; ADR 0002.
+- [x] Live dev proxy smoke with throwaway backend DB (dewey, create 201, search
+  200); temp processes/DB cleaned up.
+
+**Exit criteria:** real library UI works against `/api` through Vite dev proxy,
+gates pass, docs/ADRs updated. Browser visual/axe pass remains recommended for
+M5 hardening; production same-origin serving remains with hosting work.
 
 ## M2.5 — ISBN lookup and covers (Approved)
 
