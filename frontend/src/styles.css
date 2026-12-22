@@ -1,0 +1,696 @@
+/* Bookshelf design tokens and layout.
+   Plain CSS on purpose: small, readable, no framework. Colours are chosen for
+   AA contrast on the warm paper background; interactive states never rely on
+   colour alone (focus rings, labels, text, and aria attributes carry meaning). */
+
+:root {
+  --paper: #f4f1e8;
+  --surface: #fffdf7;
+  --surface-muted: #f8f4ea;
+  --ink: #1e2a24;
+  --ink-soft: #3f4d45;
+  --muted: #56635b;
+  --line: #d8d1c2;
+  --line-strong: #b8ae99;
+  --green: #1f5a41;
+  --green-dark: #164231;
+  --green-soft: #e3efe8;
+  --gold: #7a5315;
+  --gold-soft: #f5ead2;
+  --danger: #9b2c2c;
+  --danger-dark: #7d2020;
+  --danger-soft: #f9e5e3;
+  --focus: #1d5f8a;
+  --shadow: 0 10px 28px rgba(30, 42, 36, 0.08);
+  --radius: 14px;
+  --radius-small: 9px;
+  --font-body: system-ui, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+  --font-display: 'Iowan Old Style', 'Palatino Linotype', Palatino, Georgia, serif;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  color-scheme: light;
+}
+
+body {
+  margin: 0;
+  min-width: 320px;
+  background:
+    radial-gradient(circle at top left, rgba(31, 90, 65, 0.09), transparent 32rem),
+    var(--paper);
+  color: var(--ink);
+  font-family: var(--font-body);
+  font-size: 16px;
+  line-height: 1.55;
+  -webkit-font-smoothing: antialiased;
+}
+
+h1,
+h2,
+h3,
+p,
+dl,
+dd,
+ul {
+  margin: 0;
+}
+
+h1,
+h2,
+h3 {
+  font-family: var(--font-display);
+  font-weight: 600;
+  line-height: 1.2;
+  color: var(--ink);
+}
+
+h1 {
+  font-size: clamp(1.9rem, 3vw, 2.4rem);
+}
+
+h2 {
+  font-size: clamp(1.4rem, 2.2vw, 1.75rem);
+}
+
+h3 {
+  font-size: 1.05rem;
+}
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
+  color: inherit;
+}
+
+button {
+  cursor: pointer;
+}
+
+input,
+select,
+textarea {
+  width: 100%;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-small);
+  background: var(--surface);
+  padding: 0.62rem 0.75rem;
+  min-height: 2.75rem;
+}
+
+textarea {
+  resize: vertical;
+  min-height: 6.5rem;
+}
+
+input::placeholder,
+textarea::placeholder {
+  color: #6b766f;
+}
+
+input:hover,
+select:hover,
+textarea:hover {
+  border-color: var(--green);
+}
+
+:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible {
+  outline-offset: 1px;
+}
+
+.eyebrow {
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: var(--green);
+}
+
+.app {
+  width: min(1180px, calc(100% - 2.5rem));
+  margin: 0 auto;
+  padding: 1.75rem 0 3rem;
+}
+
+/* --- Header --------------------------------------------------------------- */
+
+.site-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1.5rem;
+  padding-bottom: 1.25rem;
+  border-bottom: 1px solid var(--line);
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 0.9rem;
+}
+
+.brand-mark {
+  width: 3rem;
+  height: 3rem;
+  flex: none;
+}
+
+.brand-mark__bg {
+  fill: var(--green);
+}
+
+.brand-mark__page {
+  fill: var(--surface);
+}
+
+.brand-mark__page--shade {
+  fill: #e8dfcb;
+}
+
+.brand-mark__spine {
+  stroke: var(--green-dark);
+  stroke-width: 1.6;
+}
+
+.notice {
+  min-height: 1.9rem;
+  padding: 0.45rem 0.2rem 0;
+  color: var(--green-dark);
+  font-weight: 600;
+}
+
+.notice:empty {
+  visibility: hidden;
+}
+
+/* --- Buttons -------------------------------------------------------------- */
+
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  min-height: 2.75rem;
+  padding: 0.55rem 1rem;
+  border-radius: var(--radius-small);
+  border: 1px solid transparent;
+  font-weight: 650;
+  line-height: 1.2;
+  transition:
+    background-color 150ms ease,
+    border-color 150ms ease,
+    color 150ms ease;
+}
+
+.button:disabled {
+  opacity: 0.62;
+  cursor: not-allowed;
+}
+
+.button--primary {
+  background: var(--green);
+  border-color: var(--green);
+  color: #ffffff;
+}
+
+.button--primary:hover:not(:disabled) {
+  background: var(--green-dark);
+  border-color: var(--green-dark);
+}
+
+.button--secondary {
+  background: var(--surface);
+  border-color: var(--green);
+  color: var(--green-dark);
+}
+
+.button--secondary:hover:not(:disabled) {
+  background: var(--green-soft);
+}
+
+.button--ghost {
+  background: transparent;
+  border-color: var(--line-strong);
+  color: var(--ink-soft);
+}
+
+.button--ghost:hover:not(:disabled) {
+  background: var(--surface-muted);
+  border-color: var(--ink-soft);
+}
+
+.button--danger {
+  background: var(--danger);
+  border-color: var(--danger);
+  color: #ffffff;
+}
+
+.button--danger:hover:not(:disabled) {
+  background: var(--danger-dark);
+  border-color: var(--danger-dark);
+}
+
+/* --- Workspace layout ------------------------------------------------------ */
+
+.workspace {
+  display: grid;
+  grid-template-columns: minmax(0, 1.3fr) minmax(320px, 0.9fr);
+  gap: 1.6rem;
+  align-items: start;
+}
+
+.library {
+  min-width: 0;
+}
+
+.panel {
+  position: sticky;
+  top: 1rem;
+  min-width: 0;
+}
+
+.section-heading {
+  display: flex;
+  align-items: end;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 0.85rem;
+}
+
+.library-count {
+  color: var(--muted);
+  font-size: 0.92rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+/* --- Search & filters ------------------------------------------------------ */
+
+.toolbar {
+  display: grid;
+  grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr) minmax(0, 1fr);
+  gap: 0.8rem;
+  align-items: end;
+  padding: 1rem;
+  margin-bottom: 1rem;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  box-shadow: 0 2px 8px rgba(30, 42, 36, 0.04);
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  min-width: 0;
+  margin-bottom: 0.85rem;
+}
+
+.toolbar .field {
+  margin-bottom: 0;
+}
+
+.field label {
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: var(--ink-soft);
+}
+
+.search-row {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.search-row input {
+  min-width: 0;
+  flex: 1;
+}
+
+.toolbar-clear {
+  grid-column: 1 / -1;
+  justify-self: start;
+  min-height: 2.35rem;
+  padding: 0.35rem 0.8rem;
+  font-size: 0.88rem;
+}
+
+/* --- Banners & states ------------------------------------------------------ */
+
+.banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.9rem;
+  flex-wrap: wrap;
+  padding: 0.8rem 0.95rem;
+  margin-bottom: 1rem;
+  border-radius: var(--radius-small);
+  border: 1px solid var(--line-strong);
+  background: var(--surface);
+}
+
+.banner--error {
+  border-color: #d8a3a0;
+  background: var(--danger-soft);
+  color: #5e1717;
+}
+
+.banner--error .button {
+  min-height: 2.25rem;
+  padding: 0.3rem 0.75rem;
+  background: var(--surface);
+}
+
+.state-message {
+  padding: 2rem 1rem;
+  color: var(--muted);
+  text-align: center;
+}
+
+.empty-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.7rem;
+  padding: 2.2rem 1.4rem;
+  text-align: center;
+  background: var(--surface);
+  border: 1px dashed var(--line-strong);
+  border-radius: var(--radius);
+}
+
+.empty-state p {
+  max-width: 34ch;
+  color: var(--muted);
+}
+
+/* --- Book list ------------------------------------------------------------- */
+
+.book-list {
+  list-style: none;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.7rem;
+}
+
+.book-card {
+  display: flex;
+  width: 100%;
+  gap: 0;
+  padding: 0;
+  text-align: left;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  overflow: hidden;
+  box-shadow: 0 2px 7px rgba(30, 42, 36, 0.04);
+  transition:
+    border-color 150ms ease,
+    box-shadow 150ms ease,
+    transform 150ms ease;
+}
+
+.book-card:hover {
+  border-color: var(--green);
+  box-shadow: var(--shadow);
+  transform: translateY(-1px);
+}
+
+.book-card.is-selected {
+  border-color: var(--green);
+  box-shadow: 0 0 0 1px var(--green), var(--shadow);
+}
+
+.book-spine {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 3.35rem;
+  padding: 0.6rem 0.3rem;
+  background: var(--green);
+  color: #ffffff;
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  writing-mode: vertical-rl;
+  text-orientation: mixed;
+}
+
+.book-card.is-selected .book-spine {
+  background: var(--green-dark);
+}
+
+.book-card-body {
+  display: flex;
+  flex-direction: column;
+  gap: 0.18rem;
+  min-width: 0;
+  padding: 0.85rem 1rem;
+  flex: 1;
+}
+
+.book-card-topline {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.book-card-title {
+  font-family: var(--font-display);
+  font-size: 1.16rem;
+  font-weight: 600;
+  line-height: 1.25;
+  color: var(--ink);
+}
+
+.book-card-year {
+  color: var(--muted);
+  font-size: 0.82rem;
+  white-space: nowrap;
+}
+
+.book-card-author {
+  color: var(--ink-soft);
+  font-weight: 600;
+}
+
+.book-card-meta {
+  color: var(--gold);
+  font-size: 0.82rem;
+  font-weight: 650;
+}
+
+.book-card-synopsis {
+  margin-top: 0.25rem;
+  color: var(--muted);
+  font-size: 0.9rem;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.library-results {
+  display: flex;
+  flex-direction: column;
+  gap: 0.8rem;
+}
+
+.load-more {
+  display: flex;
+  justify-content: center;
+  padding-top: 0.25rem;
+}
+
+/* --- Side panel, form, and detail ----------------------------------------- */
+
+.panel-card {
+  padding: 1.2rem;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+}
+
+.panel-card h2 {
+  margin-top: 0.15rem;
+}
+
+.panel-intro {
+  margin-top: 0.4rem;
+  color: var(--muted);
+  font-size: 0.93rem;
+}
+
+.book-form {
+  margin-top: 1rem;
+}
+
+.field-error {
+  color: var(--danger);
+  font-size: 0.84rem;
+  font-weight: 600;
+}
+
+.form-error {
+  margin: 0.25rem 0 0.75rem;
+  padding: 0.65rem 0.75rem;
+  border-radius: var(--radius-small);
+  background: var(--danger-soft);
+  color: #5e1717;
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+.form-actions,
+.detail-actions,
+.confirm-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+}
+
+.detail-card h2 {
+  margin-top: 0.15rem;
+}
+
+.detail-author {
+  margin-top: 0.3rem;
+  color: var(--ink-soft);
+  font-size: 1.02rem;
+  font-weight: 600;
+}
+
+.detail-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.75rem;
+  margin: 1rem 0;
+  padding: 0.85rem;
+  background: var(--surface-muted);
+  border-radius: var(--radius-small);
+}
+
+.detail-grid dt {
+  color: var(--muted);
+  font-size: 0.76rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.07em;
+}
+
+.detail-grid dd {
+  margin-top: 0.15rem;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.detail-synopsis {
+  margin: 0.9rem 0 1.1rem;
+}
+
+.detail-synopsis h3 {
+  margin-bottom: 0.3rem;
+}
+
+.detail-synopsis p {
+  color: var(--ink-soft);
+  overflow-wrap: anywhere;
+}
+
+.confirm-box {
+  width: 100%;
+  padding: 0.8rem;
+  border: 1px solid #d8a3a0;
+  border-radius: var(--radius-small);
+  background: var(--danger-soft);
+  color: #5e1717;
+}
+
+.confirm-box p {
+  margin-bottom: 0.6rem;
+  font-weight: 600;
+}
+
+.welcome-card p {
+  margin-top: 0.55rem;
+  color: var(--ink-soft);
+}
+
+.welcome-hint {
+  padding-top: 0.65rem;
+  border-top: 1px solid var(--line);
+  color: var(--muted) !important;
+  font-size: 0.9rem;
+}
+
+/* --- Responsive & motion ---------------------------------------------------- */
+
+@media (max-width: 900px) {
+  .workspace {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .panel {
+    position: static;
+  }
+
+  .toolbar {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 560px) {
+  .app {
+    width: min(100% - 1.5rem, 1180px);
+    padding-top: 1rem;
+  }
+
+  .site-header {
+    align-items: flex-start;
+    flex-wrap: wrap;
+    gap: 0.9rem;
+  }
+
+  .search-row {
+    flex-wrap: wrap;
+  }
+
+  .search-row .button {
+    width: 100%;
+  }
+
+  .detail-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .book-spine {
+    flex-basis: 2.75rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition: none !important;
+    scroll-behavior: auto !important;
+  }
+}

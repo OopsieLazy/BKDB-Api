@@ -1,0 +1,162 @@
+/**
+ * API client: every call to the FastAPI backend goes through here.
+ *
+ * Components never build URLs or parse error shapes themselves. FastAPI sends
+ * `{"detail": "message"}` for HTTPException and `{"detail": [{loc, msg}, ...]}`
+ * for validation errors (422); this module turns either into a readable Error.
+ */
+import type { Author, Book, BookFilters, BookInput, DeweyClass } from './types'
+
+const API_BASE = '/api'
+
+interface ValidationProblem {
+  loc?: Array<string | number>
+  msg?: string
+}
+
+interface ErrorPayload {
+  detail?: unknown
+  message?: string
+}
+
+export class ApiError extends Error {
+  readonly status: number
+
+  constructor(message: string, status: number) {
+    super(message)
+    this.name = 'ApiError'
+    this.status = status
+  }
+}
+
+function formatDetail(detail: unknown): string | null {
+  if (typeof detail === 'string' && detail.trim()) {
+    return detail
+  }
+  if (Array.isArray(detail)) {
+    const parts = detail
+      .map((item) => {
+        if (!item || typeof item !== 'object') return null
+        const problem = item as ValidationProblem
+        if (!problem.msg) return null
+        const field = Array.isArray(problem.loc)
+          ? problem.loc.filter((part) => part !== 'body').at(-1)
+          : undefined
+        return field ? `${String(field)}: ${problem.msg}` : problem.msg
+      })
+      .filter((part): part is string => Boolean(part))
+    return parts.length ? parts.join(', ') : null
+  }
+  return null
+}
+
+function errorMessageFromBody(payload: unknown, status: number): string {
+  if (payload && typeof payload === 'object') {
+    const body = payload as ErrorPayload
+    const detail = formatDetail(body.detail)
+    if (detail) return detail
+    if (typeof body.message === 'string' && body.message.trim()) return body.message
+  }
+  return `The server rejected the request (HTTP ${status}).`
+}
+
+/** Turn any thrown value into a sentence safe to show in the UI. */
+export function errorMessage(error: unknown): string {
+  if (error instanceof Error && error.message) return error.message
+  return 'Something went wrong. Please try again.'
+}
+
+export function isAbortError(error: unknown): boolean {
+  // DOMException is not always `instanceof Error` across jsdom/browser realms,
+  // so identify the abort by its shape instead.
+  return (
+    typeof error === 'object' &&
+    error !== null &&
+    'name' in error &&
+    (error as { name?: unknown }).name === 'AbortError'
+  )
+}
+
+async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
+  const headers = new Headers(options.headers)
+  headers.set('Accept', 'application/json')
+  if (options.body !== undefined) {
+    headers.set('Content-Type', 'application/json')
+  }
+
+  let response: Response
+  try {
+    response = await fetch(`${API_BASE}${path}`, { ...options, headers })
+  } catch (error) {
+    // Cancelled requests are not failures; let the caller ignore them.
+    if (isAbortError(error)) throw error
+    throw new ApiError('Could not reach the library server. Is the API running?', 0)
+  }
+
+  if (response.status === 204) {
+    return undefined as T
+  }
+
+  const text = await response.text()
+  let payload: unknown = null
+  if (text) {
+    try {
+      payload = JSON.parse(text)
+    } catch {
+      payload = null
+    }
+  }
+
+  if (!response.ok) {
+    throw new ApiError(errorMessageFromBody(payload, response.status), response.status)
+  }
+  if (payload === null) {
+    throw new ApiError('The server returned an unexpected empty response.', response.status)
+  }
+  return payload as T
+}
+
+function queryString(params: Record<string, string | number | undefined | null>): string {
+  const query = new URLSearchParams()
+  for (const [key, value] of Object.entries(params)) {
+    if (value !== undefined && value !== null && value !== '') {
+      query.set(key, String(value))
+    }
+  }
+  const text = query.toString()
+  return text ? `?${text}` : ''
+}
+
+export function listBooks(filters: BookFilters = {}, signal?: AbortSignal): Promise<Book[]> {
+  const query = queryString({
+    search: filters.search?.trim() || undefined,
+    author_id: filters.author_id,
+    division_id: filters.division_id,
+    skip: filters.skip,
+    limit: filters.limit,
+  })
+  return request<Book[]>(`/books${query}`, { signal })
+}
+
+export function createBook(input: BookInput): Promise<Book> {
+  return request<Book>('/books', { method: 'POST', body: JSON.stringify(input) })
+}
+
+export function updateBook(bookId: number, changes: BookInput): Promise<Book> {
+  return request<Book>(`/books/${bookId}`, {
+    method: 'PATCH',
+    body: JSON.stringify(changes),
+  })
+}
+
+export function deleteBook(bookId: number): Promise<void> {
+  return request<void>(`/books/${bookId}`, { method: 'DELETE' })
+}
+
+export function listAuthors(signal?: AbortSignal): Promise<Author[]> {
+  return request<Author[]>('/authors', { signal })
+}
+
+export function listDewey(signal?: AbortSignal): Promise<DeweyClass[]> {
+  return request<DeweyClass[]>('/dewey', { signal })
+}
