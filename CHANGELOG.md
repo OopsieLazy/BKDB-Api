@@ -20,7 +20,13 @@ versioned releases.
   client with FastAPI error parsing, library list/search/author/Dewey filters,
   "Load more" pagination, Add/Edit form with validation, book detail panel,
   confirmed delete, loading/empty/error/retry states, plain design-token CSS,
-  and 18 Vitest/Testing Library tests.
+  and Vitest/Testing Library tests.
+- ISBN lookup and covers (M2.5): Alembic migrations (baseline + ISBN/cover/
+  cache), ISBN-10/13 validation and normalization, `GET /api/isbn/{isbn}`
+  using Open Library with Google Books fallback and a 30-day SQLite cache,
+  books store ISBNs/publisher/page count/cover URL, ISBN search, Add/Edit form
+  ISBN prefill + cover preview, cover thumbnails in a flatter list view, and
+  single-radius CSS token. ADR 0003.
 
 ### Changed
 
@@ -28,6 +34,9 @@ versioned releases.
   the original `bookshelf.db` untouched (migrated to the new schema on demand).
 - Replaced the default Vite JavaScript counter scaffold with the Bookshelf
   library UI and a dev `/api` proxy to the FastAPI backend (ADR 0002).
+- Replaced rounded per-book cards with a flat cover-thumbnail list and one
+  consistent `--radius` token; lookup errors, loading, and provider source are
+  shown in the form (M2.5 UI direction).
 
 ### Removed
 

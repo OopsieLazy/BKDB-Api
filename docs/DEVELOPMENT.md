@@ -11,6 +11,8 @@ A beginner-friendly handbook for running, changing, and verifying Bookshelf
 | pip / venv | bundled with Python | bundled |
 | Node.js | 20.19+ (Vite 8) | 20.20.2 |
 | npm | 10+ | 10.8.2 |
+| Alembic | installed from `requirements.txt` | startup migrations + CLI |
+| httpx | installed from `requirements.txt` | runtime provider calls + test client |
 | ruff | installed from `requirements-dev.txt` | latest from requirements |
 | pytest | installed from `requirements-dev.txt` | latest from requirements |
 | Git | recent | 2.45.1 |
@@ -40,10 +42,12 @@ Copy `.env.example` to `.env` only if you want to change backend defaults
 
 | Command | What it does |
 | --- | --- |
-| `uvicorn app.main:app --reload` | Start the API at <http://127.0.0.1:8000> with auto-reload |
+| `uvicorn app.main:app --reload` | Start the API at <http://127.0.0.1:8000> (runs Alembic migrations + Dewey seed at startup) |
+| `alembic upgrade head` | Apply migrations manually using `DATABASE_URL` (same migrations startup runs) |
+| `alembic history` | Show migration revisions (`0001_baseline`, `0002_isbn_covers`, ...) |
 | `ruff check .` | Lint Python |
 | `ruff format --check .` | Verify formatting (use `ruff format .` to apply) |
-| `pytest` | Run all backend tests (fresh temp DB per test) |
+| `pytest` | Run all backend tests (39 tests; fresh temp DB per test) |
 | `python scripts/migrate_legacy_db.py old.db --output bookshelf.db` | One-time import from the original single-file DB schema |
 
 Open <http://127.0.0.1:8000/docs> for Swagger UI or `/redoc` for ReDoc.
@@ -55,7 +59,7 @@ Open <http://127.0.0.1:8000/docs> for Swagger UI or `/redoc` for ReDoc.
 | `npm run dev` | Vite dev server at <http://localhost:5173>, proxies `/api` → `http://127.0.0.1:8000` |
 | `npm run lint` | oxlint |
 | `npm run typecheck` | `tsc --noEmit` in strict mode |
-| `npm run test` | Vitest + Testing Library (18 tests) |
+| `npm run test` | Vitest + Testing Library (20 tests) |
 | `npm run test:watch` | Vitest in watch mode |
 | `npm run build` | Type-check + production build into `frontend/dist/` (ignored) |
 | `npm run preview` | Preview the built `dist/` (uses its own server; API proxy is configured only for dev) |
@@ -107,6 +111,31 @@ python scripts/migrate_legacy_db.py "C:\path\to\old\bookshelf.db" --output books
 The script reads the old file read-only, copies authors/books/images if
 present, seeds the corrected Dewey classes/divisions, and reports counts. It
 refuses to overwrite an existing output file unless `--force` is passed.
+
+## 5.1 Database migrations (M2.5+)
+
+Alembic lives in `migrations/` with revisions:
+- `0001_baseline` — Dewey tables, authors, books, book_images (M1 schema)
+- `0002_isbn_covers` — `books.isbn_10/isbn_13/publisher/page_count/cover_url`
+  + indexes and `isbn_lookup_cache`
+
+`uvicorn`/`TestClient` startup calls `app.migrations.run_migrations()`. For a
+brand-new file it runs all revisions; for an existing M1 database without
+`alembic_version` it stamps the baseline (or head if columns already exist) then
+upgrades, preserving existing rows. Never edit a released migration; add
+`0003_...` for the next schema change.
+
+## 5.2 ISBN lookup notes
+
+`GET /api/isbn/{isbn}` validates/normalizes the ISBN, checks the 30-day SQLite
+cache (`isbn_lookup_cache`), then calls Open Library and falls back to Google
+Books (8 s timeout, fixed URLs only, descriptive User-Agent). Open Library
+redirects `/isbn/{isbn}.json` to `/books/OL…M.json`; the client follows one
+redirect only when it stays on an allowlisted provider HTTPS host. Responses
+are cached; 422 = invalid ISBN, 404 = no match, 502 = providers unavailable
+(Google Books can also return 429 when a shared IP hits its daily quota).
+Covers are stored as `books.cover_url` (https URLs) and displayed from the
+provider; cover bytes are not cached locally yet.
 
 ## 6. Verification expectations
 
