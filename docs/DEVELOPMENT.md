@@ -47,7 +47,7 @@ Copy `.env.example` to `.env` only if you want to change backend defaults
 | `alembic history` | Show migration revisions (`0001_baseline`, `0002_isbn_covers`, ...) |
 | `ruff check .` | Lint Python |
 | `ruff format --check .` | Verify formatting (use `ruff format .` to apply) |
-| `pytest` | Run all backend tests (63 tests; fresh temp DB per test) |
+| `pytest` | Run all backend tests (68 tests; fresh temp DB per test) |
 | `python scripts/migrate_legacy_db.py old.db --output bookshelf.db` | One-time import from the original single-file DB schema |
 
 Open <http://127.0.0.1:8000/docs> for Swagger UI or `/redoc` for ReDoc.
@@ -59,7 +59,7 @@ Open <http://127.0.0.1:8000/docs> for Swagger UI or `/redoc` for ReDoc.
 | `npm run dev` | Vite dev server at <http://localhost:5173>, proxies `/api` → `http://127.0.0.1:8000` |
 | `npm run lint` | oxlint |
 | `npm run typecheck` | `tsc --noEmit` in strict mode |
-| `npm run test` | Vitest + Testing Library (42 tests) |
+| `npm run test` | Vitest + Testing Library (45 tests) |
 | `npm run test:watch` | Vitest in watch mode |
 | `npm run build` | Type-check + production build into `frontend/dist/` (ignored) |
 | `npm run preview` | Preview the built `dist/` (uses its own server; API proxy is configured only for dev) |
@@ -77,10 +77,21 @@ API limit 200) and renders a circular 3D cover wheel: drag horizontally or use
 details** opens the selected `/books/:id`. Clicking a side cover spins it to
 the center; `prefers-reduced-motion` snaps without animation.
 
+### Title/author lookup (M3.6+)
+
+On `/books/new` and `/books/:id/edit`, type a title (and optionally author) and
+press **Find editions for cover & ISBN**. The backend calls
+`GET /api/lookup?title=...&author=...` (Open Library search, Google Books
+fallback) and returns up to five candidate editions. Each row shows the cover
+fallback, year, publisher, ISBN, and provider; **Use this edition** prefills
+the form fields, cover preview, and ISBN. Review the fields and save normally;
+nothing is saved by the lookup itself. If no edition matches, keep the typed
+fields or enter an ISBN and use **Look up ISBN**.
+
 ### Routed URLs (M2.6+)
 
 - `/` — library list with search/filters/Load more
-- `/books/new` - add form (ISBN lookup, cover preview, DDC/collection/shelf code)
+- `/books/new` - add form (ISBN lookup, title/author edition lookup, cover preview, DDC/collection/shelf code)
 - `/books/:id` - book detail (deep links fetch `GET /api/books/{id}`)
 - `/books/:id/edit` - edit form
 - `/books/:id/reading` - reading tracker editor (status, rating, dates, shelves, review)
@@ -164,6 +175,12 @@ are cached; 422 = invalid ISBN, 404 = no match, 502 = providers unavailable
 (Google Books can also return 429 when a shared IP hits its daily quota).
 Covers are stored as `books.cover_url` (https URLs) and displayed from the
 provider; cover bytes are not cached locally yet.
+
+Reverse title/author lookup (`GET /api/lookup?title=&author=`) shares the same
+provider safety rules but is live/uncached: Open Library search first, Google
+Books fallback, at most five normalized candidates, title required (422 if
+blank), 502 only when both providers fail. See
+`docs/decisions/0008-reverse-title-author-lookup.md`.
 
 ## 5.3 Reading tracker & Goodreads import notes
 

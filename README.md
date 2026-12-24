@@ -11,7 +11,8 @@ Goodreads replacement.
 - **Reading tracker** — read/not-read checklist, reading status, ratings,
   reviews, shelves/tags, and reading dates (M3).
 - **ISBN metadata & covers** — look up Open Library / Google Books by ISBN to
-  prefill title, author, date, publisher, pages, synopsis, and cover (M2.5).
+  prefill title, author, date, publisher, pages, synopsis, and cover (M2.5), or
+  search by title + author to pick matching editions with ISBNs/covers (M3.6).
 - **Goodreads companion** — import your Goodreads library export CSV (M3).
 - **Local-first & private** — SQLite file on your own hardware; no telemetry,
   no required cloud services.
@@ -43,6 +44,10 @@ Goodreads replacement.
 - **M3.5 Kiosk wheel selector** — Done (library List | Wheel toggle;
   wrap-around 3D cover ring with drag/inertia/snap, keyboard/buttons, center
   select/open, all filtered books up to 200; 42 frontend tests).
+- **M3.6 Title/author reverse lookup + visual polish** — Done (Open Library
+  search → Google Books fallback for matching editions/ISBNs/covers in Add/Edit,
+  sharper 4px radius, wider poster wheel covers; 68 backend + 45 frontend
+  tests).
 - **M4 Accounts & profiles** — next approved milestone (ADR first).
 
 Roadmap and feature status: [`docs/ROADMAP.md`](docs/ROADMAP.md). Changes:

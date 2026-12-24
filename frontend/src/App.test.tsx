@@ -10,11 +10,19 @@ import {
   listAuthors,
   listBooks,
   listDewey,
+  lookupBooksByTitleAuthor,
   lookupIsbn,
   updateBook,
   updateReading,
 } from './api'
-import type { Author, Book, DeweyClass, IsbnLookup, Reading } from './types'
+import type {
+  Author,
+  Book,
+  BookLookupCandidate,
+  DeweyClass,
+  IsbnLookup,
+  Reading,
+} from './types'
 
 vi.mock('./api', async (importOriginal) => {
   const actual = await importOriginal<typeof import('./api')>()
@@ -28,6 +36,7 @@ vi.mock('./api', async (importOriginal) => {
     updateBook: vi.fn(),
     deleteBook: vi.fn(),
     lookupIsbn: vi.fn(),
+    lookupBooksByTitleAuthor: vi.fn(),
     updateReading: vi.fn(),
     importGoodreads: vi.fn(),
   }
@@ -41,6 +50,7 @@ const mockedCreateBook = vi.mocked(createBook)
 const mockedUpdateBook = vi.mocked(updateBook)
 const mockedDeleteBook = vi.mocked(deleteBook)
 const mockedLookupIsbn = vi.mocked(lookupIsbn)
+const mockedLookupBooksByTitleAuthor = vi.mocked(lookupBooksByTitleAuthor)
 const mockedUpdateReading = vi.mocked(updateReading)
 const mockedImportGoodreads = vi.mocked(importGoodreads)
 
@@ -151,6 +161,22 @@ const lookupMetadata: IsbnLookup = {
   cover_url: 'https://covers.openlibrary.org/b/id/9-L.jpg',
   source: 'open_library',
 }
+
+const editionCandidates: BookLookupCandidate[] = [
+  lookupMetadata,
+  {
+    title: 'Dune',
+    author_name: 'Frank Herbert',
+    synopsis: null,
+    date_published: null,
+    publisher: null,
+    page_count: null,
+    isbn_10: null,
+    isbn_13: null,
+    cover_url: null,
+    source: 'google_books',
+  },
+]
 
 beforeEach(() => {
   window.history.replaceState(null, '', '/')
@@ -409,6 +435,99 @@ describe('Bookshelf App with routed pages', () => {
       }),
     )
     expect(await screen.findByRole('img', { name: 'Cover of Dune' })).toBeInTheDocument()
+  })
+
+  it('finds editions by title and author and uses one to prefill the cover and ISBN', async () => {
+    const user = userEvent.setup()
+    mockedListBooks.mockResolvedValue([])
+    mockedLookupBooksByTitleAuthor.mockResolvedValue(editionCandidates)
+    mockedCreateBook.mockResolvedValue({
+      ...dune,
+      synopsis: 'Desert planet.',
+      date_published: '1965-08-01',
+      isbn_10: '0441172717',
+      isbn_13: '9780441172719',
+      publisher: 'Chilton',
+      page_count: 412,
+      cover_url: 'https://covers.openlibrary.org/b/id/9-L.jpg',
+    })
+    render(<App />)
+    await screen.findByRole('heading', { name: 'Your shelves are empty' })
+
+    await user.click(screen.getByRole('link', { name: 'Add a book' }))
+    const form = screen.getByRole('form', { name: 'Add a book' })
+
+    await user.click(
+      within(form).getByRole('button', { name: 'Find editions for cover & ISBN' }),
+    )
+    expect(screen.getByText('Enter a title first.')).toBeInTheDocument()
+
+    await user.type(within(form).getByLabelText('Title'), 'Dune')
+    await user.type(within(form).getByLabelText('Author'), 'Frank Herbert')
+    await user.click(
+      within(form).getByRole('button', { name: 'Find editions for cover & ISBN' }),
+    )
+    await waitFor(() =>
+      expect(mockedLookupBooksByTitleAuthor).toHaveBeenCalledWith('Dune', 'Frank Herbert'),
+    )
+
+    const list = await within(form).findByRole('list', { name: 'Matching editions' })
+    expect(within(list).getAllByRole('listitem')).toHaveLength(2)
+    expect(within(list).getByText(/9780441172719/)).toBeInTheDocument()
+    expect(within(list).getByText(/No ISBN listed/)).toBeInTheDocument()
+
+    await user.click(
+      within(list).getByRole('button', { name: /Use Dune edition \(1965/ }),
+    )
+    expect(within(form).queryByRole('list', { name: 'Matching editions' })).not.toBeInTheDocument()
+    expect(within(form).getByLabelText('ISBN (optional)')).toHaveValue('9780441172719')
+    expect(within(form).getByLabelText('Publisher (optional)')).toHaveValue('Chilton')
+    expect(within(form).getByLabelText('Pages (optional)')).toHaveValue(412)
+    expect(within(form).getByLabelText('Synopsis (optional)')).toHaveValue('Desert planet.')
+    expect(within(form).getByRole('status')).toHaveTextContent('Used Open Library edition')
+    expect(within(form).getByRole('img', { name: 'Cover for Dune' })).toHaveAttribute(
+      'src',
+      'https://covers.openlibrary.org/b/id/9-L.jpg',
+    )
+
+    await user.selectOptions(within(form).getByLabelText('Dewey division'), '510')
+    await user.click(within(form).getByRole('button', { name: 'Add book' }))
+    await waitFor(() =>
+      expect(mockedCreateBook).toHaveBeenCalledWith(
+        expect.objectContaining({
+          title: 'Dune',
+          author_name: 'Frank Herbert',
+          isbn: '9780441172719',
+          cover_url: 'https://covers.openlibrary.org/b/id/9-L.jpg',
+        }),
+      ),
+    )
+  })
+
+  it('reports when no editions match and when the edition lookup fails', async () => {
+    const user = userEvent.setup()
+    mockedListBooks.mockResolvedValue([])
+    mockedLookupBooksByTitleAuthor.mockResolvedValueOnce([]).mockRejectedValueOnce(
+      new Error('Lookup services are unavailable right now.'),
+    )
+    render(<App />)
+    await screen.findByRole('heading', { name: 'Your shelves are empty' })
+
+    await user.click(screen.getByRole('link', { name: 'Add a book' }))
+    const form = screen.getByRole('form', { name: 'Add a book' })
+    await user.type(within(form).getByLabelText('Title'), 'Unfindable')
+    const findButton = within(form).getByRole('button', {
+      name: 'Find editions for cover & ISBN',
+    })
+    await user.click(findButton)
+    expect(await within(form).findByRole('status')).toHaveTextContent(
+      'No matching editions found',
+    )
+
+    await user.click(findButton)
+    expect(await within(form).findByRole('alert')).toHaveTextContent(
+      'Lookup services are unavailable right now.',
+    )
   })
 
   it('files Scythe under Dewey 813.6, YA Fiction, and YA SHU via suggestion', async () => {

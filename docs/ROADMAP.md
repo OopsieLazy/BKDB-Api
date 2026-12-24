@@ -21,6 +21,7 @@
 | M2.7 | Shelving collections & call numbers | Strict DDC number (e.g. 813.6) + local collection (YA Fiction) + shelf code (FIC/YA SHU), suggestions, collection filter/search, migration | **Done** (2026-12-23) |
 | M3 | Reading tracker + Goodreads port | Read/not-read status, ratings, reviews, shelves/tags, dates, progress, Goodreads CSV preview/idempotent import | **Done** (2026-12-23) |
 | M3.5 | Kiosk wheel selector (owner-directed) | Library List \| Wheel toggle; wrap-around 3D cover ring, drag/inertia/snap, keyboard/buttons, center-select/open, all filtered books up to 200 | **Done** (2026-12-23) |
+| M3.6 | Reverse title/author lookup + visual polish (owner-directed) | `GET /api/lookup` returns matching editions/ISBNs/covers (Open Library search → Google Books fallback) for Add/Edit prefill; 4px sharp radius, flatter UI, wider poster wheel covers | **Done** (2026-12-23) |
 | M4 | Accounts & profiles | ADR first: local profiles vs password auth; then accounts/profiles, per-user library/reading data, safe boundaries | Approved |
 | M5 | Library organization polish | Full Dewey call numbers/sections, home location/shelf, cover uploads/local cache, stats, backup/restore, release/ops docs | Approved |
 
@@ -231,6 +232,35 @@ left/right, drag spinning the wheel horizontally with z-depth.
 - [ ] Follow-ups: browser visual/touch playtest (M5), optional mouse-wheel
   mapping/status on covers/persisted view mode.
 
+## M3.6 — Reverse title/author lookup + visual polish (Done 2026-12-23, owner-directed)
+
+**Goal:** owner asked whether title + author can reverse-lookup an ISBN and
+cover, plus less bubbly UI, consistent sharp 2–6px edges, and wider
+poster-like wheel covers.
+
+- [x] Backend `GET /api/lookup?title=&author=`: Open Library search primary,
+  Google Books search fallback via shared fixed-provider/timed/User-Agent
+  client; normalize/prefer ISBN-13, https cover upgrade, text/page/date caps,
+  dedupe, max 5 candidates; 200/422/502 semantics; no schema/cache/dependency;
+  ADR 0008.
+- [x] Frontend Add/Edit `BookForm`: **Find editions for cover & ISBN** button
+  uses title/author; flat candidate rows with cover fallback, year, publisher,
+  ISBN, provider; **Use this edition** prefills fields/cover/ISBN without
+  saving; empty/error states; `EditionOption` accessible names; tests.
+- [x] Visual polish: single `--radius` token 12px → 4px, flatter shadow, flat
+  wheel stage, wider poster-like wheel cards (4/5 covers) + responsive spacing;
+  `BookDetail`/list/etc inherit sharper edges.
+- [x] Fixed `WheelSelector.animateTo` clock bug found by flaky tests (mixed
+  `performance.now()` start with rAF timestamps); repeats now stable.
+- [x] Tests/docs: **68 backend tests** (+5; 4 title-lookup service/API + date
+  sanitization) and **45 frontend tests / 7 files** (+3; API lookup + edition
+  picker success/failure flows); live Open Library smoke returned 5 candidates
+  for Dune/Frank Herbert; build 80.48 KB gzip JS / 3.72 KB gzip CSS; audits
+  clean; Alembic upgrade+check clean on temp DB; review
+  `docs/reviews/2026-12-23-m3.6-reverse-lookup-polish-review.md`.
+- [ ] Follow-ups: optional lookup result cache, exact-title ranking/filtering,
+  binding/multiple authors from search, browser visual/axe pass (M5).
+
 ## M4 — Accounts & profiles (Approved; ADR required first)
 
 - [ ] ADR comparing local profiles (no password, good for localhost) vs real
@@ -260,3 +290,4 @@ left/right, drag spinning the wheel horizontally with z-depth.
 | 2026-12-23 | M2.7 added from owner example (Scythe: strict DDC 813.6 vs FIC SHU/YA SHU): strict Dewey number, local collection and shelf call number, suggestion helper, collection filter; robustness/CI ruleset enforcement also completed. | Owner prompt |
 | 2026-12-23 | M3 reading tracker + Goodreads CSV import implemented after owner "green, verify and continue"; M4 accounts remains next. | Owner prompt |
 | 2026-12-23 | M3.5 Kiosk wheel selector added from owner prompt and four clarification answers (view toggle, wrap ring, center-select/open, all filtered up to 200). | Owner prompt |
+| 2026-12-23 | M3.6 reverse title/author lookup + visual polish added from owner prompt ("name and author, get isbn for cover?", less bubbly UI, 2–6px edges, wider poster-like wheel covers). | Owner prompt |

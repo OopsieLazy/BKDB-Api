@@ -9,6 +9,7 @@ import {
   listAuthors,
   listBooks,
   listDewey,
+  lookupBooksByTitleAuthor,
   lookupIsbn,
   updateBook,
   updateReading,
@@ -234,6 +235,27 @@ describe('books API client', () => {
 
     await expect(lookupIsbn(' 978-0-306-40615-7 ')).resolves.toEqual(metadata)
     expect(fetchMock.mock.calls[0][0]).toBe('/api/isbn/978-0-306-40615-7')
+  })
+
+  it('searches editions by title and author through /api/lookup', async () => {
+    const candidates = [
+      {
+        title: 'Dune',
+        author_name: 'Frank Herbert',
+        isbn_13: '9780441172719',
+        cover_url: 'https://covers.openlibrary.org/b/id/9-L.jpg',
+        source: 'open_library',
+      },
+    ]
+    fetchMock.mockResolvedValue(jsonResponse(candidates))
+
+    await expect(lookupBooksByTitleAuthor(' Dune ', ' Frank Herbert ')).resolves.toEqual(
+      candidates,
+    )
+    expect(fetchMock.mock.calls[0][0]).toBe(
+      '/api/lookup?title=Dune&author=Frank+Herbert',
+    )
+    expect(fetchMock.mock.calls[0][1]?.method).toBeUndefined()
   })
 
   it('formats FastAPI validation error arrays into a readable message', async () => {

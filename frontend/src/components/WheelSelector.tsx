@@ -121,10 +121,15 @@ export function WheelSelector({ books, onBookOpened }: WheelSelectorProps) {
       updatePosition(target)
       return
     }
-    const startTime = performance.now()
+    // rAF passes its own frame timestamp, which is not guaranteed to share an
+    // origin with performance.now() (notably in jsdom). Take the start time
+    // from the first frame so the animation clock is always consistent.
+    let startTime: number | null = null
     const duration = Math.min(420, Math.max(180, 160 + Math.abs(delta) * 45))
     const step = (now: number) => {
-      const progress = Math.min(1, (now - startTime) / duration)
+      if (startTime === null) startTime = now
+      const elapsed = Math.max(0, now - startTime)
+      const progress = Math.min(1, elapsed / duration)
       const eased = 1 - Math.pow(1 - progress, 3)
       updatePosition(start + delta * eased)
       if (progress < 1) {

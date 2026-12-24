@@ -56,7 +56,19 @@ versioned releases.
   controls, live selected-book panel, cover fallback, all filtered books up to
   200 in wheel mode; no new dependency. ADR 0007.
 
+- Reverse title/author lookup (M3.6): `GET /api/lookup?title=&author=` returns
+  up to five matching editions from Open Library search with Google Books
+  fallback (normalized ISBNs, cover URLs, year/publisher/pages); Add/Edit form
+  **Find editions for cover & ISBN** shows candidate editions with cover
+  fallback and prefills fields/cover/ISBN for explicit review and save. ADR
+  0008.
+
 ### Changed
+
+- Visual polish (M3.6): tighter 4px `--radius` token and flatter shadows
+  (less bubbly), flat wheel stage, wider poster-like wheel cards with 4/5
+  covers and responsive spacing; wheel snap animation now uses rAF frame
+  timestamps consistently.
 
 - Frontend toolchain now requires Node **22.22.2+** (`.nvmrc` `22`, package
   engines) after the Dependabot Vitest 5/jsdom 31 update.

@@ -117,6 +117,20 @@ export interface IsbnLookup {
   source: 'open_library' | 'google_books'
 }
 
+/** One edition returned by GET /api/lookup?title=...&author=... */
+export interface BookLookupCandidate {
+  title: string
+  author_name: string
+  synopsis: string | null
+  date_published: string | null
+  publisher: string | null
+  page_count: number | null
+  isbn_10: string | null
+  isbn_13: string | null
+  cover_url: string | null
+  source: 'open_library' | 'google_books'
+}
+
 /** Query filters supported by GET /api/books. */
 export interface BookFilters {
   search?: string

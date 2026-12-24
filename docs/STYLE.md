@@ -90,11 +90,10 @@ and AI contributors. It preserves the plain, practical voice of the original
   module with shared error normalization.
 - Plain CSS with custom properties (design tokens); clear focus styles, AA
   contrast, keyboard operation, reduced-motion support.
-- **Corner radius:** one `--radius` token for every rounded surface (buttons,
-  inputs, panels, covers, list container). When a rounded child sits inside a
-  rounded parent with inset `d`, filet/concentric seating gives
-  `R_outer = R_child + d`; prefer flush or square nested pieces over inventing
-  extra radii so the single-size rule holds.
+- **Corner radius:** one tight `--radius` token (4px, keep within 2–6px) for
+  every rounded edge (buttons, inputs, panels, covers, list container); flat
+  shadows keep the UI sharp rather than bubbly. Prefer flush or square nested
+  pieces over inventing extra radii so the single-size rule holds.
 - **List layout:** prefer flat rows inside one bordered list over a bubble
   (border/shadow/radius) per item; show cover thumbnails for books; avoid
   decorative noise.
@@ -107,8 +106,13 @@ and AI contributors. It preserves the plain, practical voice of the original
   and reports row errors/warnings instead of silently guessing.
 - **Kiosk wheel:** keep the center selected and neighbors visible with depth;
   drag/arrows rotate, side covers spin to center, center/Enter/Open opens the
-  book; no WebGL dependency, reduced-motion snaps instantly, list view remains
-  the dense/accessible alternative.
+  book; covers sit poster-wide (4/5) on a flat stage, no WebGL dependency,
+  reduced-motion snaps instantly, list view remains the dense/accessible
+  alternative.
+- **Edition prefill:** title/author search returns candidate editions; show
+  them as flat rows with cover, year, publisher, ISBN, and provider, and only
+  prefill the form when the owner chooses one. Never save automatically from a
+  lookup/search result; ISBN lookup stays available.
 - **Routed pages:** library list is `/`; add/detail/edit are separate URL
   pages (`/books/new`, `/books/:id`, `/books/:id/edit`) built with `AppLink`
   and the small History router; keep list view as the home page.
