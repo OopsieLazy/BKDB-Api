@@ -14,6 +14,9 @@ Goodreads replacement.
   prefill title, author, date, publisher, pages, synopsis, and cover (M2.5), or
   search by title + author to pick matching editions with ISBNs/covers (M3.6).
 - **Goodreads companion** — import your Goodreads library export CSV (M3).
+- **Multiple local profiles** — shared book catalogue with per-profile
+  reading status, ratings, reviews, shelves, and notes (M4); local names with
+  no passwords for private localhost use.
 - **Local-first & private** — SQLite file on your own hardware; no telemetry,
   no required cloud services.
 
@@ -48,7 +51,14 @@ Goodreads replacement.
   search → Google Books fallback for matching editions/ISBNs/covers in Add/Edit,
   sharper 4px radius, wider poster wheel covers; 68 backend + 45 frontend
   tests).
-- **M4 Accounts & profiles** — next approved milestone (ADR first).
+- **M4 Local profiles & reading isolation** — Done (local profiles without
+  passwords for loopback use, header switcher + `/profiles` page, per-profile
+  reading entries/shelves, shared catalogue, `profile_id` API scoping,
+  Goodreads import target profile; 72 backend + 49 frontend tests).
+- **M4.5 UI overhaul** — approved next visual pass once the functional
+  skeleton is done: make the whole interface look genuinely good (owner note,
+  2026-12-23).
+- **M5 Library organization polish & release** — approved after M4.5.
 
 Roadmap and feature status: [`docs/ROADMAP.md`](docs/ROADMAP.md). Changes:
 [`CHANGELOG.md`](CHANGELOG.md).

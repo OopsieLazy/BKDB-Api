@@ -22,7 +22,8 @@
 | M3 | Reading tracker + Goodreads port | Read/not-read status, ratings, reviews, shelves/tags, dates, progress, Goodreads CSV preview/idempotent import | **Done** (2026-12-23) |
 | M3.5 | Kiosk wheel selector (owner-directed) | Library List \| Wheel toggle; wrap-around 3D cover ring, drag/inertia/snap, keyboard/buttons, center-select/open, all filtered books up to 200 | **Done** (2026-12-23) |
 | M3.6 | Reverse title/author lookup + visual polish (owner-directed) | `GET /api/lookup` returns matching editions/ISBNs/covers (Open Library search → Google Books fallback) for Add/Edit prefill; 4px sharp radius, flatter UI, wider poster wheel covers | **Done** (2026-12-23) |
-| M4 | Accounts & profiles | ADR first: local profiles vs password auth; then accounts/profiles, per-user library/reading data, safe boundaries | Approved |
+| M4 | Accounts & profiles | Local profiles (no passwords, loopback-safe), profile CRUD, per-profile reading/shelves scope, shared catalogue, profile switcher + `/profiles` | **Done** (2026-12-23) |
+| M4.5 | UI overhaul (owner-directed, post-skeleton) | After the functional skeleton (M0–M4) is complete, full visual overhaul so the app looks good: cohesive design system, typography/spacing/color/cover treatment, polished list/wheel/detail/forms/reading/import/profile pages, responsive/accessibility pass | Approved |
 | M5 | Library organization polish | Full Dewey call numbers/sections, home location/shelf, cover uploads/local cache, stats, backup/restore, release/ops docs | Approved |
 
 ## M0 — Foundation (Done 2026-12-21)
@@ -261,14 +262,51 @@ poster-like wheel covers.
 - [ ] Follow-ups: optional lookup result cache, exact-title ranking/filtering,
   binding/multiple authors from search, browser visual/axe pass (M5).
 
-## M4 — Accounts & profiles (Approved; ADR required first)
+## M4 — Accounts & profiles (Done 2026-12-23; local profiles chosen)
 
-- [ ] ADR comparing local profiles (no password, good for localhost) vs real
-  authentication (password/session/token) for LAN exposure.
-- [ ] Implement chosen model: account/profile creation/selection, per-user
-  library/reading data isolation, safe defaults, password hashing if auth is
-  chosen, tests for authorization boundaries.
-- [ ] Frontend account menu/profile switcher; documentation for privacy/backup.
+**Goal:** multiple local readers can track their own reading state against one
+shared home-library catalogue, with explicit safety boundaries.
+
+- [x] ADR 0009 comparing local profiles (no password, localhost) vs
+  password/session auth for LAN exposure; chose local profiles for M4 and
+  documented that real auth needs a new ADR before any remote/LAN exposure.
+- [x] `profiles` CRUD (`GET/POST /api/profiles`, `PATCH/DELETE
+  /api/profiles/{id}`): case-insensitive unique names, validation, default
+  profile (id 1) renameable but not deletable; custom delete cascades only that
+  profile's reading entries/shelves; no migration needed (M3 `0004` tables).
+- [x] `profile_id` query parameter (default 1, 404 unknown/422 invalid) on
+  books list/get/create/update, reading PATCH, Goodreads import; profile-aware
+  `BookRead.from_book`; scoped `reading_status` filter; profile creation
+  backfills default entries; new/imported books get entries for all profiles;
+  Goodreads import targets selected profile only.
+- [x] Frontend: header **Profile** selector persisted in `localStorage`
+  (validated against server list), `/profiles` management page (create,
+  switch, rename, two-step delete; default protected), API profile_id
+  threading, cache clear + remount on switch, responsive CSS, ADR/review.
+- [x] Tests/docs: **72 backend tests** (+4 profiles file) and **49 frontend
+  tests / 7 files** (+4: profile API CRUD, profile-id URL scoping, header
+  switcher, `/profiles` flow); build 273.21 KB JS (81.91 KB gzip) / 16.80 KB
+  CSS (3.99 KB gzip); Alembic check clean; audits clean; review
+  `docs/reviews/2026-12-23-m4-local-profiles-review.md`.
+- [ ] Deferred follow-ups: password/session auth only if LAN/hosting exposure
+  is approved (new ADR), profile-specific export/backup, per-profile stats.
+
+## M4.5 — UI overhaul (Approved; owner-directed, after functional skeleton)
+
+**Goal:** once the core skeleton (M0–M4) is done, give the UI a proper visual
+overhaul so it looks genuinely good rather than merely functional.
+
+- Owner note (2026-12-23): "the ui once skeleton done will need over haul to
+  look good, slot in roadmap."
+- [ ] Full visual pass across library list, kiosk wheel, book detail,
+  add/edit/reading/import/profiles pages, header/profile switcher, empty/
+  error states; cohesive typography, spacing, palette, cover treatment, and
+  motion (keeping accessibility/reduced-motion and responsive behavior).
+- [ ] Design review with the owner before/after; keep the single-radius token
+  system unless the owner approves changing the visual direction; update
+  screenshots/docs and add browser/axe visual regression checks as useful.
+- Guardrail: this is visual/polish work after functionality; do not block M4
+  completion or silently fold in new backend features.
 
 ## M5 — Library organization polish & release (Approved)
 
@@ -291,3 +329,4 @@ poster-like wheel covers.
 | 2026-12-23 | M3 reading tracker + Goodreads CSV import implemented after owner "green, verify and continue"; M4 accounts remains next. | Owner prompt |
 | 2026-12-23 | M3.5 Kiosk wheel selector added from owner prompt and four clarification answers (view toggle, wrap ring, center-select/open, all filtered up to 200). | Owner prompt |
 | 2026-12-23 | M3.6 reverse title/author lookup + visual polish added from owner prompt ("name and author, get isbn for cover?", less bubbly UI, 2–6px edges, wider poster-like wheel covers). | Owner prompt |
+| 2026-12-23 | M4 implemented with local profiles (no passwords, loopback-safe, ADR 0009) and per-profile reading/shelf scope; owner also directed a future UI overhaul once the skeleton is done, slotted as M4.5. | Owner prompt ("slot in roadmap. Then continue") |

@@ -113,6 +113,13 @@ and AI contributors. It preserves the plain, practical voice of the original
   them as flat rows with cover, year, publisher, ISBN, and provider, and only
   prefill the form when the owner chooses one. Never save automatically from a
   lookup/search result; ISBN lookup stays available.
+- **Local profiles:** make the active profile visible in the header and keep
+  the switcher labelled; show `Active`/`Default` as text (not color-only); use
+  a two-step confirmation for profile deletion and never expose delete for the
+  default profile. Profiles are local names with no passwords, so copy must not
+  imply account security; keep the catalogue shared and reading state scoped
+  to the active profile. See ADR 0009 and the planned M4.5 UI overhaul for
+  making the overall interface look polished once the skeleton is complete.
 - **Routed pages:** library list is `/`; add/detail/edit are separate URL
   pages (`/books/new`, `/books/:id`, `/books/:id/edit`) built with `AppLink`
   and the small History router; keep list view as the home page.
