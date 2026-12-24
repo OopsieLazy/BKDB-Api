@@ -52,6 +52,22 @@ def _require_division(db: Session, division_id: int) -> None:
         )
 
 
+def _require_dewey_number(division_id: int, dewey_number: str | None) -> None:
+    """A strict DDC number must sit inside the chosen Dewey division.
+
+    DDC divisions cover ten numbers (e.g. 810 covers 810-819), so 813.6
+    belongs to division 810: floor(813 / 10) * 10 == 810.
+    """
+    if not dewey_number:
+        return
+    number_division = (int(dewey_number[:3]) // 10) * 10
+    if number_division != division_id:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
+            detail=(f"Dewey number {dewey_number} must belong to division {division_id:03d}"),
+        )
+
+
 @router.get("", response_model=list[BookRead])
 def list_books(
     db: DbSession,
@@ -61,6 +77,10 @@ def list_books(
     ] = None,
     author_id: int | None = None,
     division_id: int | None = None,
+    collection: Annotated[
+        str | None,
+        Query(description="Local shelving collection, e.g. Fiction or YA Fiction"),
+    ] = None,
     skip: Annotated[int, Query(ge=0)] = 0,
     limit: Annotated[int, Query(ge=1, le=200)] = 50,
 ):
@@ -70,6 +90,7 @@ def list_books(
         search=search,
         author_id=author_id,
         division_id=division_id,
+        collection=collection,
         skip=skip,
         limit=limit,
     )
@@ -79,6 +100,7 @@ def list_books(
 def create_book(payload: BookCreate, db: DbSession):
     """Create a book. `payload` has already passed every BookCreate rule."""
     _require_division(db, payload.division_id)
+    _require_dewey_number(payload.division_id, payload.dewey_number)
     return crud.create_book(db, payload)
 
 
@@ -94,6 +116,14 @@ def update_book(payload: BookUpdate, book: BookFromPath, db: DbSession):
     # Only validate the division if the request actually changes it.
     if payload.division_id is not None:
         _require_division(db, payload.division_id)
+    effective_division = (
+        payload.division_id if payload.division_id is not None else book.division_id
+    )
+    if "dewey_number" in payload.model_fields_set:
+        _require_dewey_number(effective_division, payload.dewey_number)
+    elif payload.division_id is not None and book.dewey_number:
+        # Moving a book to another division must not leave a mismatched DDC number.
+        _require_dewey_number(effective_division, book.dewey_number)
     return crud.update_book(db, book, payload)
 
 

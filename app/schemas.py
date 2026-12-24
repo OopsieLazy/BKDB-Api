@@ -11,6 +11,7 @@ runs. Bad input gets a 422 naming the field; a database column added later
 never leaks into responses unless it is added here on purpose.
 """
 
+import re
 from datetime import date, datetime
 from urllib.parse import urlparse
 
@@ -42,6 +43,46 @@ def _check_cover_url(value: str | None) -> str | None:
         raise ValueError("cover_url must be an http(s) URL")
     if len(cleaned) > 500:
         raise ValueError("cover_url must be 500 characters or fewer")
+    return cleaned
+
+
+def _check_dewey_number(value: str | None) -> str | None:
+    """Strict DDC number: three digits plus an optional decimal (e.g. 813.6)."""
+    if value is None:
+        return None
+    cleaned = value.strip()
+    if not cleaned:
+        return None
+    if len(cleaned) > 32 or not re.fullmatch(r"\d{3}(?:\.\d+)?", cleaned):
+        raise ValueError("dewey_number must be 3 digits with optional decimal, e.g. 813.6")
+    return cleaned
+
+
+def _check_collection(value: str | None) -> str | None:
+    """Local shelving section label (e.g. 'YA Fiction'); tidy whitespace."""
+    if value is None:
+        return None
+    cleaned = " ".join(value.split())
+    if not cleaned:
+        return None
+    if len(cleaned) > 80:
+        raise ValueError("collection must be 80 characters or fewer")
+    return cleaned
+
+
+def _check_call_number(value: str | None) -> str | None:
+    """Local shelf code (e.g. 'FIC SHU', 'YA SHU'); uppercase and tidy."""
+    if value is None:
+        return None
+    cleaned = " ".join(value.upper().split())
+    if not cleaned:
+        return None
+    if len(cleaned) > 40:
+        raise ValueError("call_number must be 40 characters or fewer")
+    if not re.fullmatch(r"[A-Z0-9][A-Z0-9 .'-]*", cleaned):
+        raise ValueError(
+            "call_number may use letters, digits, spaces, periods, hyphens and apostrophes"
+        )
     return cleaned
 
 
@@ -128,6 +169,9 @@ class BookCreate(BaseModel):
     publisher: str | None = Field(default=None, max_length=200)
     page_count: int | None = Field(default=None, ge=1, le=20000)
     cover_url: str | None = None
+    dewey_number: str | None = None
+    collection: str | None = None
+    call_number: str | None = None
     # The client sends an author NAME; crud.py finds or creates the row.
     author_name: str = Field(min_length=1, max_length=200)
     # 0..990 covers every real division; the router checks that the row exists.
@@ -143,6 +187,21 @@ class BookCreate(BaseModel):
     def _validate_cover_url(cls, value: str | None) -> str | None:
         return _check_cover_url(value)
 
+    @field_validator("dewey_number")
+    @classmethod
+    def _validate_dewey_number(cls, value: str | None) -> str | None:
+        return _check_dewey_number(value)
+
+    @field_validator("collection")
+    @classmethod
+    def _validate_collection(cls, value: str | None) -> str | None:
+        return _check_collection(value)
+
+    @field_validator("call_number")
+    @classmethod
+    def _validate_call_number(cls, value: str | None) -> str | None:
+        return _check_call_number(value)
+
 
 class BookUpdate(BaseModel):
     """The body of PATCH /api/books/{id}; send only fields you want to change."""
@@ -156,6 +215,9 @@ class BookUpdate(BaseModel):
     publisher: str | None = Field(default=None, max_length=200)
     page_count: int | None = Field(default=None, ge=1, le=20000)
     cover_url: str | None = None
+    dewey_number: str | None = None
+    collection: str | None = None
+    call_number: str | None = None
     author_name: str | None = Field(default=None, min_length=1, max_length=200)
     division_id: int | None = Field(default=None, ge=0, le=990)
 
@@ -178,6 +240,21 @@ class BookUpdate(BaseModel):
     def _validate_cover_url(cls, value: str | None) -> str | None:
         return _check_cover_url(value)
 
+    @field_validator("dewey_number")
+    @classmethod
+    def _validate_dewey_number(cls, value: str | None) -> str | None:
+        return _check_dewey_number(value)
+
+    @field_validator("collection")
+    @classmethod
+    def _validate_collection(cls, value: str | None) -> str | None:
+        return _check_collection(value)
+
+    @field_validator("call_number")
+    @classmethod
+    def _validate_call_number(cls, value: str | None) -> str | None:
+        return _check_call_number(value)
+
 
 class BookRead(BaseModel):
     """What the API returns for a book: real keys, nested author/division."""
@@ -193,6 +270,9 @@ class BookRead(BaseModel):
     publisher: str | None
     page_count: int | None
     cover_url: str | None
+    dewey_number: str | None
+    collection: str | None
+    call_number: str | None
     author: AuthorRead
     division: DivisionRead
     created_at: datetime

@@ -94,6 +94,12 @@ class Book(Base):
     page_count: Mapped[int | None]
     # A cover URL/path only; cover bytes never live in SQLite.
     cover_url: Mapped[str | None] = mapped_column(String(500))
+    # Full strict DDC number (e.g. "813.6"); must belong to division_id.
+    dewey_number: Mapped[str | None] = mapped_column(String(32))
+    # Local library shelving section (e.g. "YA Fiction") and shelf code
+    # (e.g. "YA SHU"), separate from the strict DDC number.
+    collection: Mapped[str | None] = mapped_column(String(80), index=True)
+    call_number: Mapped[str | None] = mapped_column(String(40))
     author_id: Mapped[int] = mapped_column(ForeignKey("authors.id"), index=True)
     division_id: Mapped[int] = mapped_column(ForeignKey("ddc_divisions.id"), index=True)
     # The database fills created_at on INSERT; updated_at is bumped on UPDATE.
