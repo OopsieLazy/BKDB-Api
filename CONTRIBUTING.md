@@ -31,8 +31,8 @@ can continue without chat history.
 - **SQL:** SQLAlchemy models are the schema source of truth; queries are
   parameterized (ORM or bound parameters). Schema changes are forward-only
   Alembic migrations under `migrations/versions/` (current head:
-  `0003_shelving`); never edit a released migration; startup upgrades fresh
-  and pre-Alembic M1 databases.
+  `0004_reading_tracker`); never edit a released migration; startup upgrades
+  fresh and pre-Alembic M1 databases.
 - **API:** routers handle HTTP only; `crud.py` has no HTTP knowledge; Pydantic
   schemas validate input and shape output; proper status codes (200/201/204/
   400/404/422); never write data over GET.

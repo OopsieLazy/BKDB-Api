@@ -6,13 +6,15 @@ import {
   createBook,
   deleteBook,
   getBook,
+  importGoodreads,
   listAuthors,
   listBooks,
   listDewey,
   lookupIsbn,
   updateBook,
+  updateReading,
 } from './api'
-import type { Author, Book, DeweyClass, IsbnLookup } from './types'
+import type { Author, Book, DeweyClass, IsbnLookup, Reading } from './types'
 
 vi.mock('./api', async (importOriginal) => {
   const actual = await importOriginal<typeof import('./api')>()
@@ -26,6 +28,8 @@ vi.mock('./api', async (importOriginal) => {
     updateBook: vi.fn(),
     deleteBook: vi.fn(),
     lookupIsbn: vi.fn(),
+    updateReading: vi.fn(),
+    importGoodreads: vi.fn(),
   }
 })
 
@@ -37,6 +41,26 @@ const mockedCreateBook = vi.mocked(createBook)
 const mockedUpdateBook = vi.mocked(updateBook)
 const mockedDeleteBook = vi.mocked(deleteBook)
 const mockedLookupIsbn = vi.mocked(lookupIsbn)
+const mockedUpdateReading = vi.mocked(updateReading)
+const mockedImportGoodreads = vi.mocked(importGoodreads)
+
+function makeReading(overrides: Partial<Reading> = {}): Reading {
+  return {
+    status: 'want_to_read',
+    rating: null,
+    review: null,
+    private_notes: null,
+    date_added: null,
+    date_started: null,
+    date_read: null,
+    current_page: null,
+    owned_copies: 1,
+    read_count: 0,
+    shelves: [],
+    updated_at: null,
+    ...overrides,
+  }
+}
 
 const dewey: DeweyClass[] = [
   {
@@ -73,6 +97,8 @@ const joy: Book = {
   dewey_number: '510',
   collection: null,
   call_number: null,
+  goodreads_book_id: null,
+  reading: makeReading(),
   author: { id: 1, name: 'Steven Strogatz' },
   division: { id: 510, code: '510', label: 'Mathematics', class_id: 500 },
   created_at: '2026-12-21T10:00:00',
@@ -92,6 +118,8 @@ const dune: Book = {
   dewey_number: null,
   collection: null,
   call_number: null,
+  goodreads_book_id: null,
+  reading: makeReading(),
   author: { id: 3, name: 'Frank Herbert' },
   division: { id: 510, code: '510', label: 'Mathematics', class_id: 500 },
   created_at: '2026-12-22T09:00:00',
@@ -108,6 +136,7 @@ const scythe: Book = {
   collection: 'YA Fiction',
   call_number: 'YA SHU',
   synopsis: 'Two teens are chosen to glean.',
+  reading: makeReading({ status: 'read', rating: 4, shelves: ['favorites'] }),
 }
 
 const lookupMetadata: IsbnLookup = {
@@ -209,6 +238,14 @@ describe('Bookshelf App with routed pages', () => {
     await waitFor(() =>
       expect(mockedListBooks).toHaveBeenLastCalledWith(
         expect.objectContaining({ collection: 'YA Fiction' }),
+        expect.anything(),
+      ),
+    )
+
+    await user.selectOptions(screen.getByLabelText('Reading status'), 'read')
+    await waitFor(() =>
+      expect(mockedListBooks).toHaveBeenLastCalledWith(
+        expect.objectContaining({ reading_status: 'read' }),
         expect.anything(),
       ),
     )
@@ -363,6 +400,133 @@ describe('Bookshelf App with routed pages', () => {
     expect(within(detail).getByText('813.6')).toBeInTheDocument()
     expect(within(detail).getByText('YA Fiction')).toBeInTheDocument()
     expect(within(detail).getByText('YA SHU')).toBeInTheDocument()
+  })
+
+  it('updates reading state and shows it on the book page', async () => {
+    const user = userEvent.setup()
+    const updated = {
+      ...joy,
+      reading: makeReading({
+        status: 'read',
+        rating: 5,
+        review: 'Loved it.',
+        date_read: '2026-03-04',
+        shelves: ['favorites'],
+        updated_at: '2026-12-23T10:00:00',
+      }),
+    }
+    mockedUpdateReading.mockResolvedValue(updated)
+    render(<App />)
+
+    await user.click(await screen.findByRole('link', { name: /The Joy of x/ }))
+    await user.click(screen.getByRole('link', { name: 'Update reading' }))
+    expect(window.location.pathname).toBe('/books/1/reading')
+
+    const form = screen.getByRole('form', { name: 'Reading details' })
+    await user.selectOptions(within(form).getByLabelText('Status'), 'read')
+    await user.selectOptions(within(form).getByLabelText('Rating (optional)'), '5')
+    await user.type(within(form).getByLabelText('Date read (optional)'), '2026-03-04')
+    await user.type(within(form).getByLabelText('Shelves / tags (optional)'), 'favorites')
+    await user.type(within(form).getByLabelText('Review (optional)'), 'Loved it.')
+    await user.click(within(form).getByRole('button', { name: 'Save reading' }))
+
+    await waitFor(() =>
+      expect(mockedUpdateReading).toHaveBeenCalledWith(
+        1,
+        expect.objectContaining({
+          status: 'read',
+          rating: 5,
+          review: 'Loved it.',
+          date_read: '2026-03-04',
+          shelves: ['favorites'],
+        }),
+      ),
+    )
+    expect(await screen.findByRole('heading', { name: 'The Joy of x' })).toBeInTheDocument()
+    expect(window.location.pathname).toBe('/books/1')
+    expect(screen.getByText('Updated reading for “The Joy of x”.')).toBeInTheDocument()
+    const detail = screen.getByRole('article')
+    expect(within(detail).getByText('Read · 5/5')).toBeInTheDocument()
+    expect(within(detail).getByText('Shelves: favorites')).toBeInTheDocument()
+    expect(within(detail).getByText('Loved it.')).toBeInTheDocument()
+  })
+
+  it('previews and imports a Goodreads CSV from /import', async () => {
+    const user = userEvent.setup()
+    mockedImportGoodreads
+      .mockResolvedValueOnce({
+        dry_run: true,
+        total_rows: 3,
+        valid_rows: 2,
+        skipped_rows: 1,
+        created_books: 0,
+        updated_books: 0,
+        errors: [{ row: 4, message: 'Title is required.' }],
+        warnings: [{ row: 2, message: 'Ignored invalid ISBN value.' }],
+      })
+      .mockResolvedValueOnce({
+        dry_run: false,
+        total_rows: 3,
+        valid_rows: 2,
+        skipped_rows: 1,
+        created_books: 1,
+        updated_books: 1,
+        errors: [{ row: 4, message: 'Title is required.' }],
+        warnings: [{ row: 2, message: 'Ignored invalid ISBN value.' }],
+      })
+    render(<App />)
+
+    await user.click(screen.getByRole('link', { name: 'Import' }))
+    expect(window.location.pathname).toBe('/import')
+    expect(
+      screen.getByRole('heading', { name: 'Import Goodreads library' }),
+    ).toBeInTheDocument()
+
+    const file = new File(['Title,Author\nScythe,Neal Shusterman\n'], 'goodreads.csv', {
+      type: 'text/csv',
+    })
+    await user.upload(screen.getByLabelText('Goodreads CSV file'), file)
+    await user.selectOptions(
+      screen.getByLabelText('Default Dewey division for new books'),
+      '810',
+    )
+    await user.selectOptions(
+      screen.getByLabelText('Default collection for new books'),
+      'YA Fiction',
+    )
+    await user.click(screen.getByRole('button', { name: 'Preview import' }))
+    await waitFor(() =>
+      expect(mockedImportGoodreads).toHaveBeenCalledWith(expect.any(File), {
+        dryRun: true,
+        divisionId: 810,
+        collection: 'YA Fiction',
+      }),
+    )
+
+    expect(
+      await screen.findByRole('heading', { name: 'Preview only — nothing saved yet' }),
+    ).toBeInTheDocument()
+    expect(
+      screen.getByText('2 of 3 rows are ready to import; 1 skipped.'),
+    ).toBeInTheDocument()
+    expect(screen.getByText('Row 4: Title is required.')).toBeInTheDocument()
+    expect(screen.getByText('Row 2: Ignored invalid ISBN value.')).toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: 'Import 2 rows' }))
+    await waitFor(() =>
+      expect(mockedImportGoodreads).toHaveBeenLastCalledWith(expect.any(File), {
+        dryRun: false,
+        divisionId: 810,
+        collection: 'YA Fiction',
+      }),
+    )
+    expect(
+      await screen.findByRole('heading', { name: 'Import complete' }),
+    ).toBeInTheDocument()
+    expect(
+      screen.getByText('Imported 2 of 3 rows: 1 new books, 1 updated; 1 skipped.'),
+    ).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'View library' })).toHaveAttribute('href', '/')
   })
 
   it('shows a server error in the form and keeps the draft', async () => {

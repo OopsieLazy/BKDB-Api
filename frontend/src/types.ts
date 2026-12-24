@@ -1,5 +1,52 @@
 /** Shared shapes for the Bookshelf API (mirrors app/schemas.py). */
 
+export type ReadingStatus = 'want_to_read' | 'reading' | 'read'
+
+export interface Reading {
+  status: ReadingStatus
+  rating: number | null
+  review: string | null
+  private_notes: string | null
+  date_added: string | null
+  date_started: string | null
+  date_read: string | null
+  current_page: number | null
+  owned_copies: number
+  read_count: number
+  shelves: string[]
+  updated_at: string | null
+}
+
+export interface ReadingUpdate {
+  status?: ReadingStatus
+  rating?: number | null
+  review?: string | null
+  private_notes?: string | null
+  date_added?: string | null
+  date_started?: string | null
+  date_read?: string | null
+  current_page?: number | null
+  owned_copies?: number
+  read_count?: number
+  shelves?: string[]
+}
+
+export interface ImportIssue {
+  row: number
+  message: string
+}
+
+export interface ImportReport {
+  dry_run: boolean
+  total_rows: number
+  valid_rows: number
+  skipped_rows: number
+  created_books: number
+  updated_books: number
+  errors: ImportIssue[]
+  warnings: ImportIssue[]
+}
+
 export interface Author {
   id: number
   name: string
@@ -32,6 +79,8 @@ export interface Book {
   dewey_number: string | null
   collection: string | null
   call_number: string | null
+  goodreads_book_id: number | null
+  reading: Reading | null
   author: Author
   division: Division
   created_at: string
@@ -74,6 +123,7 @@ export interface BookFilters {
   author_id?: number
   division_id?: number
   collection?: string
+  reading_status?: ReadingStatus
   skip?: number
   limit?: number
 }

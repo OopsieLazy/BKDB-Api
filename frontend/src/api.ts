@@ -5,7 +5,16 @@
  * `{"detail": "message"}` for HTTPException and `{"detail": [{loc, msg}, ...]}`
  * for validation errors (422); this module turns either into a readable Error.
  */
-import type { Author, Book, BookFilters, BookInput, DeweyClass, IsbnLookup } from './types'
+import type {
+  Author,
+  Book,
+  BookFilters,
+  BookInput,
+  DeweyClass,
+  ImportReport,
+  IsbnLookup,
+  ReadingUpdate,
+} from './types'
 
 const API_BASE = '/api'
 
@@ -80,7 +89,8 @@ export function isAbortError(error: unknown): boolean {
 async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
   const headers = new Headers(options.headers)
   headers.set('Accept', 'application/json')
-  if (options.body !== undefined) {
+  const isFormData = typeof FormData !== 'undefined' && options.body instanceof FormData
+  if (options.body !== undefined && !isFormData) {
     headers.set('Content-Type', 'application/json')
   }
 
@@ -133,6 +143,7 @@ export function listBooks(filters: BookFilters = {}, signal?: AbortSignal): Prom
     author_id: filters.author_id,
     division_id: filters.division_id,
     collection: filters.collection?.trim() || undefined,
+    reading_status: filters.reading_status,
     skip: filters.skip,
     limit: filters.limit,
   })
@@ -168,4 +179,31 @@ export function listDewey(signal?: AbortSignal): Promise<DeweyClass[]> {
 
 export function lookupIsbn(isbn: string): Promise<IsbnLookup> {
   return request<IsbnLookup>(`/isbn/${encodeURIComponent(isbn.trim())}`)
+}
+
+export function updateReading(bookId: number, changes: ReadingUpdate): Promise<Book> {
+  return request<Book>(`/books/${bookId}/reading`, {
+    method: 'PATCH',
+    body: JSON.stringify(changes),
+  })
+}
+
+export interface ImportOptions {
+  dryRun: boolean
+  divisionId: number
+  collection?: string
+}
+
+export function importGoodreads(file: File, options: ImportOptions): Promise<ImportReport> {
+  const query = queryString({
+    dry_run: options.dryRun ? 'true' : 'false',
+    division_id: options.divisionId,
+    collection: options.collection?.trim() || undefined,
+  })
+  const form = new FormData()
+  form.append('file', file)
+  return request<ImportReport>(`/import/goodreads${query}`, {
+    method: 'POST',
+    body: form,
+  })
 }

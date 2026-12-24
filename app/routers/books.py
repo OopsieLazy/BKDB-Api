@@ -81,16 +81,26 @@ def list_books(
         str | None,
         Query(description="Local shelving collection, e.g. Fiction or YA Fiction"),
     ] = None,
+    reading_status: Annotated[
+        str | None,
+        Query(description="Reading status: want_to_read, reading, or read"),
+    ] = None,
     skip: Annotated[int, Query(ge=0)] = 0,
     limit: Annotated[int, Query(ge=1, le=200)] = 50,
 ):
     """Search/filter the library; returns a list sorted by title then id."""
+    if reading_status not in (None, "want_to_read", "reading", "read"):
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
+            detail="reading_status must be want_to_read, reading, or read",
+        )
     return crud.list_books(
         db,
         search=search,
         author_id=author_id,
         division_id=division_id,
         collection=collection,
+        reading_status=reading_status,
         skip=skip,
         limit=limit,
     )

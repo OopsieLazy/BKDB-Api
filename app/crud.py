@@ -13,19 +13,22 @@ from collections.abc import Sequence
 from datetime import UTC, datetime, timedelta
 
 from pydantic import ValidationError
-from sqlalchemy import func, or_, select
+from sqlalchemy import and_, func, or_, select
 from sqlalchemy.orm import Session, joinedload, selectinload
 
 from app.isbn import normalize_isbn
 from app.models import (
+    DEFAULT_PROFILE_ID,
     Author,
     Book,
     BookImage,
     DeweyClass,
     DeweyDivision,
     IsbnLookupCache,
+    ReadingEntry,
+    Shelf,
 )
-from app.schemas import BookCreate, BookUpdate, IsbnLookup
+from app.schemas import BookCreate, BookUpdate, IsbnLookup, ReadingUpdate
 
 ISBN_CACHE_MAX_AGE = timedelta(days=30)
 
@@ -85,12 +88,17 @@ def list_dewey_classes(db: Session) -> Sequence[DeweyClass]:
 
 
 def _book_query():
-    """Starting point for book queries: load author/division in the same call.
+    """Starting point for book queries: eager-load relationships used in JSON.
 
-    joinedload pulls the related rows in one JOIN. Without it, returning 50
-    books would run extra queries for each author and division.
+    joinedload pulls author/division in the same query; selectinload loads all
+    reading entries and their shelves in two extra queries instead of one per
+    book (avoiding N+1 on list responses).
     """
-    return select(Book).options(joinedload(Book.author), joinedload(Book.division))
+    return select(Book).options(
+        joinedload(Book.author),
+        joinedload(Book.division),
+        selectinload(Book.readings).selectinload(ReadingEntry.shelf_rows),
+    )
 
 
 def get_book(db: Session, book_id: int) -> Book | None:
@@ -104,6 +112,7 @@ def list_books(
     author_id: int | None = None,
     division_id: int | None = None,
     collection: str | None = None,
+    reading_status: str | None = None,
     skip: int = 0,
     limit: int = 50,
 ) -> Sequence[Book]:
@@ -129,6 +138,15 @@ def list_books(
         stmt = stmt.where(Book.division_id == division_id)
     if collection and collection.strip():
         stmt = stmt.where(func.lower(Book.collection) == collection.strip().lower())
+    if reading_status:
+        stmt = stmt.where(
+            Book.readings.any(
+                and_(
+                    ReadingEntry.profile_id == DEFAULT_PROFILE_ID,
+                    ReadingEntry.status == reading_status,
+                )
+            )
+        )
     stmt = stmt.order_by(Book.title, Book.id).offset(skip).limit(limit)
     return db.scalars(stmt).all()
 
@@ -161,10 +179,21 @@ def create_book(db: Session, data: BookCreate) -> Book:
         division=division,
     )
     db.add(book)
-    # Saves the author (if new) and the book together, or neither.
+    # Every book gets a default-profile reading entry (want to read).
+    db.flush()
+    db.add(
+        ReadingEntry(
+            profile_id=DEFAULT_PROFILE_ID,
+            book_id=book.id,
+            status="want_to_read",
+            owned_copies=1,
+            read_count=0,
+        )
+    )
+    # Saves the author (if new), book, and reading entry together, or neither.
     db.commit()
     db.refresh(book)
-    # Re-read with joinedload so response serialization never needs a lazy
+    # Re-read with eager loads so response serialization never needs a lazy
     # query after the request's session closes.
     return get_book(db, book.id) or book
 
@@ -199,6 +228,101 @@ def delete_book(db: Session, book: Book) -> None:
     """Delete one book; images go with it through the model cascade."""
     db.delete(book)
     db.commit()
+
+
+# --- Reading tracker (M3) ---------------------------------------------------
+
+
+def get_or_create_reading_entry(
+    db: Session, book: Book, profile_id: int = DEFAULT_PROFILE_ID
+) -> ReadingEntry:
+    """Return the profile's reading entry, creating a default one if missing."""
+    entry = next((item for item in book.readings if item.profile_id == profile_id), None)
+    if entry is None:
+        entry = ReadingEntry(
+            profile_id=profile_id,
+            book_id=book.id,
+            status="want_to_read",
+            owned_copies=1,
+            read_count=0,
+        )
+        db.add(entry)
+        db.flush()
+    return entry
+
+
+def get_or_create_shelf(db: Session, name: str, profile_id: int = DEFAULT_PROFILE_ID) -> Shelf:
+    """Find a shelf case-insensitively or create it with the given display name."""
+    clean = " ".join(name.split())
+    shelf = db.scalar(
+        select(Shelf).where(
+            Shelf.profile_id == profile_id,
+            func.lower(Shelf.name) == clean.lower(),
+        )
+    )
+    if shelf is None:
+        shelf = Shelf(profile_id=profile_id, name=clean)
+        db.add(shelf)
+        db.flush()
+    return shelf
+
+
+def resolve_shelves(
+    db: Session, names: Sequence[str], profile_id: int = DEFAULT_PROFILE_ID
+) -> list[Shelf]:
+    """Turn shelf names into rows, preserving order and ignoring duplicates."""
+    resolved: list[Shelf] = []
+    seen: set[str] = set()
+    for raw in names:
+        clean = " ".join(raw.split())
+        if not clean or clean.casefold() in seen:
+            continue
+        seen.add(clean.casefold())
+        resolved.append(get_or_create_shelf(db, clean, profile_id))
+    return resolved
+
+
+def update_reading(db: Session, book: Book, data: ReadingUpdate) -> Book:
+    """Apply a partial reading-state update to the default profile's entry."""
+    entry = get_or_create_reading_entry(db, book)
+    changes = data.model_dump(exclude_unset=True)
+    shelf_names = changes.pop("shelves", None)
+    for field, value in changes.items():
+        setattr(entry, field, value)
+    if "shelves" in data.model_fields_set:
+        entry.shelf_rows = resolve_shelves(db, shelf_names or [])
+    entry.updated_at = datetime.now(UTC).replace(tzinfo=None)
+    db.commit()
+    return get_book(db, book.id) or book
+
+
+def find_book_for_import(
+    db: Session,
+    *,
+    goodreads_book_id: int | None,
+    isbn_13: str | None,
+    isbn_10: str | None,
+    title: str,
+    author_name: str,
+) -> Book | None:
+    """Match an imported row to an existing book by Goodreads ID, ISBN, or title+author."""
+    if goodreads_book_id is not None:
+        book = db.scalar(_book_query().where(Book.goodreads_book_id == goodreads_book_id))
+        if book is not None:
+            return book
+    if isbn_13:
+        book = db.scalar(_book_query().where(Book.isbn_13 == isbn_13))
+        if book is not None:
+            return book
+    if isbn_10:
+        book = db.scalar(_book_query().where(Book.isbn_10 == isbn_10))
+        if book is not None:
+            return book
+    return db.scalar(
+        _book_query()
+        .where(func.lower(Book.title) == title.lower())
+        .where(Book.author.has(func.lower(Author.name) == author_name.lower()))
+    )
 
 
 def get_book_images(db: Session, book_id: int) -> Sequence[BookImage]:

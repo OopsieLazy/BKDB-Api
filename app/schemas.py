@@ -13,11 +13,14 @@ never leaks into responses unless it is added here on purpose.
 
 import re
 from datetime import date, datetime
+from typing import Literal
 from urllib.parse import urlparse
 
 from pydantic import BaseModel, ConfigDict, Field, computed_field, field_validator
 
 from app.isbn import normalize_isbn
+
+ReadingStatus = Literal["want_to_read", "reading", "read"]
 
 
 def _check_isbn(value: str | None) -> str | None:
@@ -256,8 +259,96 @@ class BookUpdate(BaseModel):
         return _check_call_number(value)
 
 
+class ReadingRead(BaseModel):
+    """Per-profile reading state returned inside BookRead / reading updates."""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    status: ReadingStatus
+    rating: int | None
+    review: str | None
+    private_notes: str | None
+    date_added: date | None
+    date_started: date | None
+    date_read: date | None
+    current_page: int | None
+    owned_copies: int
+    read_count: int
+    shelves: list[str]
+    updated_at: datetime | None
+
+
+class ReadingUpdate(BaseModel):
+    """PATCH /api/books/{id}/reading; send only the fields to change."""
+
+    model_config = ConfigDict(str_strip_whitespace=False)
+
+    status: ReadingStatus | None = None
+    rating: int | None = Field(default=None, ge=1, le=5)
+    review: str | None = Field(default=None, max_length=50000)
+    private_notes: str | None = Field(default=None, max_length=50000)
+    date_added: date | None = None
+    date_started: date | None = None
+    date_read: date | None = None
+    current_page: int | None = Field(default=None, ge=0, le=20000)
+    owned_copies: int | None = Field(default=None, ge=0, le=999)
+    read_count: int | None = Field(default=None, ge=0, le=999)
+    shelves: list[str] | None = None
+
+    @field_validator("status", "owned_copies", "read_count")
+    @classmethod
+    def _not_null(cls, value):
+        if value is None:
+            raise ValueError("cannot be null")
+        return value
+
+    @field_validator("review", "private_notes")
+    @classmethod
+    def _blank_text_to_none(cls, value: str | None) -> str | None:
+        if value is not None and not value.strip():
+            return None
+        return value
+
+    @field_validator("shelves")
+    @classmethod
+    def _clean_shelves(cls, value: list[str] | None) -> list[str] | None:
+        if value is None:
+            return None
+        cleaned: list[str] = []
+        seen: set[str] = set()
+        for raw in value:
+            name = " ".join(raw.split())
+            if not name:
+                continue
+            if len(name) > 40:
+                raise ValueError("shelf names must be 40 characters or fewer")
+            key = name.casefold()
+            if key not in seen:
+                seen.add(key)
+                cleaned.append(name)
+        if len(cleaned) > 30:
+            raise ValueError("at most 30 shelves per book")
+        return cleaned
+
+
+class ImportIssue(BaseModel):
+    row: int
+    message: str
+
+
+class ImportReport(BaseModel):
+    dry_run: bool
+    total_rows: int
+    valid_rows: int
+    skipped_rows: int
+    created_books: int
+    updated_books: int
+    errors: list[ImportIssue]
+    warnings: list[ImportIssue]
+
+
 class BookRead(BaseModel):
-    """What the API returns for a book: real keys, nested author/division."""
+    """What the API returns for a book: real keys, nested author/division/reading."""
 
     model_config = ConfigDict(from_attributes=True)
 
@@ -273,6 +364,8 @@ class BookRead(BaseModel):
     dewey_number: str | None
     collection: str | None
     call_number: str | None
+    goodreads_book_id: int | None = None
+    reading: ReadingRead | None = None
     author: AuthorRead
     division: DivisionRead
     created_at: datetime

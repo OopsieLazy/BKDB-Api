@@ -1,6 +1,7 @@
 # Bookshelf frontend
 
 React 19 + Vite + strict TypeScript + plain CSS design tokens.
+Requires Node **22.22.2+** (`.nvmrc` in repo root).
 
 ## Run locally
 
@@ -29,6 +30,8 @@ Vite runs at <http://localhost:5173> and proxies `/api` to
 | `/books/new` | Add book with ISBN lookup, cover preview, DDC/collection/shelf fields |
 | `/books/:id` | Book detail (deep links fetch `GET /api/books/{id}`) |
 | `/books/:id/edit` | Edit book |
+| `/books/:id/reading` | Reading tracker: status/rating/dates/progress/shelves/review |
+| `/import` | Goodreads CSV preview + import |
 | unknown | Not-found page with link home |
 
 ## Checks
@@ -37,7 +40,7 @@ Vite runs at <http://localhost:5173> and proxies `/api` to
 | --- | --- |
 | `npm run lint` | Oxlint |
 | `npm run typecheck` | TypeScript strict check (`tsc --noEmit`) |
-| `npm run test` | Vitest + Testing Library (30 tests) |
+| `npm run test` | Vitest + Testing Library (36 tests) |
 | `npm run build` | Type check + production build into `dist/` |
 
 ## Layout
@@ -45,11 +48,12 @@ Vite runs at <http://localhost:5173> and proxies `/api` to
 - `src/api.ts` — all fetch calls (books, authors, Dewey, ISBN lookup, error parsing)
 - `src/types.ts` — shared API types mirroring `app/schemas.py`
 - `src/shelving.ts` — collection options, call-code suggestion, DDC division mapping, list shelf summary
+- `src/reading.ts` — reading status labels, shelves input parsing, list reading summary
 - `src/router.ts` — typed `parseRoute` + navigation context
 - `src/App.tsx` — route state/`popstate`, metadata load, session book cache, notices
 - `src/components/AppLink.tsx` — real anchors with modified-click/new-tab support
 - `src/hooks/useBook.ts` — cache-first deep-link loader with abort/retry
-- `src/pages/` — `LibraryPage`, `NewBookPage`, `BookPage`, `BookEditPage`, `NotFoundPage`
+- `src/pages/` — `LibraryPage`, `NewBookPage`, `BookPage`, `BookEditPage`, `ReadingPage`, `ImportPage`, `NotFoundPage`
 - `src/components/BookForm.tsx` — accessible Add/Edit form with ISBN lookup, cover preview, validation
 - `src/components/BookDetail.tsx` — cover fallback, metadata, synopsis, confirmed delete
 - `src/styles.css` — one `--radius` token, flat list rows, responsive/reduced-motion rules

@@ -101,6 +101,10 @@ and AI contributors. It preserves the plain, practical voice of the original
 - **Shelf labels:** keep strict DDC numbers separate from local collection and
   shelf call codes (e.g. `813.6` vs `YA Fiction · YA SHU`); display both
   plainly, never as competing classification systems.
+- **Reading data:** keep canonical book metadata separate from per-profile
+  reading state (status, rating, review, dates, shelves); form controls stay
+  labelled, nullable fields clear explicitly, and Goodreads import previews
+  and reports row errors/warnings instead of silently guessing.
 - **Routed pages:** library list is `/`; add/detail/edit are separate URL
   pages (`/books/new`, `/books/:id`, `/books/:id/edit`) built with `AppLink`
   and the small History router; keep list view as the home page.

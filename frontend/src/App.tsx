@@ -3,9 +3,11 @@ import { errorMessage, isAbortError, listAuthors, listDewey } from './api'
 import { AppLink } from './components/AppLink'
 import { BookEditPage } from './pages/BookEditPage'
 import { BookPage } from './pages/BookPage'
+import { ImportPage } from './pages/ImportPage'
 import { LibraryPage } from './pages/LibraryPage'
 import { NewBookPage } from './pages/NewBookPage'
 import { NotFoundPage } from './pages/NotFoundPage'
+import { ReadingPage } from './pages/ReadingPage'
 import { NavigationContext, parseRoute } from './router'
 import type { Author, Book, DeweyClass } from './types'
 
@@ -126,6 +128,12 @@ export default function App() {
     navigate('/')
   }
 
+  function handleReadingUpdated(book: Book) {
+    rememberBook(book)
+    setNotice(`Updated reading for “${book.title}”.`)
+    navigate(`/books/${book.id}`)
+  }
+
   return (
     <NavigationContext.Provider value={navigate}>
       <div className="app">
@@ -139,13 +147,22 @@ export default function App() {
               </div>
             </div>
           </AppLink>
-          <AppLink
-            to="/books/new"
-            className="button button--primary"
-            onClick={() => setNotice(null)}
-          >
-            Add a book
-          </AppLink>
+          <div className="header-actions">
+            <AppLink
+              to="/import"
+              className="button button--ghost"
+              onClick={() => setNotice(null)}
+            >
+              Import
+            </AppLink>
+            <AppLink
+              to="/books/new"
+              className="button button--primary"
+              onClick={() => setNotice(null)}
+            >
+              Add a book
+            </AppLink>
+          </div>
         </header>
 
         <p className="notice" role="status" aria-live="polite">
@@ -198,6 +215,20 @@ export default function App() {
               onBookLoaded={rememberBook}
               onUpdated={handleUpdated}
             />
+          )}
+
+          {route.name === 'reading-book' && (
+            <ReadingPage
+              key={`reading-${route.id}`}
+              bookId={route.id}
+              cachedBook={bookCache.get(route.id)}
+              onBookLoaded={rememberBook}
+              onUpdated={handleReadingUpdated}
+            />
+          )}
+
+          {route.name === 'import' && (
+            <ImportPage dewey={dewey} deweyLoading={deweyLoading} />
           )}
 
           {route.name === 'not-found' && <NotFoundPage />}

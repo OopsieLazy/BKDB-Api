@@ -2,8 +2,9 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import type { FormEvent, MouseEvent } from 'react'
 import { errorMessage, isAbortError, listBooks } from '../api'
 import { AppLink } from '../components/AppLink'
+import { READING_STATUS_OPTIONS, readingSummary } from '../reading'
 import { COLLECTION_OPTIONS, shelfSummary } from '../shelving'
-import type { Author, Book, BookFilters, DeweyClass } from '../types'
+import type { Author, Book, BookFilters, DeweyClass, ReadingStatus } from '../types'
 
 interface LibraryPageProps {
   dewey: DeweyClass[]
@@ -16,6 +17,7 @@ interface FilterState {
   authorId: string
   divisionId: string
   collection: string
+  readingStatus: string
 }
 
 const EMPTY_FILTERS: FilterState = {
@@ -23,6 +25,7 @@ const EMPTY_FILTERS: FilterState = {
   authorId: '',
   divisionId: '',
   collection: '',
+  readingStatus: '',
 }
 // Fetch one extra row to learn whether another page exists without a count endpoint.
 const PAGE_SIZE = 12
@@ -67,6 +70,9 @@ export function LibraryPage({ dewey, authors, onBookOpened }: LibraryPageProps) 
       author_id: filters.authorId ? Number(filters.authorId) : undefined,
       division_id: filters.divisionId ? Number(filters.divisionId) : undefined,
       collection: filters.collection || undefined,
+      reading_status: filters.readingStatus
+        ? (filters.readingStatus as ReadingStatus)
+        : undefined,
     }),
     [filters],
   )
@@ -100,6 +106,7 @@ export function LibraryPage({ dewey, authors, onBookOpened }: LibraryPageProps) 
       filters.authorId ||
       filters.divisionId ||
       filters.collection ||
+      filters.readingStatus ||
       searchInput,
   )
 
@@ -108,7 +115,8 @@ export function LibraryPage({ dewey, authors, onBookOpened }: LibraryPageProps) 
       next.search === filters.search &&
       next.authorId === filters.authorId &&
       next.divisionId === filters.divisionId &&
-      next.collection === filters.collection
+      next.collection === filters.collection &&
+      next.readingStatus === filters.readingStatus
     ) {
       return
     }
@@ -126,7 +134,7 @@ export function LibraryPage({ dewey, authors, onBookOpened }: LibraryPageProps) 
   }
 
   function handleFilterChange(
-    field: 'authorId' | 'divisionId' | 'collection',
+    field: 'authorId' | 'divisionId' | 'collection' | 'readingStatus',
     value: string,
   ) {
     applyFilters({ ...filters, [field]: value })
@@ -265,6 +273,22 @@ export function LibraryPage({ dewey, authors, onBookOpened }: LibraryPageProps) 
           </select>
         </div>
 
+        <div className="field">
+          <label htmlFor="filter-reading-status">Reading status</label>
+          <select
+            id="filter-reading-status"
+            value={filters.readingStatus}
+            onChange={(event) => handleFilterChange('readingStatus', event.target.value)}
+          >
+            <option value="">All statuses</option>
+            {READING_STATUS_OPTIONS.map((option) => (
+              <option key={option.value} value={option.value}>
+                {option.label}
+              </option>
+            ))}
+          </select>
+        </div>
+
         {hasActiveFilters && (
           <button
             type="button"
@@ -327,6 +351,7 @@ export function LibraryPage({ dewey, authors, onBookOpened }: LibraryPageProps) 
                     </span>
                     <span className="book-card-author">{book.author.name}</span>
                     <span className="book-card-meta">{shelfSummary(book)}</span>
+                    <span className="book-card-reading">{readingSummary(book.reading)}</span>
                     {book.synopsis && (
                       <span className="book-card-synopsis">{book.synopsis}</span>
                     )}

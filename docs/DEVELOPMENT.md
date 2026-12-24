@@ -9,8 +9,8 @@ A beginner-friendly handbook for running, changing, and verifying Bookshelf
 | --- | --- | --- |
 | Python | 3.11+ | 3.14.2 |
 | pip / venv | bundled with Python | bundled |
-| Node.js | 20.19+ (Vite 8) | 20.20.2 |
-| npm | 10+ | 10.8.2 |
+| Node.js | 22.22.2+ (Vitest 5/jsdom 31; `.nvmrc` pins 22) | 22.24.0 |
+| npm | 10+ | 10.9.9 |
 | Alembic | installed from `requirements.txt` | startup migrations + CLI |
 | httpx | installed from `requirements.txt` | runtime provider calls + test client |
 | ruff | installed from `requirements-dev.txt` | latest from requirements |
@@ -47,7 +47,7 @@ Copy `.env.example` to `.env` only if you want to change backend defaults
 | `alembic history` | Show migration revisions (`0001_baseline`, `0002_isbn_covers`, ...) |
 | `ruff check .` | Lint Python |
 | `ruff format --check .` | Verify formatting (use `ruff format .` to apply) |
-| `pytest` | Run all backend tests (49 tests; fresh temp DB per test) |
+| `pytest` | Run all backend tests (63 tests; fresh temp DB per test) |
 | `python scripts/migrate_legacy_db.py old.db --output bookshelf.db` | One-time import from the original single-file DB schema |
 
 Open <http://127.0.0.1:8000/docs> for Swagger UI or `/redoc` for ReDoc.
@@ -59,7 +59,7 @@ Open <http://127.0.0.1:8000/docs> for Swagger UI or `/redoc` for ReDoc.
 | `npm run dev` | Vite dev server at <http://localhost:5173>, proxies `/api` → `http://127.0.0.1:8000` |
 | `npm run lint` | oxlint |
 | `npm run typecheck` | `tsc --noEmit` in strict mode |
-| `npm run test` | Vitest + Testing Library (30 tests) |
+| `npm run test` | Vitest + Testing Library (36 tests) |
 | `npm run test:watch` | Vitest in watch mode |
 | `npm run build` | Type-check + production build into `frontend/dist/` (ignored) |
 | `npm run preview` | Preview the built `dist/` (uses its own server; API proxy is configured only for dev) |
@@ -74,6 +74,8 @@ Vite would load the JS one instead and the `/api` proxy would disappear).
 - `/books/new` - add form (ISBN lookup, cover preview, DDC/collection/shelf code)
 - `/books/:id` - book detail (deep links fetch `GET /api/books/{id}`)
 - `/books/:id/edit` - edit form
+- `/books/:id/reading` - reading tracker editor (status, rating, dates, shelves, review)
+- `/import` - Goodreads CSV preview + import
 - anything else — not-found page with a link home
 
 Vite dev serves `index.html` for these browser paths automatically. A
@@ -132,6 +134,9 @@ Alembic lives in `migrations/` with revisions:
   + indexes and `isbn_lookup_cache`
 - `0003_shelving` — `books.dewey_number/collection/call_number` + collection
   index (strict DDC number separate from local shelving labels)
+- `0004_reading_tracker` — profiles (default Owner), shelves, reading entries,
+  reading-entry shelves join, `books.goodreads_book_id`; backfills a reading
+  entry for every existing book
 
 `uvicorn`/`TestClient` startup calls `app.migrations.run_migrations()`. For a
 brand-new file it runs all revisions; for an existing M1 database without
@@ -150,6 +155,18 @@ are cached; 422 = invalid ISBN, 404 = no match, 502 = providers unavailable
 (Google Books can also return 429 when a shared IP hits its daily quota).
 Covers are stored as `books.cover_url` (https URLs) and displayed from the
 provider; cover bytes are not cached locally yet.
+
+## 5.3 Reading tracker & Goodreads import notes
+
+- `PATCH /api/books/{id}/reading` updates the default profile's reading entry
+  (status `want_to_read|reading|read`, rating 1–5, review/private notes, dates,
+  pages, copies, read count, custom shelves) and returns the updated BookRead.
+- `GET /api/books?reading_status=read|reading|want_to_read` filters the library.
+- Goodreads export: My Books → Import and Export → Export Library. Upload the CSV
+  at `/import` (or `POST /api/import/goodreads` multipart); preview is the
+  default (`dry_run=true`), and confirmation sends `dry_run=false`. Files are
+  capped at 5 MB; new books use the selected default Dewey division/collection.
+  Re-import matches Goodreads ID → ISBN → title+author and never duplicates.
 
 ## 6. Verification expectations
 

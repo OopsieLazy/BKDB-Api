@@ -4,12 +4,14 @@ import {
   createBook,
   deleteBook,
   getBook,
+  importGoodreads,
   isAbortError,
   listAuthors,
   listBooks,
   listDewey,
   lookupIsbn,
   updateBook,
+  updateReading,
 } from './api'
 import type { Book, BookInput } from './types'
 
@@ -28,6 +30,21 @@ const book: Book = {
   dewey_number: null,
   collection: null,
   call_number: null,
+  goodreads_book_id: null,
+  reading: {
+    status: 'want_to_read',
+    rating: null,
+    review: null,
+    private_notes: null,
+    date_added: null,
+    date_started: null,
+    date_read: null,
+    current_page: null,
+    owned_copies: 1,
+    read_count: 0,
+    shelves: [],
+    updated_at: null,
+  },
   author: { id: 1, name: 'Steven Strogatz' },
   division: { id: 510, code: '510', label: 'Mathematics', class_id: 500 },
   created_at: '2026-12-21T10:00:00',
@@ -113,6 +130,54 @@ describe('books API client', () => {
     const [url, init] = fetchMock.mock.calls[0]
     expect(url).toBe('/api/books/7')
     expect(init?.method).toBe('PATCH')
+  })
+
+  it('updates reading state with PATCH', async () => {
+    const updated = {
+      ...book,
+      reading: { ...book.reading!, status: 'read' as const, rating: 5 },
+    }
+    fetchMock.mockResolvedValue(jsonResponse(updated))
+
+    await expect(
+      updateReading(7, { status: 'read', rating: 5, shelves: ['favorites'] }),
+    ).resolves.toEqual(updated)
+
+    const [url, init] = fetchMock.mock.calls[0]
+    expect(url).toBe('/api/books/7/reading')
+    expect(init?.method).toBe('PATCH')
+    expect(init?.body).toBe(JSON.stringify({ status: 'read', rating: 5, shelves: ['favorites'] }))
+  })
+
+  it('imports Goodreads CSV with FormData and query options', async () => {
+    const report = {
+      dry_run: true,
+      total_rows: 2,
+      valid_rows: 1,
+      skipped_rows: 1,
+      created_books: 0,
+      updated_books: 0,
+      errors: [{ row: 3, message: 'Title is required.' }],
+      warnings: [],
+    }
+    fetchMock.mockResolvedValue(jsonResponse(report))
+    const file = new File(['Title,Author\n'], 'goodreads.csv', { type: 'text/csv' })
+
+    await expect(
+      importGoodreads(file, { dryRun: true, divisionId: 810, collection: 'YA Fiction' }),
+    ).resolves.toEqual(report)
+
+    const [url, init] = fetchMock.mock.calls[0]
+    expect(url).toBe(
+      '/api/import/goodreads?dry_run=true&division_id=810&collection=YA+Fiction',
+    )
+    expect(init?.method).toBe('POST')
+    const body = init?.body
+    expect(body).toBeInstanceOf(FormData)
+    if (body instanceof FormData) {
+      expect(body.get('file')).toBeInstanceOf(File)
+    }
+    expect(new Headers(init?.headers).has('Content-Type')).toBe(false)
   })
 
   it('deletes a book and handles 204 No Content', async () => {
