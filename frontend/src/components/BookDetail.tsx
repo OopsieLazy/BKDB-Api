@@ -75,6 +75,18 @@ export function BookDetail({ book, onDelete }: BookDetailProps) {
           </dd>
         </div>
         <div>
+          <dt>Dewey number</dt>
+          <dd>{book.dewey_number ?? 'Not recorded'}</dd>
+        </div>
+        <div>
+          <dt>Collection</dt>
+          <dd>{book.collection ?? 'Not recorded'}</dd>
+        </div>
+        <div>
+          <dt>Shelf call number</dt>
+          <dd>{book.call_number ?? 'Not recorded'}</dd>
+        </div>
+        <div>
           <dt>Published</dt>
           <dd>{formatDay(book.date_published)}</dd>
         </div>

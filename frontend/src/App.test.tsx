@@ -70,6 +70,9 @@ const joy: Book = {
   publisher: 'Wiley',
   page_count: 316,
   cover_url: 'https://covers.openlibrary.org/b/id/12345-L.jpg',
+  dewey_number: '510',
+  collection: null,
+  call_number: null,
   author: { id: 1, name: 'Steven Strogatz' },
   division: { id: 510, code: '510', label: 'Mathematics', class_id: 500 },
   created_at: '2026-12-21T10:00:00',
@@ -86,10 +89,25 @@ const dune: Book = {
   publisher: null,
   page_count: null,
   cover_url: null,
+  dewey_number: null,
+  collection: null,
+  call_number: null,
   author: { id: 3, name: 'Frank Herbert' },
   division: { id: 510, code: '510', label: 'Mathematics', class_id: 500 },
   created_at: '2026-12-22T09:00:00',
   updated_at: null,
+}
+
+const scythe: Book = {
+  ...dune,
+  id: 5,
+  title: 'Scythe',
+  author: { id: 4, name: 'Neal Shusterman' },
+  division: { id: 810, code: '810', label: 'American Literature in English', class_id: 800 },
+  dewey_number: '813.6',
+  collection: 'YA Fiction',
+  call_number: 'YA SHU',
+  synopsis: 'Two teens are chosen to glean.',
 }
 
 const lookupMetadata: IsbnLookup = {
@@ -133,6 +151,7 @@ describe('Bookshelf App with routed pages', () => {
     expect(within(detail).getByText('by Steven Strogatz')).toBeInTheDocument()
     expect(within(detail).getByText('A guided tour of math.')).toBeInTheDocument()
     expect(within(detail).getByText('9780306406157')).toBeInTheDocument()
+    expect(within(detail).getByText('510')).toBeInTheDocument()
     expect(
       within(detail).getByRole('img', { name: 'Cover of The Joy of x' }),
     ).toHaveAttribute('src', 'https://covers.openlibrary.org/b/id/12345-L.jpg')
@@ -185,6 +204,14 @@ describe('Bookshelf App with routed pages', () => {
         expect.anything(),
       ),
     )
+
+    await user.selectOptions(screen.getByLabelText('Collection'), 'YA Fiction')
+    await waitFor(() =>
+      expect(mockedListBooks).toHaveBeenLastCalledWith(
+        expect.objectContaining({ collection: 'YA Fiction' }),
+        expect.anything(),
+      ),
+    )
   })
 
   it('navigates to /books/new, validates, creates a book, and opens its page', async () => {
@@ -225,6 +252,9 @@ describe('Bookshelf App with routed pages', () => {
         publisher: null,
         page_count: null,
         cover_url: null,
+        dewey_number: null,
+        collection: null,
+        call_number: null,
       }),
     )
     expect(await screen.findByRole('heading', { name: 'Dune' })).toBeInTheDocument()
@@ -285,9 +315,54 @@ describe('Bookshelf App with routed pages', () => {
         publisher: 'Chilton',
         page_count: 412,
         cover_url: 'https://covers.openlibrary.org/b/id/9-L.jpg',
+        dewey_number: null,
+        collection: null,
+        call_number: null,
       }),
     )
     expect(await screen.findByRole('img', { name: 'Cover of Dune' })).toBeInTheDocument()
+  })
+
+  it('files Scythe under Dewey 813.6, YA Fiction, and YA SHU via suggestion', async () => {
+    const user = userEvent.setup()
+    mockedListBooks.mockResolvedValue([])
+    mockedCreateBook.mockResolvedValue(scythe)
+    render(<App />)
+    await screen.findByRole('heading', { name: 'Your shelves are empty' })
+
+    await user.click(screen.getByRole('link', { name: 'Add a book' }))
+    const form = screen.getByRole('form', { name: 'Add a book' })
+    await user.type(within(form).getByLabelText('Title'), 'Scythe')
+    await user.type(within(form).getByLabelText('Author'), 'Neal Shusterman')
+    await user.selectOptions(within(form).getByLabelText('Dewey division'), '510')
+    await user.type(within(form).getByLabelText('Dewey number (optional)'), '813.6')
+    await user.click(within(form).getByRole('button', { name: 'Add book' }))
+    expect(screen.getByText('Dewey number must belong to the chosen division.')).toBeInTheDocument()
+
+    await user.selectOptions(within(form).getByLabelText('Dewey division'), '810')
+    await user.selectOptions(within(form).getByLabelText('Collection (optional)'), 'YA Fiction')
+    await user.click(within(form).getByRole('button', { name: 'Suggest call code' }))
+    expect(within(form).getByLabelText('Shelf call number (optional)')).toHaveValue('YA SHU')
+    await user.click(within(form).getByRole('button', { name: 'Add book' }))
+
+    await waitFor(() =>
+      expect(mockedCreateBook).toHaveBeenCalledWith(
+        expect.objectContaining({
+          title: 'Scythe',
+          author_name: 'Neal Shusterman',
+          division_id: 810,
+          dewey_number: '813.6',
+          collection: 'YA Fiction',
+          call_number: 'YA SHU',
+        }),
+      ),
+    )
+    expect(await screen.findByRole('heading', { name: 'Scythe' })).toBeInTheDocument()
+    expect(window.location.pathname).toBe('/books/5')
+    const detail = screen.getByRole('article')
+    expect(within(detail).getByText('813.6')).toBeInTheDocument()
+    expect(within(detail).getByText('YA Fiction')).toBeInTheDocument()
+    expect(within(detail).getByText('YA SHU')).toBeInTheDocument()
   })
 
   it('shows a server error in the form and keeps the draft', async () => {

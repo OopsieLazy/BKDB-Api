@@ -1,6 +1,11 @@
 import { useState } from 'react'
 import type { FormEvent } from 'react'
 import { errorMessage, lookupIsbn } from '../api'
+import {
+  COLLECTION_OPTIONS,
+  deweyNumberDivision,
+  suggestCallNumber,
+} from '../shelving'
 import type { Book, BookInput, DeweyClass } from '../types'
 
 interface BookFormProps {
@@ -12,7 +17,14 @@ interface BookFormProps {
   onSubmit: (input: BookInput) => Promise<void>
 }
 
-type FieldName = 'title' | 'authorName' | 'divisionId' | 'isbn' | 'pageCount'
+type FieldName =
+  | 'title'
+  | 'authorName'
+  | 'divisionId'
+  | 'isbn'
+  | 'pageCount'
+  | 'deweyNumber'
+  | 'callNumber'
 
 /**
  * Shared Add/Edit form. The parent owns saving: this component validates the
@@ -40,12 +52,22 @@ export function BookForm({
     initialBook?.page_count ? String(initialBook.page_count) : '',
   )
   const [coverUrl, setCoverUrl] = useState(initialBook?.cover_url ?? null)
+  const [deweyNumber, setDeweyNumber] = useState(initialBook?.dewey_number ?? '')
+  const [collection, setCollection] = useState(initialBook?.collection ?? '')
+  const [callNumber, setCallNumber] = useState(initialBook?.call_number ?? '')
   const [fieldErrors, setFieldErrors] = useState<Partial<Record<FieldName, string>>>({})
   const [formError, setFormError] = useState<string | null>(null)
   const [lookupError, setLookupError] = useState<string | null>(null)
   const [lookupMessage, setLookupMessage] = useState<string | null>(null)
   const [lookupBusy, setLookupBusy] = useState(false)
   const [saving, setSaving] = useState(false)
+
+  const collectionChoices: string[] = [...COLLECTION_OPTIONS]
+  const currentCollection = initialBook?.collection
+  if (currentCollection && !collectionChoices.includes(currentCollection)) {
+    collectionChoices.push(currentCollection)
+  }
+  const suggestedCallNumber = suggestCallNumber(collection, authorName)
 
   function clearFieldError(field: FieldName) {
     setFieldErrors((previous) => {
@@ -107,6 +129,25 @@ export function BookForm({
       }
     }
 
+    const deweyText = deweyNumber.trim()
+    if (deweyText) {
+      const owningDivision = deweyNumberDivision(deweyText)
+      if (owningDivision === null) {
+        nextErrors.deweyNumber = 'Use 3 digits with an optional decimal, e.g. 813.6.'
+      } else if (divisionId && owningDivision !== Number(divisionId)) {
+        nextErrors.deweyNumber = 'Dewey number must belong to the chosen division.'
+      }
+    }
+
+    const callText = callNumber.trim().toUpperCase().replace(/\s+/g, ' ')
+    if (
+      callText &&
+      (callText.length > 40 || !/^[A-Z0-9][A-Z0-9 .'-]*$/.test(callText))
+    ) {
+      nextErrors.callNumber =
+        'Use up to 40 letters, digits, spaces, periods, hyphens or apostrophes.'
+    }
+
     setFieldErrors(nextErrors)
     if (Object.keys(nextErrors).length > 0) {
       setFormError('Please fix the highlighted fields.')
@@ -126,6 +167,9 @@ export function BookForm({
         publisher: publisher.trim() || null,
         page_count: pagesText ? Number(pagesText) : null,
         cover_url: coverUrl,
+        dewey_number: deweyText || null,
+        collection: collection || null,
+        call_number: callText || null,
       })
     } catch (error) {
       setFormError(errorMessage(error))
@@ -271,6 +315,87 @@ export function BookForm({
               {fieldErrors.divisionId}
             </p>
           )}
+        </div>
+
+        <div className="field-row">
+          <div className="field">
+            <label htmlFor="book-dewey-number">Dewey number (optional)</label>
+            <input
+              id="book-dewey-number"
+              name="dewey_number"
+              inputMode="decimal"
+              placeholder="e.g. 813.6"
+              maxLength={32}
+              value={deweyNumber}
+              onChange={(event) => {
+                setDeweyNumber(event.target.value)
+                clearFieldError('deweyNumber')
+              }}
+              aria-invalid={Boolean(fieldErrors.deweyNumber)}
+              aria-describedby={fieldErrors.deweyNumber ? 'book-dewey-error' : undefined}
+            />
+            {fieldErrors.deweyNumber && (
+              <p id="book-dewey-error" className="field-error">
+                {fieldErrors.deweyNumber}
+              </p>
+            )}
+          </div>
+
+          <div className="field">
+            <label htmlFor="book-collection">Collection (optional)</label>
+            <select
+              id="book-collection"
+              name="collection"
+              value={collection}
+              onChange={(event) => setCollection(event.target.value)}
+            >
+              <option value="">Not assigned</option>
+              {collectionChoices.map((option) => (
+                <option key={option} value={option}>
+                  {option}
+                </option>
+              ))}
+            </select>
+          </div>
+        </div>
+
+        <div className="field">
+          <label htmlFor="book-call-number">Shelf call number (optional)</label>
+          <div className="lookup-row">
+            <input
+              id="book-call-number"
+              name="call_number"
+              placeholder="e.g. FIC SHU or YA SHU"
+              maxLength={40}
+              value={callNumber}
+              onChange={(event) => {
+                setCallNumber(event.target.value.toUpperCase())
+                clearFieldError('callNumber')
+              }}
+              aria-invalid={Boolean(fieldErrors.callNumber)}
+              aria-describedby={fieldErrors.callNumber ? 'book-call-error' : undefined}
+            />
+            <button
+              type="button"
+              className="button button--ghost"
+              onClick={() => {
+                setCallNumber(suggestedCallNumber)
+                clearFieldError('callNumber')
+              }}
+              disabled={!suggestedCallNumber || saving}
+            >
+              Suggest call code
+            </button>
+          </div>
+          {fieldErrors.callNumber && (
+            <p id="book-call-error" className="field-error">
+              {fieldErrors.callNumber}
+            </p>
+          )}
+          <p className="field-hint">
+            Local shelving label, separate from strict Dewey. Suggestion uses collection +
+            author surname; edit it to match your library.
+          </p>
         </div>
 
         <div className="field-row">

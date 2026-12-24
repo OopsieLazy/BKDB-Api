@@ -132,6 +132,7 @@ export function listBooks(filters: BookFilters = {}, signal?: AbortSignal): Prom
     search: filters.search?.trim() || undefined,
     author_id: filters.author_id,
     division_id: filters.division_id,
+    collection: filters.collection?.trim() || undefined,
     skip: filters.skip,
     limit: filters.limit,
   })

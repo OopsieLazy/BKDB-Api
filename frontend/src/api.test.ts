@@ -25,6 +25,9 @@ const book: Book = {
   publisher: 'Wiley',
   page_count: 316,
   cover_url: 'https://covers.openlibrary.org/b/id/12345-L.jpg',
+  dewey_number: null,
+  collection: null,
+  call_number: null,
   author: { id: 1, name: 'Steven Strogatz' },
   division: { id: 510, code: '510', label: 'Mathematics', class_id: 500 },
   created_at: '2026-12-21T10:00:00',
@@ -60,12 +63,17 @@ describe('books API client', () => {
     fetchMock.mockResolvedValue(jsonResponse([book]))
 
     await expect(
-      listBooks({ search: 'joy', division_id: 510, author_id: undefined }),
+      listBooks({
+        search: 'joy',
+        division_id: 510,
+        collection: 'YA Fiction',
+        author_id: undefined,
+      }),
     ).resolves.toEqual([book])
 
     expect(fetchMock).toHaveBeenCalledTimes(1)
     const [url, init] = fetchMock.mock.calls[0]
-    expect(url).toBe('/api/books?search=joy&division_id=510')
+    expect(url).toBe('/api/books?search=joy&division_id=510&collection=YA+Fiction')
     expect(init?.method).toBeUndefined()
     expect(new Headers(init?.headers).get('Accept')).toBe('application/json')
   })

@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import type { FormEvent, MouseEvent } from 'react'
 import { errorMessage, isAbortError, listBooks } from '../api'
 import { AppLink } from '../components/AppLink'
+import { COLLECTION_OPTIONS, shelfSummary } from '../shelving'
 import type { Author, Book, BookFilters, DeweyClass } from '../types'
 
 interface LibraryPageProps {
@@ -14,9 +15,15 @@ interface FilterState {
   search: string
   authorId: string
   divisionId: string
+  collection: string
 }
 
-const EMPTY_FILTERS: FilterState = { search: '', authorId: '', divisionId: '' }
+const EMPTY_FILTERS: FilterState = {
+  search: '',
+  authorId: '',
+  divisionId: '',
+  collection: '',
+}
 // Fetch one extra row to learn whether another page exists without a count endpoint.
 const PAGE_SIZE = 12
 
@@ -59,6 +66,7 @@ export function LibraryPage({ dewey, authors, onBookOpened }: LibraryPageProps) 
       search: filters.search || undefined,
       author_id: filters.authorId ? Number(filters.authorId) : undefined,
       division_id: filters.divisionId ? Number(filters.divisionId) : undefined,
+      collection: filters.collection || undefined,
     }),
     [filters],
   )
@@ -88,14 +96,19 @@ export function LibraryPage({ dewey, authors, onBookOpened }: LibraryPageProps) 
   }, [apiFilters, booksRetry])
 
   const hasActiveFilters = Boolean(
-    filters.search || filters.authorId || filters.divisionId || searchInput,
+    filters.search ||
+      filters.authorId ||
+      filters.divisionId ||
+      filters.collection ||
+      searchInput,
   )
 
   function applyFilters(next: FilterState) {
     if (
       next.search === filters.search &&
       next.authorId === filters.authorId &&
-      next.divisionId === filters.divisionId
+      next.divisionId === filters.divisionId &&
+      next.collection === filters.collection
     ) {
       return
     }
@@ -112,7 +125,10 @@ export function LibraryPage({ dewey, authors, onBookOpened }: LibraryPageProps) 
     applyFilters({ ...filters, search: searchInput.trim() })
   }
 
-  function handleFilterChange(field: 'authorId' | 'divisionId', value: string) {
+  function handleFilterChange(
+    field: 'authorId' | 'divisionId' | 'collection',
+    value: string,
+  ) {
     applyFilters({ ...filters, [field]: value })
   }
 
@@ -233,6 +249,22 @@ export function LibraryPage({ dewey, authors, onBookOpened }: LibraryPageProps) 
           </select>
         </div>
 
+        <div className="field">
+          <label htmlFor="filter-collection">Collection</label>
+          <select
+            id="filter-collection"
+            value={filters.collection}
+            onChange={(event) => handleFilterChange('collection', event.target.value)}
+          >
+            <option value="">All collections</option>
+            {COLLECTION_OPTIONS.map((option) => (
+              <option key={option} value={option}>
+                {option}
+              </option>
+            ))}
+          </select>
+        </div>
+
         {hasActiveFilters && (
           <button
             type="button"
@@ -262,7 +294,7 @@ export function LibraryPage({ dewey, authors, onBookOpened }: LibraryPageProps) 
           <h3>{hasActiveFilters ? 'No books match those filters' : 'Your shelves are empty'}</h3>
           <p>
             {hasActiveFilters
-              ? 'Try a different search, author, or Dewey division.'
+              ? 'Try a different search, author, Dewey division, or collection.'
               : 'Add the first book to start your catalogue.'}
           </p>
           {hasActiveFilters ? (
@@ -294,9 +326,7 @@ export function LibraryPage({ dewey, authors, onBookOpened }: LibraryPageProps) 
                       </span>
                     </span>
                     <span className="book-card-author">{book.author.name}</span>
-                    <span className="book-card-meta">
-                      {book.division.code} {book.division.label}
-                    </span>
+                    <span className="book-card-meta">{shelfSummary(book)}</span>
                     {book.synopsis && (
                       <span className="book-card-synopsis">{book.synopsis}</span>
                     )}

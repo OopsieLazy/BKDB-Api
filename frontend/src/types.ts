@@ -29,6 +29,9 @@ export interface Book {
   publisher: string | null
   page_count: number | null
   cover_url: string | null
+  dewey_number: string | null
+  collection: string | null
+  call_number: string | null
   author: Author
   division: Division
   created_at: string
@@ -46,6 +49,9 @@ export interface BookInput {
   publisher?: string | null
   page_count?: number | null
   cover_url?: string | null
+  dewey_number?: string | null
+  collection?: string | null
+  call_number?: string | null
 }
 
 /** Metadata returned by GET /api/isbn/{isbn}; not yet a stored book. */
@@ -67,6 +73,7 @@ export interface BookFilters {
   search?: string
   author_id?: number
   division_id?: number
+  collection?: string
   skip?: number
   limit?: number
 }
