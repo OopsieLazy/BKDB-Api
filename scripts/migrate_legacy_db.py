@@ -41,11 +41,14 @@ from sqlalchemy.orm import Session  # noqa: E402
 
 from app.database import Base  # noqa: E402
 from app.models import (  # noqa: E402
+    DEFAULT_PROFILE_ID,
     Author,
     Book,
     BookImage,
     DeweyClass,
     DeweyDivision,
+    Profile,
+    ReadingEntry,
 )
 from app.seed import seed_dewey  # noqa: E402
 
@@ -161,6 +164,9 @@ def migrate_legacy_db(
             with Session(target_engine) as db:
                 # Seed corrected Dewey data instead of copying the old 200s rows.
                 seed_dewey(db)
+                if db.get(Profile, DEFAULT_PROFILE_ID) is None:
+                    db.add(Profile(id=DEFAULT_PROFILE_ID, name="Owner"))
+                    db.flush()
                 report.dewey_classes = db.scalar(select(func.count()).select_from(DeweyClass)) or 0
                 report.dewey_divisions = (
                     db.scalar(select(func.count()).select_from(DeweyDivision)) or 0
@@ -266,6 +272,21 @@ def migrate_legacy_db(
                         db.add(BookImage(book_id=book_map[old_book_id], image_path=path_text))
                         report.images_imported += 1
                     db.commit()
+
+                # Every imported book gets a default-profile reading entry.
+                existing_reading_book_ids = set(db.scalars(select(ReadingEntry.book_id)))
+                for new_book_id in book_map.values():
+                    if new_book_id not in existing_reading_book_ids:
+                        db.add(
+                            ReadingEntry(
+                                profile_id=DEFAULT_PROFILE_ID,
+                                book_id=new_book_id,
+                                status="want_to_read",
+                                owned_copies=1,
+                                read_count=0,
+                            )
+                        )
+                db.commit()
         finally:
             target_engine.dispose()
     finally:
