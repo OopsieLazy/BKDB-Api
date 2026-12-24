@@ -138,6 +138,10 @@ export function listBooks(filters: BookFilters = {}, signal?: AbortSignal): Prom
   return request<Book[]>(`/books${query}`, { signal })
 }
 
+export function getBook(bookId: number, signal?: AbortSignal): Promise<Book> {
+  return request<Book>(`/books/${bookId}`, { signal })
+}
+
 export function createBook(input: BookInput): Promise<Book> {
   return request<Book>('/books', { method: 'POST', body: JSON.stringify(input) })
 }

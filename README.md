@@ -27,10 +27,12 @@ Goodreads replacement.
   detail panel, confirmed delete).
 - **M2.5 ISBN lookup & covers** — Done (Alembic migrations, ISBN
   normalization, Open Library → Google Books lookup with 30-day SQLite cache,
-  cover display/prefill, flat cover-thumbnail list UI, single radius token;
-  39 backend + 20 frontend tests).
-- **M2.6 UI refinement & routed book pages** — next approved milestone
-  (separate `/books/:id` pages, continued Indigo-inspired simplification).
+  cover display/prefill, flat cover-thumbnail list UI, single radius token).
+- **M2.6 UI refinement & routed book pages** — Done (separate `/books/:id`,
+  `/books/new`, `/books/:id/edit` pages, History API routing/back-forward,
+  deep-link loading with retry, cover fallbacks, 39 backend + 26 frontend
+  tests).
+- **M3 Reading tracker & Goodreads CSV port** — next approved milestone.
 
 Roadmap and feature status: [`docs/ROADMAP.md`](docs/ROADMAP.md). Changes:
 [`CHANGELOG.md`](CHANGELOG.md).

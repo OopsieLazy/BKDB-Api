@@ -17,7 +17,7 @@
 | M1 | Backend industry refactor | FastAPI `app/` package (SQLAlchemy models, Pydantic schemas, crud, routers, corrected Dewey seed), FK enforcement, pytest suite, legacy DB migration script | **Done** (2026-12-21) |
 | M2 | React frontend foundation | Strict TypeScript Vite app: API module, library list/search/filter by Dewey, load-more pagination, add book form, book detail/edit/delete, empty/error states, tests | **Done** (2026-12-22) |
 | M2.5 | ISBN lookup & covers | ISBN-10/13 validation/normalization; Open Library primary + Google Books fallback; server-side caching; cover display/prefill; tests | **Done** (2026-12-22) |
-| M2.6 | UI refinement & routed book pages | Indigo-inspired simple browse; separate book pages with URLs; local cover handling and further visual polish as owner guides; continues single-radius system | Approved |
+| M2.6 | UI refinement & routed book pages | Indigo-inspired simple browse; separate book pages with URLs; local cover handling and further visual polish as owner guides; continues single-radius system | **Done** (2026-12-23) |
 | M3 | Reading tracker + Goodreads port | Read/not-read checklist + status (want to read / reading / read), ratings, reviews, shelves/tags, dates, pages; Goodreads CSV import (preview, idempotent upsert, errors) + export-compatible output | Approved |
 | M4 | Accounts & profiles | ADR first: local profiles vs password auth; then accounts/profiles, per-user library/reading data, safe boundaries | Approved |
 | M5 | Library organization polish | Full Dewey call numbers/sections, home location/shelf, cover uploads/local cache, stats, backup/restore, release/ops docs | Approved |
@@ -133,19 +133,28 @@ M5 hardening; production same-origin serving remains with hosting work.
   typecheck + oxlint clean, production build 74.32 KB gzip JS / 2.69 KB gzip
   CSS; ADR 0003; review `docs/reviews/2026-12-22-m2.5-isbn-covers-review.md`.
 
-## M2.6 — UI refinement & routed book pages (Approved, owner-directed 2026-12-22)
+## M2.6 — UI refinement & routed book pages (Done 2026-12-23, owner-directed)
 
 **Goal:** keep improving the UI as we go, toward an Indigo-inspired but simpler
 library experience, without bloating the app.
 
-- [ ] Separate book pages with real URLs (`/books/:id`, add/edit routes) and
-  browser back/forward support; list view remains the home page.
-- [ ] Continue the flat list/no-bubble approach; cover thumbnails and image
-  fallbacks (`onError`/placeholder); consistent responsive polish.
-- [ ] Keep the single radius token; use the fillet/concentric relation
-  (`R_outer = R_child + d`) where nested surfaces genuinely need to seat.
-- [ ] Owner review of layout/anchor decisions before deeper Indigo-style
-  filters/navigation; avoid unnecessary dependencies unless justified.
+- [x] Separate pages with real URLs: `/` library, `/books/new`,
+  `/books/:id`, `/books/:id/edit`, unknown-route not-found; History API router
+  with `popstate` back/forward support and semantic `AppLink` anchors (new-tab
+  modifiers preserved); ADR 0004.
+- [x] Deep-link details load via new `getBook(id, signal)` with cache-first
+  `useBook` hook, abort/retry, create/update/delete cache coherence and list
+  reload on return; right-hand panel removed.
+- [x] Flat list/no-bubble home page stays; cover thumbnails fall back to code
+  placeholders on load error (`onError`); detail cover fallback; search hint
+  includes ISBN; responsive layout kept.
+- [x] Single `--radius` token retained with fillet/concentric relation
+  documented; no new runtime dependencies (ADR 0004); deeper Indigo-style
+  browse/grid toggle remains available as future owner-directed polish.
+- [x] Tests/docs: **26 frontend tests in 3 files** (router parsing, API
+  `getBook`, App route/deep-link/back-forward/edit/delete/pagination/cover
+  fallback), strict typecheck + oxlint clean; build 75.02 KB gzip JS / 2.74 KB
+  gzip CSS; review `docs/reviews/2026-12-23-m2.6-routed-pages-review.md`.
 
 ## M3 — Reading tracker + Goodreads library port (Approved)
 
@@ -191,3 +200,4 @@ existing Goodreads library.
 | --- | --- | --- |
 | 2026-12-21 | Initial roadmap created from owner prompt and six clarification answers: separate worktree, SQLAlchemy + migrate data, TypeScript + plain CSS, M0+M1 first, PR flow + tracked CI, Dewey/ISBN first then Goodreads CSV; app should become a Goodreads replacement with read checklist and accounts. | Owner |
 | 2026-12-22 | M2.5 ISBN lookup/covers implemented. Owner UI feedback: simpler Indigo-inspired browse, flat list without per-book bubbles, cover images, separate pages for books, single rounded-corner size with fillet seating; M2.6 added for routed book pages and UI refinement. | Owner |
+| 2026-12-23 | M2.6 routed book pages and flat list polish implemented; deeper Indigo-style browse/grid exploration remains optional future polish when owner requests. | Owner (continue/go) |

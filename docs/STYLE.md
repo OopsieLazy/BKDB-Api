@@ -98,8 +98,9 @@ and AI contributors. It preserves the plain, practical voice of the original
 - **List layout:** prefer flat rows inside one bordered list over a bubble
   (border/shadow/radius) per item; show cover thumbnails for books; avoid
   decorative noise.
-- **Routed pages (M2.6):** book detail should become its own URL page; keep
-  list view as the home page.
+- **Routed pages:** library list is `/`; add/detail/edit are separate URL
+  pages (`/books/new`, `/books/:id`, `/books/:id/edit`) built with `AppLink`
+  and the small History router; keep list view as the home page.
 - Small colocated Vitest + Testing Library tests for behavior and failure
   paths.
 

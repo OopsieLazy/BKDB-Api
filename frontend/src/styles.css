@@ -265,23 +265,57 @@ textarea:focus-visible {
   border-color: var(--danger-dark);
 }
 
-/* --- Workspace layout ------------------------------------------------------ */
+/* --- Route layout ---------------------------------------------------------- */
 
-.workspace {
-  display: grid;
-  grid-template-columns: minmax(0, 1.45fr) minmax(320px, 0.85fr);
-  gap: 1.5rem;
-  align-items: start;
+.route-content {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
 }
 
 .library,
-.panel {
+.page {
   min-width: 0;
 }
 
-.panel {
-  position: sticky;
-  top: 1rem;
+/* One content column for the flat library/list pages. */
+.library {
+  width: min(100%, 940px);
+}
+
+.page {
+  width: min(100%, 780px);
+}
+
+.page-card {
+  padding: 1.15rem;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+}
+
+.back-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.2rem;
+  color: var(--green-dark);
+  font-weight: 650;
+  text-decoration: none;
+}
+
+.back-link:hover {
+  text-decoration: underline;
+}
+
+.brand-link {
+  color: inherit;
+  text-decoration: none;
+  border-radius: var(--radius);
+}
+
+.brand-eyebrow {
+  display: block;
+  margin-bottom: 0.1rem;
 }
 
 .section-heading {
@@ -442,6 +476,8 @@ textarea:focus-visible {
   align-items: center;
   padding: 0.65rem 0.9rem;
   text-align: left;
+  text-decoration: none;
+  color: inherit;
   background: transparent;
   border: 0;
   border-radius: 0;
@@ -450,10 +486,6 @@ textarea:focus-visible {
 
 .book-card:hover {
   background: var(--surface-muted);
-}
-
-.book-card.is-selected {
-  background: var(--green-soft);
 }
 
 .book-cover {
@@ -707,14 +739,6 @@ textarea:focus-visible {
 /* --- Responsive & motion ---------------------------------------------------- */
 
 @media (max-width: 900px) {
-  .workspace {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
-  .panel {
-    position: static;
-  }
-
   .toolbar {
     grid-template-columns: minmax(0, 1fr);
   }

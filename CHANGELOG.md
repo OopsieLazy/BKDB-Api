@@ -28,6 +28,12 @@ versioned releases.
   ISBN prefill + cover preview, cover thumbnails in a flatter list view, and
   single-radius CSS token. ADR 0003.
 
+- Routed book pages (M2.6): `/books/new`, `/books/:id`, `/books/:id/edit`,
+  not-found page, typed History API router and semantic `AppLink` anchors,
+  browser back/forward support, cache-first `useBook` deep-link fetching with
+  retry, cover `onError` fallbacks, and removal of the right-hand panel. ADR
+  0004.
+
 ### Changed
 
 - Replaced the original single-file API with the `app/` package while keeping

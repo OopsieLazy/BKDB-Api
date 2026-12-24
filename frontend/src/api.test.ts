@@ -3,6 +3,7 @@ import {
   ApiError,
   createBook,
   deleteBook,
+  getBook,
   isAbortError,
   listAuthors,
   listBooks,
@@ -73,6 +74,14 @@ describe('books API client', () => {
     fetchMock.mockResolvedValue(jsonResponse([]))
     await listBooks()
     expect(fetchMock.mock.calls[0][0]).toBe('/api/books')
+  })
+
+  it('gets one book for a deep-linked page', async () => {
+    fetchMock.mockResolvedValue(jsonResponse(book))
+
+    await expect(getBook(7)).resolves.toEqual(book)
+    expect(fetchMock.mock.calls[0][0]).toBe('/api/books/7')
+    expect(fetchMock.mock.calls[0][1]?.method).toBeUndefined()
   })
 
   it('creates a book with a JSON POST body', async () => {
