@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { errorMessage } from '../api'
+import { readingSummary } from '../reading'
 import type { Book } from '../types'
 import { AppLink } from './AppLink'
 
@@ -107,6 +108,30 @@ export function BookDetail({ book, onDelete }: BookDetailProps) {
           <dd>{book.publisher ?? 'Not recorded'}</dd>
         </div>
       </dl>
+
+      <section className="detail-reading" aria-labelledby="detail-reading-heading">
+        <div className="detail-reading-head">
+          <div>
+            <h3 id="detail-reading-heading">Reading</h3>
+            <p className="reading-summary">{readingSummary(book.reading)}</p>
+          </div>
+          <AppLink
+            to={`/books/${book.id}/reading`}
+            className="button button--secondary"
+          >
+            Update reading
+          </AppLink>
+        </div>
+        {book.reading?.shelves && book.reading.shelves.length > 0 && (
+          <p className="reading-line">Shelves: {book.reading.shelves.join(', ')}</p>
+        )}
+        {book.reading?.date_read && (
+          <p className="reading-line">Finished {formatDay(book.reading.date_read)}</p>
+        )}
+        {book.reading?.review && (
+          <p className="reading-review">{book.reading.review}</p>
+        )}
+      </section>
 
       <section className="detail-synopsis" aria-labelledby="book-synopsis-heading">
         <h3 id="book-synopsis-heading">Synopsis</h3>
