@@ -333,6 +333,194 @@ textarea:focus-visible {
   white-space: nowrap;
 }
 
+.section-controls {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.7rem;
+  flex-wrap: wrap;
+}
+
+.view-toggle {
+  display: inline-flex;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius);
+  overflow: hidden;
+  background: var(--surface);
+}
+
+.view-toggle-button {
+  min-height: 2.25rem;
+  padding: 0.35rem 0.8rem;
+  border: 0;
+  background: transparent;
+  color: var(--ink-soft);
+  font-weight: 650;
+}
+
+.view-toggle-button[aria-pressed='true'] {
+  background: var(--green);
+  color: #ffffff;
+}
+
+.view-toggle-button:focus-visible {
+  outline-offset: -3px;
+}
+
+/* --- Kiosk cover-flow wheel (M3.5) ---------------------------------------- */
+
+.wheel-shell {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.wheel-stage {
+  --wheel-x: 168px;
+  --wheel-z: 68px;
+  --wheel-angle: 28deg;
+  position: relative;
+  height: 27rem;
+  perspective: 1150px;
+  overflow: hidden;
+  touch-action: pan-y;
+  cursor: grab;
+  user-select: none;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background:
+    radial-gradient(circle at 50% 42%, rgba(31, 90, 65, 0.1), transparent 58%),
+    var(--surface);
+}
+
+.wheel-stage.is-dragging {
+  cursor: grabbing;
+}
+
+.wheel-stage:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.wheel-card {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: clamp(8rem, 19vw, 11.5rem);
+  padding: 0.55rem;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  text-align: left;
+  color: var(--ink);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  transform-origin: center center;
+  will-change: transform, opacity;
+  backface-visibility: hidden;
+}
+
+.wheel-card.is-center {
+  border-color: var(--green);
+  box-shadow:
+    0 0 0 1px var(--green),
+    var(--shadow);
+}
+
+.wheel-cover {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  aspect-ratio: 2 / 3;
+  overflow: hidden;
+  background: var(--green-soft);
+  border-radius: var(--radius);
+}
+
+.wheel-cover img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+  pointer-events: none;
+}
+
+.wheel-cover-empty {
+  color: var(--green-dark);
+  font-weight: 700;
+  letter-spacing: 0.03em;
+}
+
+.wheel-card-title {
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: 0.94rem;
+  line-height: 1.2;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.wheel-card-author {
+  color: var(--muted);
+  font-size: 0.78rem;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.wheel-controls {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.6rem;
+}
+
+.wheel-position {
+  min-width: 3.5rem;
+  text-align: center;
+  font-weight: 700;
+  color: var(--ink-soft);
+}
+
+.wheel-info {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  flex-wrap: wrap;
+  padding: 0.9rem;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+}
+
+.wheel-info h3 {
+  font-size: 1.15rem;
+}
+
+.wheel-author {
+  color: var(--ink-soft);
+  font-weight: 600;
+  font-size: 0.9rem;
+}
+
+.wheel-meta {
+  margin-top: 0.15rem;
+  color: var(--gold);
+  font-size: 0.82rem;
+  font-weight: 650;
+}
+
+.wheel-hint {
+  margin-top: -0.2rem;
+}
+
 /* --- Search & filters ------------------------------------------------------ */
 
 .header-actions {
@@ -863,6 +1051,21 @@ textarea:focus-visible {
     flex-basis: 2.8rem;
     width: 2.8rem;
     height: 4rem;
+  }
+
+  .section-controls {
+    justify-content: flex-start;
+  }
+
+  .wheel-stage {
+    --wheel-x: 86px;
+    --wheel-z: 48px;
+    --wheel-angle: 24deg;
+    height: 22rem;
+  }
+
+  .wheel-card {
+    width: 8.4rem;
   }
 }
 
