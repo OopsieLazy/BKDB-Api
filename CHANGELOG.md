@@ -41,7 +41,20 @@ versioned releases.
   search, BookForm fields + editable shelf-code suggestion, list summary and
   detail display. ADR 0005.
 
+- Reading tracker & Goodreads import (M3): migration `0004_reading_tracker`
+  adds profiles, shelves, reading entries and join table, plus
+  `books.goodreads_book_id` with default-profile backfill; `PATCH
+  /api/books/{id}/reading` for status/rating/review/private notes/dates/
+  progress/owned copies/read count/shelves; `GET /api/books?reading_status=`;
+  `POST /api/import/goodreads` multipart CSV preview/import with idempotent
+  matching, ISBN normalization, shelves and row-level error/warning report;
+  new ReadingPage `/books/:id/reading`, ImportPage `/import`, library status
+  filter and reading summaries. ADR 0006.
+
 ### Changed
+
+- Frontend toolchain now requires Node **22.22.2+** (`.nvmrc` `22`, package
+  engines) after the Dependabot Vitest 5/jsdom 31 update.
 
 - Replaced the original single-file API with the `app/` package while keeping
   the original `bookshelf.db` untouched (migrated to the new schema on demand).

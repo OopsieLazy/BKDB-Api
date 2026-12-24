@@ -19,7 +19,7 @@
 | M2.5 | ISBN lookup & covers | ISBN-10/13 validation/normalization; Open Library primary + Google Books fallback; server-side caching; cover display/prefill; tests | **Done** (2026-12-22) |
 | M2.6 | UI refinement & routed book pages | Indigo-inspired simple browse; separate book pages with URLs; local cover handling and further visual polish as owner guides; continues single-radius system | **Done** (2026-12-23) |
 | M2.7 | Shelving collections & call numbers | Strict DDC number (e.g. 813.6) + local collection (YA Fiction) + shelf code (FIC/YA SHU), suggestions, collection filter/search, migration | **Done** (2026-12-23) |
-| M3 | Reading tracker + Goodreads port | Read/not-read checklist + status (want to read / reading / read), ratings, reviews, shelves/tags, dates, pages; Goodreads CSV import (preview, idempotent upsert, errors) + export-compatible output | Approved |
+| M3 | Reading tracker + Goodreads port | Read/not-read status, ratings, reviews, shelves/tags, dates, progress, Goodreads CSV preview/idempotent import | **Done** (2026-12-23) |
 | M4 | Accounts & profiles | ADR first: local profiles vs password auth; then accounts/profiles, per-user library/reading data, safe boundaries | Approved |
 | M5 | Library organization polish | Full Dewey call numbers/sections, home location/shelf, cover uploads/local cache, stats, backup/restore, release/ops docs | Approved |
 
@@ -179,25 +179,34 @@ people actually use (e.g. *Scythe*: DDC `813.6`, YA Fiction, `YA SHU`).
   0002→0003 upgrade on live test DB copy preserves 6 books; audits clean;
   M2.7 review; build 76.04 KB gzip JS / 2.75 KB gzip CSS.
 
-## M3 — Reading tracker + Goodreads library port (Approved)
+## M3 — Reading tracker + Goodreads library port (Done 2026-12-23)
 
 **Goal:** the app works as a personal Goodreads replacement and can import an
 existing Goodreads library.
 
-- [ ] Schema/migration (introduce Alembic here or earlier if first schema
-  change arrives): reading entries with status (`want_to_read`, `reading`,
-  `read`), read/not-read checklist, rating 1–5, review/private notes, date
-  added, date read, progress/pages, owned copies; shelves/tags; Goodreads book
-  id + source metadata; multiple authors support if needed.
-- [ ] ADR for reading data model and Goodreads CSV mapping.
-- [ ] Goodreads CSV import: upload → validation/preview/dry-run → import;
-  handle ISBN/ISBN13 normalization, rating/review/date parsing, shelves, owned
-  copies, duplicate/idempotent re-import, per-row error report; never scrape
-  Goodreads. Export Goodreads-compatible CSV later in the milestone.
-- [ ] Frontend: Read shelf / library checklist, status filters, rating/review
-  editing, shelves/tags, import page with preview/results, stats.
-- [ ] Tests: CSV fixtures, idempotent re-import, malformed rows, UI flows;
-  review + docs.
+- [x] Schema/migration `0004_reading_tracker`: profiles (default id 1),
+  shelves, reading entries (status want_to_read/reading/read, rating 1–5,
+  review/private notes, date added/started/read, current page, owned copies,
+  read count, timestamps, checks/uniques), reading-entry shelves join,
+  `books.goodreads_book_id`; existing books backfilled with default entries.
+- [x] ADR 0006 for reading model, shelves, and Goodreads CSV mapping.
+- [x] Goodreads CSV import `POST /api/import/goodreads`: multipart upload
+  (5 MB cap), preview default/dry-run, explicit confirm, ISBN/ISBN13 normalize
+  + warnings, rating/date parsing, exclusive shelf → status, custom shelves
+  de-duped, owned copies/read count defaults, multi-key matching (Goodreads ID
+  → ISBN → title+author), fills missing metadata only, idempotent re-import,
+  per-row error/warning report; no scraping.
+- [x] Frontend: ReadingPage (`/books/:id/reading`) status/rating/dates/
+  progress/copies/shelves/review/notes; ImportPage (`/import`) preview +
+  confirm; detail reading summary; library list reading summary + Reading
+  status filter; header Import link.
+- [x] Tests/docs: **63 backend + 36 frontend tests**, Alembic check clean,
+  0003→0004 live copy upgrade preserved 7 books + backfilled 7 entries;
+  audits clean; build 77.98 KB gzip JS / 2.98 KB gzip CSS; Node 22.22.2+
+  (`engines`, `.nvmrc`); M3 review; ADR 0006.
+- [ ] Follow-ups (deferred): Goodreads-compatible CSV export, shelf filter,
+  stats/dashboard, multiple authors import (Additional Authors), cover images
+  on CSV import.
 
 ## M4 — Accounts & profiles (Approved; ADR required first)
 
@@ -226,3 +235,4 @@ existing Goodreads library.
 | 2026-12-22 | M2.5 ISBN lookup/covers implemented. Owner UI feedback: simpler Indigo-inspired browse, flat list without per-book bubbles, cover images, separate pages for books, single rounded-corner size with fillet seating; M2.6 added for routed book pages and UI refinement. | Owner |
 | 2026-12-23 | M2.6 routed book pages and flat list polish implemented; deeper Indigo-style browse/grid exploration remains optional future polish when owner requests. | Owner (continue/go) |
 | 2026-12-23 | M2.7 added from owner example (Scythe: strict DDC 813.6 vs FIC SHU/YA SHU): strict Dewey number, local collection and shelf call number, suggestion helper, collection filter; robustness/CI ruleset enforcement also completed. | Owner prompt |
+| 2026-12-23 | M3 reading tracker + Goodreads CSV import implemented after owner "green, verify and continue"; M4 accounts remains next. | Owner prompt |

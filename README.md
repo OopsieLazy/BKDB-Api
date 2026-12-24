@@ -36,15 +36,19 @@ Goodreads replacement.
   as `813.6`, collection such as `YA Fiction`, shelf code such as `YA SHU` /
   `FIC SHU`, suggestion helper, collection filter/search; 49 backend + 30
   frontend tests).
-- **M3 Reading tracker & Goodreads CSV port** — next approved milestone.
+- **M3 Reading tracker & Goodreads CSV port** — Done (profiles/shelves reading
+  entries, status/rating/review/dates/progress/owned copies, `/books/:id/reading`
+  editor, `/import` Goodreads preview + idempotent CSV import, reading status
+  filter; 63 backend + 36 frontend tests).
+- **M4 Accounts & profiles** — next approved milestone (ADR first).
 
 Roadmap and feature status: [`docs/ROADMAP.md`](docs/ROADMAP.md). Changes:
 [`CHANGELOG.md`](CHANGELOG.md).
 
 ## Quick start
 
-Requires Python 3.11+ (verified with Python 3.14) and Node.js 20+ (verified
-with Node 20.20.2) for the frontend.
+Requires Python 3.11+ (verified with Python 3.14) and Node.js **22.22.2+**
+(verified with Node 22.24.0; `.nvmrc` pins major 22) for the frontend.
 
 ### Backend
 
