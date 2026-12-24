@@ -1,10 +1,10 @@
 ﻿# Architecture
 
-> **Status:** Current through **M2.5 ISBN lookup & covers** (2026-12-22), on
-> top of M2 frontend foundation, M1 backend refactor, and M0 foundation.
-> Features are tracked in [`ROADMAP.md`](ROADMAP.md). Key decisions are in
-> [`decisions/`](decisions/) (ADR 0001 architecture, ADR 0002 frontend,
-> ADR 0003 ISBN lookup/covers).
+> **Status:** Current through **M2.6 routed book pages** (2026-12-23), on top
+> of M2.5 ISBN lookup/covers, M2 frontend foundation, M1 backend refactor, and
+> M0 foundation. Features are tracked in [`ROADMAP.md`](ROADMAP.md). Key
+> decisions are in [`decisions/`](decisions/) (ADR 0001 architecture, ADR 0002
+> frontend, ADR 0003 ISBN lookup/covers, ADR 0004 History API routing).
 
 ## 1. What we are building
 
@@ -60,18 +60,22 @@ single-user library.
 | Item | Value |
 | --- | --- |
 | Stack | React 19, Vite 8, strict TypeScript, plain CSS custom-property tokens |
-| Tests | Vitest + Testing Library + jsdom (2 files, 20 tests) |
+| Tests | Vitest + Testing Library + jsdom (3 files, 26 tests) |
 | Lint | oxlint (clean, zero warnings) |
-| Build (M2.5) | 74.32 KB gzip JS (`index-BhAKb45q.js`), 2.69 KB gzip CSS (`index-Cyk3DT3X.css`), 0.38 KB gzip HTML |
+| Build (M2.6) | 75.02 KB gzip JS (`index-SB6XEZZd.js`), 2.74 KB gzip CSS (`index-CceenJJ0.css`), 0.38 KB gzip HTML |
 | Dev transport | `npm run dev` at `localhost:5173`; `vite.config.ts` proxies `/api` → `http://127.0.0.1:8000` |
 
 Responsibilities and files:
 
 | Path | Purpose |
 | --- | --- |
-| `src/api.ts` | Sole fetch layer: `/api` base, JSON headers, query strings, 204 handling, FastAPI string/array error normalization, network/abort handling, typed methods (`listBooks`, `createBook`, `updateBook`, `deleteBook`, `listAuthors`, `listDewey`, `lookupIsbn`) |
+| `src/api.ts` | Sole fetch layer: `/api` base, JSON headers, query strings, 204 handling, FastAPI string/array error normalization, network/abort handling, typed methods (`listBooks`, `getBook`, `createBook`, `updateBook`, `deleteBook`, `listAuthors`, `listDewey`, `lookupIsbn`) |
 | `src/types.ts` | TypeScript API shapes mirroring `app/schemas.py` (`Book`, `Author`, `Division`, `DeweyClass`, `BookInput`, `BookFilters`) |
-| `src/App.tsx` | Flat library list with cover thumbnails inside one bordered container, search/filter with clear, "Load more" pagination (`skip`/`limit`, 12 per page), loading/empty/error/retry states, selection and view/edit/add panel modes, local list updates, polite notice, semantic header/brand |
+| `src/router.ts` | Typed `parseRoute` for `/`, `/books/new`, `/books/:id`, `/books/:id/edit`, not-found; navigation context (History API `pushState`/`popstate`) |
+| `src/components/AppLink.tsx` | Real anchor links using in-app navigation on plain clicks; modifier/right-click/new-tab stay native |
+| `src/hooks/useBook.ts` | Cache-first book detail loader; deep links fetch `GET /api/books/{id}` with abort + retry |
+| `src/pages/` | `LibraryPage` (flat cover list, search/filter, Load more), `NewBookPage`, `BookPage`, `BookEditPage`, `NotFoundPage` |
+| `src/App.tsx` | Route state/popstate, metadata loading, session `Map` book cache (seed on open/create/update, forget on delete), notice, header links |
 | `src/components/BookForm.tsx` | Shared Add/Edit form: ISBN field + "Look up ISBN" prefill with loading/error/provider note and cover preview; required title/author/division, optional date/pages/publisher/synopsis, inline field errors, `aria-invalid`/`aria-describedby`, server error alert, disabled saving state |
 | `src/components/BookDetail.tsx` | Detail view with cover (or code placeholder), Dewey class/division, ISBN, pages, publisher, formatted dates, synopsis, Edit action, two-step confirmed Delete, delete error display |
 | `src/styles.css` | Design tokens with **one `--radius` token** (fillet/concentric seating rule documented), flat list rows (no per-book bubbles), cover thumbnails, paper-green visual system, focus rings, responsive layout, AA contrast, reduced-motion rule |
@@ -84,8 +88,11 @@ Responsibilities and files:
 UI conventions:
 
 - **Components never call `fetch`.** All requests go through `src/api.ts`.
-- **Local state first.** Filters/search/selection live in `App`; no global
-  state library or router until navigation needs them (ADR 0002).
+- **Real pages, tiny router.** List, add, detail, edit, and not-found views are
+  routed with the History API and semantic `AppLink` anchors (ADR 0004);
+  detail is cache-first from `App` and deep links fetch by id with retry.
+- **Local state first.** Filters/search live in `LibraryPage`, cache/route
+  state in `App`; no global state library or external router dependency.
 - **Async safety.** List/metadata effects use `AbortController`; cancelled
   requests are ignored by name (works across jsdom/browser realms).
 - **Accessible by default.** Real buttons, labelled inputs, pressed state on
@@ -248,17 +255,22 @@ import.
 │       └── 0002_isbn_covers.py
 ├── frontend/
 │   ├── src/
-│   │   ├── App.tsx              library shell, filters, panel modes, states
+│   │   ├── App.tsx              route state, book cache, metadata, notices
+│   │   ├── router.ts            parseRoute + navigation context
 │   │   ├── main.tsx             React mount
 │   │   ├── api.ts               typed fetch layer + error normalization
 │   │   ├── types.ts             API types mirroring schemas.py
 │   │   ├── styles.css           design tokens + responsive/accessibility CSS
+│   │   ├── hooks/useBook.ts     cache-first deep-link loader + retry
+│   │   ├── pages/               Library, NewBook, Book, BookEdit, NotFound
 │   │   ├── components/
-│   │   │   ├── BookForm.tsx     shared Add/Edit form with validation
-│   │   │   └── BookDetail.tsx   detail view + confirmed delete
+│   │   │   ├── AppLink.tsx      real-anchor History navigation
+│   │   │   ├── BookForm.tsx     shared Add/Edit form with ISBN lookup
+│   │   │   └── BookDetail.tsx   detail view, cover fallback, confirmed delete
 │   │   ├── test/setup.ts        Vitest/RTL setup
 │   │   ├── api.test.ts          API client tests (mocked fetch)
-│   │   └── App.test.tsx         UI behavior/integration tests
+│   │   ├── router.test.ts       route parser tests
+│   │   └── App.test.tsx         routed UI integration tests
 │   ├── public/favicon.svg
 │   ├── index.html
 │   ├── vite.config.ts   React plugin, /api dev proxy, Vitest jsdom config
@@ -354,7 +366,7 @@ Local-only and git-ignored: `deepseek.md`, `AGENTS.md`, `opencode.jsonc`,
   temp DB per test running Alembic; FK, validation, CORS, seed-once, ISBN/
   provider/cache, migration tests; **39 tests**).
 - **Frontend gate:** `npm run lint`, `npm run typecheck`, `npm run test`
-  (Vitest/RTL; **20 tests**), `npm run build`.
+  (Vitest/RTL; **26 tests**), `npm run build`.
 - **Live dev smoke:** backend on `127.0.0.1:8000` + `npm run dev`; confirm
   `/api` proxy reaches uvicorn (`/api/dewey` 200, book create/list 201/200).
 - Every PR uses the template, updates roadmap/changelog/docs, and adds a dated

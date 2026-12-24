@@ -59,7 +59,7 @@ Open <http://127.0.0.1:8000/docs> for Swagger UI or `/redoc` for ReDoc.
 | `npm run dev` | Vite dev server at <http://localhost:5173>, proxies `/api` → `http://127.0.0.1:8000` |
 | `npm run lint` | oxlint |
 | `npm run typecheck` | `tsc --noEmit` in strict mode |
-| `npm run test` | Vitest + Testing Library (20 tests) |
+| `npm run test` | Vitest + Testing Library (26 tests) |
 | `npm run test:watch` | Vitest in watch mode |
 | `npm run build` | Type-check + production build into `frontend/dist/` (ignored) |
 | `npm run preview` | Preview the built `dist/` (uses its own server; API proxy is configured only for dev) |
@@ -67,6 +67,18 @@ Open <http://127.0.0.1:8000/docs> for Swagger UI or `/redoc` for ReDoc.
 Run the backend in one terminal and `npm run dev` in another. The Vite config
 file is `vite.config.ts` (there must be no leftover `vite.config.js`, because
 Vite would load the JS one instead and the `/api` proxy would disappear).
+
+### Routed URLs (M2.6+)
+
+- `/` — library list with search/filters/Load more
+- `/books/new` — add form (ISBN lookup, cover preview)
+- `/books/:id` — book detail (deep links fetch `GET /api/books/{id}`)
+- `/books/:id/edit` — edit form
+- anything else — not-found page with a link home
+
+Vite dev serves `index.html` for these browser paths automatically. A
+production host (M5) must also fall back to `index.html` for non-`/api` paths,
+otherwise refreshing `/books/1` returns 404.
 
 ## 4. Environment variables
 
@@ -179,6 +191,9 @@ the current environment, say why and record it in the PR/handoff.
   backend runs on port 8000, `frontend/vite.config.ts` is the only Vite config
   file (no `vite.config.js`), and you started Vite with `npm run dev` from
   `frontend/`.
+- **Deep link refresh 404 in production** — the server must serve
+  `frontend/dist/index.html` for non-`/api` paths; plain static hosting without
+  SPA fallback only works from `/`.
 - **TypeScript errors about missing React types** — run `npm install` in
   `frontend/` (dependencies are not shared with Python).
 - **Port already in use** — stop the other dev server or pass a different
