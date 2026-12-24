@@ -1,10 +1,12 @@
 ﻿# Architecture
 
-> **Status:** Current through **M2.6 routed book pages** (2026-12-23), on top
-> of M2.5 ISBN lookup/covers, M2 frontend foundation, M1 backend refactor, and
-> M0 foundation. Features are tracked in [`ROADMAP.md`](ROADMAP.md). Key
-> decisions are in [`decisions/`](decisions/) (ADR 0001 architecture, ADR 0002
-> frontend, ADR 0003 ISBN lookup/covers, ADR 0004 History API routing).
+> **Status:** Current through **M2.7 shelving collections & call numbers**
+> (2026-12-23), on top of M2.6 routed pages, M2.5 ISBN lookup/covers, M2
+> frontend foundation, M1 backend refactor, and M0 foundation. Features are
+> tracked in [`ROADMAP.md`](ROADMAP.md). Key decisions are in
+> [`decisions/`](decisions/) (ADR 0001 architecture, ADR 0002 frontend,
+> ADR 0003 ISBN lookup/covers, ADR 0004 History API routing, ADR 0005
+> shelving/call numbers).
 
 ## 1. What we are building
 
@@ -60,9 +62,9 @@ single-user library.
 | Item | Value |
 | --- | --- |
 | Stack | React 19, Vite 8, strict TypeScript, plain CSS custom-property tokens |
-| Tests | Vitest + Testing Library + jsdom (3 files, 26 tests) |
+| Tests | Vitest + Testing Library + jsdom (4 files, 30 tests) |
 | Lint | oxlint (clean, zero warnings) |
-| Build (M2.6) | 75.02 KB gzip JS (`index-SB6XEZZd.js`), 2.74 KB gzip CSS (`index-CceenJJ0.css`), 0.38 KB gzip HTML |
+| Build (M2.7) | 76.04 KB gzip JS (`index-8WUoXJse.js`), 2.75 KB gzip CSS (`index-D_gKjx6x.css`), 0.38 KB gzip HTML |
 | Dev transport | `npm run dev` at `localhost:5173`; `vite.config.ts` proxies `/api` → `http://127.0.0.1:8000` |
 
 Responsibilities and files:
@@ -71,13 +73,14 @@ Responsibilities and files:
 | --- | --- |
 | `src/api.ts` | Sole fetch layer: `/api` base, JSON headers, query strings, 204 handling, FastAPI string/array error normalization, network/abort handling, typed methods (`listBooks`, `getBook`, `createBook`, `updateBook`, `deleteBook`, `listAuthors`, `listDewey`, `lookupIsbn`) |
 | `src/types.ts` | TypeScript API shapes mirroring `app/schemas.py` (`Book`, `Author`, `Division`, `DeweyClass`, `BookInput`, `BookFilters`) |
+| `src/shelving.ts` | Collection options, editable call-code suggestion (`YA SHU`/`FIC SHU`), DDC→division mapping, list shelf summary (`YA Fiction · YA SHU · DDC 813.6`) |
 | `src/router.ts` | Typed `parseRoute` for `/`, `/books/new`, `/books/:id`, `/books/:id/edit`, not-found; navigation context (History API `pushState`/`popstate`) |
 | `src/components/AppLink.tsx` | Real anchor links using in-app navigation on plain clicks; modifier/right-click/new-tab stay native |
 | `src/hooks/useBook.ts` | Cache-first book detail loader; deep links fetch `GET /api/books/{id}` with abort + retry |
-| `src/pages/` | `LibraryPage` (flat cover list, search/filter, Load more), `NewBookPage`, `BookPage`, `BookEditPage`, `NotFoundPage` |
+| `src/pages/` | `LibraryPage` (flat cover list, search/author/Dewey/collection filters, Load more), `NewBookPage`, `BookPage`, `BookEditPage`, `NotFoundPage` |
 | `src/App.tsx` | Route state/popstate, metadata loading, session `Map` book cache (seed on open/create/update, forget on delete), notice, header links |
-| `src/components/BookForm.tsx` | Shared Add/Edit form: ISBN field + "Look up ISBN" prefill with loading/error/provider note and cover preview; required title/author/division, optional date/pages/publisher/synopsis, inline field errors, `aria-invalid`/`aria-describedby`, server error alert, disabled saving state |
-| `src/components/BookDetail.tsx` | Detail view with cover (or code placeholder), Dewey class/division, ISBN, pages, publisher, formatted dates, synopsis, Edit action, two-step confirmed Delete, delete error display |
+| `src/components/BookForm.tsx` | Shared Add/Edit form: ISBN lookup/prefill/cover preview; required title/author/division; optional strict Dewey number, Collection select, Shelf call number + Suggest call code, date/pages/publisher/synopsis; mirrored DDC/division and shelf-code validation; inline errors, server error alert, disabled saving state |
+| `src/components/BookDetail.tsx` | Detail view with cover fallback, Dewey class/division/number, Collection, Shelf call number, ISBN, pages, publisher, formatted dates, synopsis, Edit link, two-step confirmed Delete, delete error display |
 | `src/styles.css` | Design tokens with **one `--radius` token** (fillet/concentric seating rule documented), flat list rows (no per-book bubbles), cover thumbnails, paper-green visual system, focus rings, responsive layout, AA contrast, reduced-motion rule |
 | `src/test/setup.ts` | jest-dom matchers + Testing Library cleanup for Vitest |
 | `src/api.test.ts`, `src/App.test.tsx` | API client tests (mocked fetch) and UI behavior/integration tests (mocked API module) |
@@ -186,6 +189,9 @@ books
   publisher     TEXT NULL (200 chars)
   page_count    INTEGER NULL (checked 1..20000 at API edge)
   cover_url     TEXT NULL (http(s) URL, max 500; no image bytes in SQLite)
+  dewey_number  TEXT NULL (strict DDC, e.g. 813.6; must belong to division)
+  collection    TEXT NULL (80 chars, indexed; e.g. YA Fiction)
+  call_number   TEXT NULL (40 chars, uppercase; local shelf code e.g. YA SHU)
   author_id     INTEGER FK authors.id NOT NULL (indexed)
   division_id   INTEGER FK ddc_divisions.id NOT NULL (indexed)
   created_at    DATETIME NOT NULL (DB default)
@@ -223,6 +229,10 @@ import.
   ISBN-13s have no ISBN-10. Invalid ISBNs or non-http(s) cover URLs are
   rejected with 422 by API schemas; server startup migrates existing DBs
   without altering existing books.
+- **Strict DDC and local shelving are separate.** `dewey_number` obeys DDC
+  notation and division ownership (`floor(first3/10)*10 == division_id`);
+  `collection` + `call_number` describe local shelving (e.g. YA Fiction / YA
+  SHU). Blank strings normalize to NULL; PATCH nulls clear fields.
 - **Publication dates from providers may be approximate** (year-only → Jan 1);
   cover URLs are hotlinked provider HTTPS URLs until M5 local caching/uploads.
 
@@ -252,7 +262,8 @@ import.
 │   ├── env.py
 │   └── versions/
 │       ├── 0001_baseline.py
-│       └── 0002_isbn_covers.py
+│       ├── 0002_isbn_covers.py
+│       └── 0003_shelving.py
 ├── frontend/
 │   ├── src/
 │   │   ├── App.tsx              route state, book cache, metadata, notices
@@ -270,6 +281,8 @@ import.
 │   │   ├── test/setup.ts        Vitest/RTL setup
 │   │   ├── api.test.ts          API client tests (mocked fetch)
 │   │   ├── router.test.ts       route parser tests
+│   │   ├── shelving.ts          call-code suggestion / DDC mapping / summary helpers
+│   │   ├── shelving.test.ts     shelving helper tests
 │   │   └── App.test.tsx         routed UI integration tests
 │   ├── public/favicon.svg
 │   ├── index.html
@@ -308,7 +321,7 @@ Local-only and git-ignored: `deepseek.md`, `AGENTS.md`, `opencode.jsonc`,
 | Method | Path | Behavior | Success |
 | --- | --- | --- | --- |
 | GET | `/health` | Liveness | 200 `{"status":"ok"}` |
-| GET | `/api/books?search=&author_id=&division_id=&skip=&limit=` | List/search books (title, author, or ISBN partial, any case) | 200 |
+| GET | `/api/books?search=&author_id=&division_id=&collection=&skip=&limit=` | List/search books (title, author, ISBN, DDC, collection, shelf code partial; collection exact case-insensitive) | 200 |
 | POST | `/api/books` | Create book (JSON body) | 201 `BookRead` |
 | GET | `/api/books/{book_id}` | One book | 200 / 404 |
 | PATCH | `/api/books/{book_id}` | Partial update | 200 / 404 / 422 |
@@ -362,11 +375,12 @@ Local-only and git-ignored: `deepseek.md`, `AGENTS.md`, `opencode.jsonc`,
 
 ## 9. Verification and change discipline
 
-- **Backend gate:** `ruff check .`, `ruff format --check .`, `pytest` (fresh
-  temp DB per test running Alembic; FK, validation, CORS, seed-once, ISBN/
-  provider/cache, migration tests; **39 tests**).
+- **Backend gate:** `ruff check .`, `ruff format --check .`, Alembic
+  upgrade + `alembic check`, `pytest` (fresh temp DB per test; FK, validation,
+  CORS, seed-once, ISBN/provider/cache, shelving/call numbers, migration tests;
+  **49 tests**).
 - **Frontend gate:** `npm run lint`, `npm run typecheck`, `npm run test`
-  (Vitest/RTL; **26 tests**), `npm run build`.
+  (Vitest/RTL; **30 tests**), `npm run build`.
 - **Live dev smoke:** backend on `127.0.0.1:8000` + `npm run dev`; confirm
   `/api` proxy reaches uvicorn (`/api/dewey` 200, book create/list 201/200).
 - Every PR uses the template, updates roadmap/changelog/docs, and adds a dated

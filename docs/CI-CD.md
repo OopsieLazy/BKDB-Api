@@ -57,6 +57,11 @@ Check names, branch-protection UI, and repository settings are managed on
 GitHub; agents should not silently change protection rules without the owner.
 Squash merge is preferred so `main` reads as a list of Conventional Commits.
 
+> **Applied 2026-12-23:** repository ruleset `protect-main` is active on
+> `main` with deletion/non-fast-forward/pull-request rules and
+> `required_status_checks` (strict) for `Backend checks`, `Frontend checks`,
+> and `Dependency audits`.
+
 ## 4. Supply-chain and security hygiene
 
 - `permissions: contents: read` at workflow level; no `pull_request_target`,

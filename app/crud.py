@@ -103,6 +103,7 @@ def list_books(
     search: str | None = None,
     author_id: int | None = None,
     division_id: int | None = None,
+    collection: str | None = None,
     skip: int = 0,
     limit: int = 50,
 ) -> Sequence[Book]:
@@ -110,19 +111,24 @@ def list_books(
     stmt = _book_query()
     if search:
         pattern = f"%{_escape_like(search)}%"
-        # Match the title OR the author's name, partial and case-insensitive.
+        # Match title, author, ISBN, strict DDC number, collection, or shelf code.
         stmt = stmt.where(
             or_(
                 Book.title.ilike(pattern, escape="\\"),
                 Book.author.has(Author.name.ilike(pattern, escape="\\")),
                 Book.isbn_13.ilike(pattern, escape="\\"),
                 Book.isbn_10.ilike(pattern, escape="\\"),
+                Book.dewey_number.ilike(pattern, escape="\\"),
+                Book.collection.ilike(pattern, escape="\\"),
+                Book.call_number.ilike(pattern, escape="\\"),
             )
         )
     if author_id is not None:
         stmt = stmt.where(Book.author_id == author_id)
     if division_id is not None:
         stmt = stmt.where(Book.division_id == division_id)
+    if collection and collection.strip():
+        stmt = stmt.where(func.lower(Book.collection) == collection.strip().lower())
     stmt = stmt.order_by(Book.title, Book.id).offset(skip).limit(limit)
     return db.scalars(stmt).all()
 
@@ -148,6 +154,9 @@ def create_book(db: Session, data: BookCreate) -> Book:
         publisher=data.publisher,
         page_count=data.page_count,
         cover_url=data.cover_url,
+        dewey_number=data.dewey_number,
+        collection=data.collection,
+        call_number=data.call_number,
         author=author,
         division=division,
     )
