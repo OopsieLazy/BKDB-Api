@@ -110,6 +110,7 @@ Never report a check as passing when it was not run.
 | `docs/ARCHITECTURE.md` | Components, data flow, invariants | Yes |
 | `docs/ROADMAP.md` | Owner-approved milestones | Yes |
 | `docs/DEVELOPMENT.md` | Setup, commands, env vars, troubleshooting | Yes |
+| `docs/CI-CD.md` | GitHub Actions jobs, branch protection, audits, release/deploy roadmap | Yes |
 | `docs/decisions/NNNN-*.md` | ADRs for costly-to-reverse decisions | Yes |
 | `docs/reviews/YYYY-MM-DD-*.md` | Dated senior review notes | Yes |
 | `CHANGELOG.md` | User-visible changes | Yes |
