@@ -13,6 +13,7 @@ from sqlalchemy.orm import Session
 from app import crud
 from app.database import get_db
 from app.routers.books import BookFromPath
+from app.routers.profiles import ProfileId
 from app.schemas import BookRead, ReadingUpdate
 
 router = APIRouter(prefix="/books/{book_id}/reading", tags=["reading"])
@@ -21,6 +22,9 @@ DbSession = Annotated[Session, Depends(get_db)]
 
 
 @router.patch("", response_model=BookRead)
-def update_reading(payload: ReadingUpdate, book: BookFromPath, db: DbSession):
+def update_reading(
+    payload: ReadingUpdate, book: BookFromPath, db: DbSession, profile_id: ProfileId
+):
     """Apply only the reading fields included in the JSON body."""
-    return crud.update_reading(db, book, payload)
+    updated = crud.update_reading(db, book, payload, profile_id)
+    return BookRead.from_book(updated, profile_id)

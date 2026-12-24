@@ -18,6 +18,7 @@ from sqlalchemy.orm import Session
 from app import crud
 from app.database import get_db
 from app.models import Book
+from app.routers.profiles import ProfileId
 from app.schemas import BookCreate, BookRead, BookUpdate
 
 router = APIRouter(prefix="/books", tags=["books"])
@@ -71,6 +72,7 @@ def _require_dewey_number(division_id: int, dewey_number: str | None) -> None:
 @router.get("", response_model=list[BookRead])
 def list_books(
     db: DbSession,
+    profile_id: ProfileId,
     search: Annotated[
         str | None,
         Query(description="Matches title or author, partial, any case"),
@@ -94,34 +96,36 @@ def list_books(
             status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
             detail="reading_status must be want_to_read, reading, or read",
         )
-    return crud.list_books(
+    books = crud.list_books(
         db,
         search=search,
         author_id=author_id,
         division_id=division_id,
         collection=collection,
         reading_status=reading_status,
+        profile_id=profile_id,
         skip=skip,
         limit=limit,
     )
+    return [BookRead.from_book(book, profile_id) for book in books]
 
 
 @router.post("", response_model=BookRead, status_code=status.HTTP_201_CREATED)
-def create_book(payload: BookCreate, db: DbSession):
+def create_book(payload: BookCreate, db: DbSession, profile_id: ProfileId):
     """Create a book. `payload` has already passed every BookCreate rule."""
     _require_division(db, payload.division_id)
     _require_dewey_number(payload.division_id, payload.dewey_number)
-    return crud.create_book(db, payload)
+    return BookRead.from_book(crud.create_book(db, payload), profile_id)
 
 
 @router.get("/{book_id}", response_model=BookRead)
-def read_book(book: BookFromPath):
+def read_book(book: BookFromPath, profile_id: ProfileId):
     """Return one book (the dependency already loaded it or raised 404)."""
-    return book
+    return BookRead.from_book(book, profile_id)
 
 
 @router.patch("/{book_id}", response_model=BookRead)
-def update_book(payload: BookUpdate, book: BookFromPath, db: DbSession):
+def update_book(payload: BookUpdate, book: BookFromPath, db: DbSession, profile_id: ProfileId):
     """Change only the fields included in the JSON body."""
     # Only validate the division if the request actually changes it.
     if payload.division_id is not None:
@@ -134,7 +138,7 @@ def update_book(payload: BookUpdate, book: BookFromPath, db: DbSession):
     elif payload.division_id is not None and book.dewey_number:
         # Moving a book to another division must not leave a mismatched DDC number.
         _require_dewey_number(effective_division, book.dewey_number)
-    return crud.update_book(db, book, payload)
+    return BookRead.from_book(crud.update_book(db, book, payload), profile_id)
 
 
 @router.delete("/{book_id}", status_code=status.HTTP_204_NO_CONTENT)

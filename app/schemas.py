@@ -13,7 +13,7 @@ never leaks into responses unless it is added here on purpose.
 
 import re
 from datetime import date, datetime
-from typing import Literal
+from typing import Any, Literal
 from urllib.parse import urlparse
 
 from pydantic import BaseModel, ConfigDict, Field, computed_field, field_validator
@@ -117,6 +117,52 @@ class DeweyClassRead(BaseModel):
     @property
     def code(self) -> str:
         return f"{self.id:03d}"
+
+
+# --- Profiles (M4; local, no passwords) ------------------------------------
+
+
+def _check_profile_name(value: str) -> str:
+    """Tidy a local profile name and reject blanks/overlong values."""
+    cleaned = " ".join(value.split())
+    if not cleaned:
+        raise ValueError("profile name cannot be blank")
+    if len(cleaned) > 80:
+        raise ValueError("profile name must be 80 characters or fewer")
+    return cleaned
+
+
+class ProfileCreate(BaseModel):
+    """Body for POST /api/profiles (local profile, no password)."""
+
+    model_config = ConfigDict(str_strip_whitespace=True)
+
+    name: str = Field(min_length=1, max_length=80)
+
+    @field_validator("name")
+    @classmethod
+    def _clean_name(cls, value: str) -> str:
+        return _check_profile_name(value)
+
+
+class ProfileUpdate(ProfileCreate):
+    """Body for PATCH /api/profiles/{id}; renames the local profile."""
+
+
+class ProfileRead(BaseModel):
+    """A local profile; readings/shelves are scoped to its id."""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    name: str
+    created_at: datetime
+
+    @computed_field
+    @property
+    def is_default(self) -> bool:
+        """The migrated default profile (id 1) cannot be deleted."""
+        return self.id == 1
 
 
 # --- Authors (output only) --------------------------------------------------
@@ -385,3 +431,18 @@ class BookRead(BaseModel):
     division: DivisionRead
     created_at: datetime
     updated_at: datetime | None
+
+    @classmethod
+    def from_book(cls, book: Any, profile_id: int = 1) -> "BookRead":
+        """Serialize one book with the reading entry for the selected profile.
+
+        The ORM `Book.reading` property only knows the default profile; this
+        method keeps one response shape while switching profiles per request.
+        """
+        resolved = cls.model_validate(book)
+        entry = next(
+            (item for item in book.readings if item.profile_id == profile_id),
+            None,
+        )
+        resolved.reading = ReadingRead.model_validate(entry) if entry is not None else None
+        return resolved

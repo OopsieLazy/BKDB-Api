@@ -8,6 +8,7 @@ from sqlalchemy.orm import Session
 from app import crud
 from app.database import get_db
 from app.goodreads_import import MAX_CSV_BYTES, import_goodreads_csv
+from app.routers.profiles import ProfileId
 from app.schemas import ImportReport
 
 router = APIRouter(prefix="/import", tags=["import"])
@@ -18,6 +19,7 @@ DbSession = Annotated[Session, Depends(get_db)]
 @router.post("/goodreads", response_model=ImportReport)
 def import_goodreads(
     db: DbSession,
+    profile_id: ProfileId,
     file: UploadFile = File(...),
     dry_run: Annotated[bool, Query(description="Validate/preview only when true")] = True,
     division_id: Annotated[int, Query(ge=0, le=990)] = 0,
@@ -48,6 +50,7 @@ def import_goodreads(
             dry_run=dry_run,
             division_id=division_id,
             collection=clean_collection,
+            profile_id=profile_id,
         )
     except ValueError as exc:
         raise HTTPException(

@@ -25,6 +25,7 @@ from app.models import (
     DeweyClass,
     DeweyDivision,
     IsbnLookupCache,
+    Profile,
     ReadingEntry,
     Shelf,
 )
@@ -64,6 +65,76 @@ def list_authors(db: Session) -> Sequence[Author]:
 
 def get_author(db: Session, author_id: int) -> Author | None:
     return db.get(Author, author_id)
+
+
+# --- Local profiles (M4) ----------------------------------------------------
+
+
+def list_profiles(db: Session) -> Sequence[Profile]:
+    return db.scalars(select(Profile).order_by(Profile.id)).all()
+
+
+def get_profile(db: Session, profile_id: int) -> Profile | None:
+    return db.get(Profile, profile_id)
+
+
+def _clean_profile_name(name: str) -> str:
+    return " ".join(name.split())
+
+
+def _profile_name_taken(db: Session, name: str, exclude_id: int | None = None) -> bool:
+    """Case-insensitive duplicate check across local profile names."""
+    stmt = select(Profile.id).where(func.lower(Profile.name) == name.lower())
+    if exclude_id is not None:
+        stmt = stmt.where(Profile.id != exclude_id)
+    return db.scalar(stmt) is not None
+
+
+def create_profile(db: Session, name: str) -> Profile:
+    """Create a local profile and give every existing book a default entry."""
+    clean = _clean_profile_name(name)
+    if _profile_name_taken(db, clean):
+        raise ValueError("A profile with that name already exists.")
+    profile = Profile(name=clean)
+    db.add(profile)
+    db.flush()
+    # One reading entry per book keeps each profile's checklist complete;
+    # creating a profile is a deliberate local action, so this backfill is OK.
+    for book_id in db.scalars(select(Book.id).order_by(Book.id)).all():
+        db.add(
+            ReadingEntry(
+                profile_id=profile.id,
+                book_id=book_id,
+                status="want_to_read",
+                owned_copies=1,
+                read_count=0,
+            )
+        )
+    db.commit()
+    db.refresh(profile)
+    return profile
+
+
+def update_profile(db: Session, profile: Profile, name: str) -> Profile:
+    """Rename a local profile; case-insensitive names stay unique."""
+    clean = _clean_profile_name(name)
+    if _profile_name_taken(db, clean, exclude_id=profile.id):
+        raise ValueError("A profile with that name already exists.")
+    profile.name = clean
+    db.commit()
+    db.refresh(profile)
+    return profile
+
+
+def delete_profile(db: Session, profile: Profile) -> None:
+    """Delete a custom profile and its reading/shelf data; books stay shared."""
+    if profile.id == DEFAULT_PROFILE_ID:
+        raise ValueError("The default profile cannot be deleted.")
+    remaining = db.scalar(select(func.count()).select_from(Profile)) or 0
+    if remaining <= 1:
+        raise ValueError("At least one profile is required.")
+    db.delete(profile)
+    db.commit()
 
 
 # --- Dewey ------------------------------------------------------------------
@@ -113,6 +184,7 @@ def list_books(
     division_id: int | None = None,
     collection: str | None = None,
     reading_status: str | None = None,
+    profile_id: int = DEFAULT_PROFILE_ID,
     skip: int = 0,
     limit: int = 50,
 ) -> Sequence[Book]:
@@ -142,7 +214,7 @@ def list_books(
         stmt = stmt.where(
             Book.readings.any(
                 and_(
-                    ReadingEntry.profile_id == DEFAULT_PROFILE_ID,
+                    ReadingEntry.profile_id == profile_id,
                     ReadingEntry.status == reading_status,
                 )
             )
@@ -179,18 +251,10 @@ def create_book(db: Session, data: BookCreate) -> Book:
         division=division,
     )
     db.add(book)
-    # Every book gets a default-profile reading entry (want to read).
+    # Every book gets a default "want to read" entry for each local profile.
     db.flush()
-    db.add(
-        ReadingEntry(
-            profile_id=DEFAULT_PROFILE_ID,
-            book_id=book.id,
-            status="want_to_read",
-            owned_copies=1,
-            read_count=0,
-        )
-    )
-    # Saves the author (if new), book, and reading entry together, or neither.
+    create_book_reading_entries(db, book)
+    # Saves the author (if new), book, and reading entries together, or neither.
     db.commit()
     db.refresh(book)
     # Re-read with eager loads so response serialization never needs a lazy
@@ -233,11 +297,36 @@ def delete_book(db: Session, book: Book) -> None:
 # --- Reading tracker (M3) ---------------------------------------------------
 
 
+def create_book_reading_entries(db: Session, book: Book) -> None:
+    """Give every local profile a default reading entry for a new book."""
+    profile_ids = db.scalars(select(Profile.id).order_by(Profile.id)).all()
+    for profile_id in profile_ids:
+        db.add(
+            ReadingEntry(
+                profile_id=profile_id,
+                book_id=book.id,
+                status="want_to_read",
+                owned_copies=1,
+                read_count=0,
+            )
+        )
+    db.flush()
+
+
 def get_or_create_reading_entry(
     db: Session, book: Book, profile_id: int = DEFAULT_PROFILE_ID
 ) -> ReadingEntry:
     """Return the profile's reading entry, creating a default one if missing."""
     entry = next((item for item in book.readings if item.profile_id == profile_id), None)
+    if entry is None:
+        # A brand-new entry added through another path may not be in the
+        # relationship yet; one query keeps this safe before creating one.
+        entry = db.scalar(
+            select(ReadingEntry).where(
+                ReadingEntry.profile_id == profile_id,
+                ReadingEntry.book_id == book.id,
+            )
+        )
     if entry is None:
         entry = ReadingEntry(
             profile_id=profile_id,
@@ -282,15 +371,20 @@ def resolve_shelves(
     return resolved
 
 
-def update_reading(db: Session, book: Book, data: ReadingUpdate) -> Book:
-    """Apply a partial reading-state update to the default profile's entry."""
-    entry = get_or_create_reading_entry(db, book)
+def update_reading(
+    db: Session,
+    book: Book,
+    data: ReadingUpdate,
+    profile_id: int = DEFAULT_PROFILE_ID,
+) -> Book:
+    """Apply a partial reading-state update to one profile's entry."""
+    entry = get_or_create_reading_entry(db, book, profile_id)
     changes = data.model_dump(exclude_unset=True)
     shelf_names = changes.pop("shelves", None)
     for field, value in changes.items():
         setattr(entry, field, value)
     if "shelves" in data.model_fields_set:
-        entry.shelf_rows = resolve_shelves(db, shelf_names or [])
+        entry.shelf_rows = resolve_shelves(db, shelf_names or [], profile_id)
     entry.updated_at = datetime.now(UTC).replace(tzinfo=None)
     db.commit()
     return get_book(db, book.id) or book
