@@ -74,6 +74,10 @@ def _default_get_json(url: str) -> dict[str, Any] | None:
     raise IsbnProviderError("ISBN provider redirected too many times")
 
 
+# Public alias for other provider modules (title/author lookup).
+get_json = _default_get_json
+
+
 def _parse_date(value: Any) -> date | None:
     """Best-effort date parsing for provider strings like '2012', '2012-10', or 'Oct 2012'."""
     if not value:

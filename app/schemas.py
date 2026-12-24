@@ -144,6 +144,21 @@ class IsbnLookup(BaseModel):
     source: str  # "open_library" or "google_books"
 
 
+class BookLookupCandidate(BaseModel):
+    """One matching edition from a title/author search (for cover/ISBN prefill)."""
+
+    title: str
+    author_name: str
+    synopsis: str | None = None
+    date_published: date | None = None
+    publisher: str | None = None
+    page_count: int | None = None
+    isbn_10: str | None = None
+    isbn_13: str | None = None
+    cover_url: str | None = None
+    source: str  # "open_library" or "google_books"
+
+
 # --- Books ------------------------------------------------------------------
 
 

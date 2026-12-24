@@ -15,7 +15,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from app.config import settings
 from app.database import SessionLocal
 from app.migrations import run_migrations
-from app.routers import authors, books, dewey, imports, isbn, reading
+from app.routers import authors, books, dewey, imports, isbn, lookup, reading
 from app.seed import seed_dewey
 
 
@@ -52,6 +52,7 @@ app.include_router(books.router, prefix="/api")
 app.include_router(authors.router, prefix="/api")
 app.include_router(dewey.router, prefix="/api")
 app.include_router(isbn.router, prefix="/api")
+app.include_router(lookup.router, prefix="/api")
 app.include_router(reading.router, prefix="/api")
 app.include_router(imports.router, prefix="/api")
 
