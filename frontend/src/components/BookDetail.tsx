@@ -1,10 +1,10 @@
 import { useState } from 'react'
 import { errorMessage } from '../api'
 import type { Book } from '../types'
+import { AppLink } from './AppLink'
 
 interface BookDetailProps {
   book: Book
-  onEdit: () => void
   onDelete: () => Promise<void>
 }
 
@@ -21,10 +21,11 @@ function formatDay(value: string | null): string {
   })
 }
 
-export function BookDetail({ book, onEdit, onDelete }: BookDetailProps) {
+export function BookDetail({ book, onDelete }: BookDetailProps) {
   const [confirmingDelete, setConfirmingDelete] = useState(false)
   const [deleting, setDeleting] = useState(false)
   const [deleteError, setDeleteError] = useState<string | null>(null)
+  const [coverFailed, setCoverFailed] = useState(false)
   const headingId = 'book-detail-title'
   const isbn = book.isbn_13 ?? book.isbn_10
 
@@ -44,8 +45,13 @@ export function BookDetail({ book, onEdit, onDelete }: BookDetailProps) {
       <p className="eyebrow">Book details</p>
 
       <div className="detail-top">
-        {book.cover_url ? (
-          <img className="detail-cover" src={book.cover_url} alt={`Cover of ${book.title}`} />
+        {book.cover_url && !coverFailed ? (
+          <img
+            className="detail-cover"
+            src={book.cover_url}
+            alt={`Cover of ${book.title}`}
+            onError={() => setCoverFailed(true)}
+          />
         ) : (
           <div className="detail-cover detail-cover--empty" aria-hidden="true">
             {book.division.code}
@@ -104,9 +110,9 @@ export function BookDetail({ book, onEdit, onDelete }: BookDetailProps) {
       <div className="detail-actions">
         {!confirmingDelete ? (
           <>
-            <button type="button" className="button button--primary" onClick={onEdit}>
+            <AppLink to={`/books/${book.id}/edit`} className="button button--primary">
               Edit book
-            </button>
+            </AppLink>
             <button
               type="button"
               className="button button--danger"

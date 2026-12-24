@@ -1,10 +1,11 @@
-import { render, screen, waitFor, within } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import App from './App'
 import {
   createBook,
   deleteBook,
+  getBook,
   listAuthors,
   listBooks,
   listDewey,
@@ -20,6 +21,7 @@ vi.mock('./api', async (importOriginal) => {
     listBooks: vi.fn(),
     listAuthors: vi.fn(),
     listDewey: vi.fn(),
+    getBook: vi.fn(),
     createBook: vi.fn(),
     updateBook: vi.fn(),
     deleteBook: vi.fn(),
@@ -30,6 +32,7 @@ vi.mock('./api', async (importOriginal) => {
 const mockedListBooks = vi.mocked(listBooks)
 const mockedListAuthors = vi.mocked(listAuthors)
 const mockedListDewey = vi.mocked(listDewey)
+const mockedGetBook = vi.mocked(getBook)
 const mockedCreateBook = vi.mocked(createBook)
 const mockedUpdateBook = vi.mocked(updateBook)
 const mockedDeleteBook = vi.mocked(deleteBook)
@@ -103,26 +106,28 @@ const lookupMetadata: IsbnLookup = {
 }
 
 beforeEach(() => {
-  vi.clearAllMocks()
+  window.history.replaceState(null, '', '/')
+  vi.resetAllMocks()
   mockedListDewey.mockResolvedValue(dewey)
   mockedListAuthors.mockResolvedValue(authors)
   mockedListBooks.mockResolvedValue([joy])
+  mockedGetBook.mockResolvedValue(joy)
 })
 
-describe('Bookshelf App', () => {
-  it('loads the library, fills filters, and shows a selected book', async () => {
+describe('Bookshelf App with routed pages', () => {
+  it('lists the library as real book links and opens /books/:id details', async () => {
     const user = userEvent.setup()
     render(<App />)
 
     expect(screen.getByRole('heading', { name: 'Your library' })).toBeInTheDocument()
-    const card = await screen.findByRole('button', { name: /The Joy of x/ })
-    expect(card).toHaveAttribute('aria-pressed', 'false')
+    const card = await screen.findByRole('link', { name: /The Joy of x/ })
+    expect(card).toHaveAttribute('href', '/books/1')
 
     expect(await screen.findByRole('option', { name: 'Steven Strogatz' })).toBeInTheDocument()
     expect(screen.getByRole('option', { name: '510 Mathematics' })).toBeInTheDocument()
 
     await user.click(card)
-    expect(card).toHaveAttribute('aria-pressed', 'true')
+    expect(window.location.pathname).toBe('/books/1')
     const detail = screen.getByRole('article')
     expect(within(detail).getByRole('heading', { name: 'The Joy of x' })).toBeInTheDocument()
     expect(within(detail).getByText('by Steven Strogatz')).toBeInTheDocument()
@@ -131,8 +136,15 @@ describe('Bookshelf App', () => {
     expect(
       within(detail).getByRole('img', { name: 'Cover of The Joy of x' }),
     ).toHaveAttribute('src', 'https://covers.openlibrary.org/b/id/12345-L.jpg')
-    expect(within(detail).getByRole('button', { name: 'Edit book' })).toBeInTheDocument()
+    expect(within(detail).getByRole('link', { name: 'Edit book' })).toHaveAttribute(
+      'href',
+      '/books/1/edit',
+    )
     expect(within(detail).getByRole('button', { name: 'Delete book' })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: '← Back to library' })).toHaveAttribute(
+      'href',
+      '/',
+    )
   })
 
   it('searches and filters through the API and shows an empty state', async () => {
@@ -142,7 +154,7 @@ describe('Bookshelf App', () => {
     )
     render(<App />)
 
-    await screen.findByRole('button', { name: /The Joy of x/ })
+    await screen.findByRole('link', { name: /The Joy of x/ })
 
     await user.type(screen.getByLabelText('Search'), 'dune')
     await user.click(screen.getByRole('button', { name: 'Search' }))
@@ -164,7 +176,7 @@ describe('Bookshelf App', () => {
         expect.anything(),
       ),
     )
-    expect(await screen.findByRole('button', { name: /The Joy of x/ })).toBeInTheDocument()
+    expect(await screen.findByRole('link', { name: /The Joy of x/ })).toBeInTheDocument()
 
     await user.selectOptions(screen.getByLabelText('Author'), '2')
     await waitFor(() =>
@@ -175,7 +187,7 @@ describe('Bookshelf App', () => {
     )
   })
 
-  it('validates the add form, creates a book, and shows it selected', async () => {
+  it('navigates to /books/new, validates, creates a book, and opens its page', async () => {
     const user = userEvent.setup()
     mockedListBooks.mockResolvedValue([])
     mockedCreateBook.mockResolvedValue(dune)
@@ -185,7 +197,8 @@ describe('Bookshelf App', () => {
       await screen.findByRole('heading', { name: 'Your shelves are empty' }),
     ).toBeInTheDocument()
 
-    await user.click(screen.getByRole('button', { name: 'Add a book' }))
+    await user.click(screen.getByRole('link', { name: 'Add a book' }))
+    expect(window.location.pathname).toBe('/books/new')
     expect(screen.getByRole('heading', { name: 'Add a book' })).toBeInTheDocument()
     const form = screen.getByRole('form', { name: 'Add a book' })
 
@@ -215,8 +228,9 @@ describe('Bookshelf App', () => {
       }),
     )
     expect(await screen.findByRole('heading', { name: 'Dune' })).toBeInTheDocument()
+    expect(window.location.pathname).toBe('/books/2')
     expect(screen.getByText('Added “Dune” to your library.')).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: /Dune/ })).toHaveAttribute('aria-pressed', 'true')
+    expect(mockedGetBook).not.toHaveBeenCalled()
   })
 
   it('looks up an ISBN and prefills metadata and cover before saving', async () => {
@@ -236,7 +250,7 @@ describe('Bookshelf App', () => {
     render(<App />)
     await screen.findByRole('heading', { name: 'Your shelves are empty' })
 
-    await user.click(screen.getByRole('button', { name: 'Add a book' }))
+    await user.click(screen.getByRole('link', { name: 'Add a book' }))
     const form = screen.getByRole('form', { name: 'Add a book' })
     await user.click(within(form).getByRole('button', { name: 'Look up ISBN' }))
     expect(screen.getByText('Enter an ISBN first.')).toBeInTheDocument()
@@ -283,7 +297,7 @@ describe('Bookshelf App', () => {
     render(<App />)
     await screen.findByRole('heading', { name: 'Your shelves are empty' })
 
-    await user.click(screen.getByRole('button', { name: 'Add a book' }))
+    await user.click(screen.getByRole('link', { name: 'Add a book' }))
     const form = screen.getByRole('form', { name: 'Add a book' })
     await user.type(within(form).getByLabelText('Title'), 'Dune')
     await user.type(within(form).getByLabelText('Author'), 'Frank Herbert')
@@ -296,7 +310,7 @@ describe('Bookshelf App', () => {
     expect(within(form).getByLabelText('Title')).toHaveValue('Dune')
   })
 
-  it('edits a selected book and updates the library list', async () => {
+  it('opens /books/:id/edit, saves changes, and returns to the book page', async () => {
     const user = userEvent.setup()
     const updated = {
       ...joy,
@@ -306,8 +320,9 @@ describe('Bookshelf App', () => {
     mockedUpdateBook.mockResolvedValue(updated)
     render(<App />)
 
-    await user.click(await screen.findByRole('button', { name: /The Joy of x/ }))
-    await user.click(screen.getByRole('button', { name: 'Edit book' }))
+    await user.click(await screen.findByRole('link', { name: /The Joy of x/ }))
+    await user.click(screen.getByRole('link', { name: 'Edit book' }))
+    expect(window.location.pathname).toBe('/books/1/edit')
 
     const form = screen.getByRole('form', { name: 'Edit book' })
     const titleInput = within(form).getByLabelText('Title')
@@ -328,16 +343,19 @@ describe('Bookshelf App', () => {
       ),
     )
     expect(await screen.findByRole('heading', { name: 'The Joy of X' })).toBeInTheDocument()
+    expect(window.location.pathname).toBe('/books/1')
     expect(screen.getByText('Saved changes to “The Joy of X”.')).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: /The Joy of X/ })).toBeInTheDocument()
+    expect(mockedGetBook).not.toHaveBeenCalled()
   })
 
-  it('requires confirmation before deleting a book', async () => {
+  it('requires confirmation before deleting and returns to the library', async () => {
     const user = userEvent.setup()
+    mockedListBooks.mockReset()
+    mockedListBooks.mockResolvedValueOnce([joy]).mockResolvedValue([])
     mockedDeleteBook.mockResolvedValue(undefined)
     render(<App />)
 
-    await user.click(await screen.findByRole('button', { name: /The Joy of x/ }))
+    await user.click(await screen.findByRole('link', { name: /The Joy of x/ }))
     await user.click(screen.getByRole('button', { name: 'Delete book' }))
 
     const group = screen.getByRole('group', { name: 'Confirm delete' })
@@ -346,10 +364,68 @@ describe('Bookshelf App', () => {
 
     await user.click(within(group).getByRole('button', { name: 'Confirm delete' }))
     await waitFor(() => expect(mockedDeleteBook).toHaveBeenCalledWith(1))
+    expect(window.location.pathname).toBe('/')
     expect(
       await screen.findByRole('heading', { name: 'Your shelves are empty' }),
     ).toBeInTheDocument()
     expect(screen.getByText('Deleted “The Joy of x” from your library.')).toBeInTheDocument()
+  })
+
+  it('deep-links /books/:id by fetching the book when it is not cached', async () => {
+    window.history.replaceState(null, '', '/books/99')
+    mockedGetBook.mockResolvedValue(dune)
+    render(<App />)
+
+    expect(await screen.findByRole('heading', { name: 'Dune' })).toBeInTheDocument()
+    expect(mockedGetBook).toHaveBeenCalledWith(99, expect.anything())
+    expect(mockedListBooks).not.toHaveBeenCalled()
+    expect(screen.getByRole('link', { name: '← Back to library' })).toHaveAttribute(
+      'href',
+      '/',
+    )
+  })
+
+  it('shows a deep-link load error with a working retry', async () => {
+    const user = userEvent.setup()
+    window.history.replaceState(null, '', '/books/404')
+    mockedGetBook.mockRejectedValueOnce(new Error('Book not found.')).mockResolvedValue(dune)
+    render(<App />)
+
+    expect(await screen.findByRole('heading', { name: 'Could not load this book' })).toBeInTheDocument()
+    expect(screen.getByRole('alert')).toHaveTextContent('Book not found.')
+    await user.click(screen.getByRole('button', { name: 'Try again' }))
+    expect(await screen.findByRole('heading', { name: 'Dune' })).toBeInTheDocument()
+    expect(mockedGetBook).toHaveBeenCalledTimes(2)
+  })
+
+  it('updates the page on browser back/forward and renders not-found routes', async () => {
+    const user = userEvent.setup()
+    render(<App />)
+    await user.click(await screen.findByRole('link', { name: /The Joy of x/ }))
+    expect(window.location.pathname).toBe('/books/1')
+
+    act(() => {
+      window.history.replaceState(null, '', '/books/new')
+      window.dispatchEvent(new PopStateEvent('popstate'))
+    })
+    expect(window.location.pathname).toBe('/books/new')
+    expect(await screen.findByRole('heading', { name: 'Add a book' })).toBeInTheDocument()
+
+    act(() => {
+      window.history.replaceState(null, '', '/missing-page')
+      window.dispatchEvent(new PopStateEvent('popstate'))
+    })
+    expect(screen.getByRole('heading', { name: 'Page not found' })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Back to library' })).toHaveAttribute('href', '/')
+  })
+
+  it('falls back to a code placeholder when a cover image fails to load', async () => {
+    const user = userEvent.setup()
+    render(<App />)
+    await user.click(await screen.findByRole('link', { name: /The Joy of x/ }))
+    const cover = screen.getByRole('img', { name: 'Cover of The Joy of x' })
+    fireEvent.error(cover)
+    expect(screen.queryByRole('img', { name: 'Cover of The Joy of x' })).not.toBeInTheDocument()
   })
 
   it('loads additional books in pages with Load more', async () => {
@@ -366,12 +442,12 @@ describe('Bookshelf App', () => {
     })
     render(<App />)
 
-    expect(await screen.findByRole('button', { name: /Book 01/ })).toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: /Book 13/ })).not.toBeInTheDocument()
+    expect(await screen.findByRole('link', { name: /Book 01/ })).toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: /Book 13/ })).not.toBeInTheDocument()
     expect(screen.getByText('Showing 12 books')).toBeInTheDocument()
 
     await user.click(screen.getByRole('button', { name: 'Load more books' }))
-    expect(await screen.findByRole('button', { name: /Book 13/ })).toBeInTheDocument()
+    expect(await screen.findByRole('link', { name: /Book 13/ })).toBeInTheDocument()
     expect(screen.getByText('13 books')).toBeInTheDocument()
     await waitFor(() =>
       expect(
@@ -384,7 +460,7 @@ describe('Bookshelf App', () => {
     )
   })
 
-  it('shows a load error with a working retry', async () => {
+  it('shows a library load error with a working retry', async () => {
     const user = userEvent.setup()
     mockedListBooks
       .mockRejectedValueOnce(new Error('Could not reach the library server. Is the API running?'))
@@ -395,7 +471,7 @@ describe('Bookshelf App', () => {
       'Could not reach the library server. Is the API running?',
     )
     await user.click(screen.getByRole('button', { name: 'Try again' }))
-    expect(await screen.findByRole('button', { name: /The Joy of x/ })).toBeInTheDocument()
+    expect(await screen.findByRole('link', { name: /The Joy of x/ })).toBeInTheDocument()
     expect(mockedListBooks).toHaveBeenCalledTimes(2)
   })
 })
