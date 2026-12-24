@@ -40,6 +40,9 @@ Goodreads replacement.
   entries, status/rating/review/dates/progress/owned copies, `/books/:id/reading`
   editor, `/import` Goodreads preview + idempotent CSV import, reading status
   filter; 63 backend + 36 frontend tests).
+- **M3.5 Kiosk wheel selector** — Done (library List | Wheel toggle;
+  wrap-around 3D cover ring with drag/inertia/snap, keyboard/buttons, center
+  select/open, all filtered books up to 200; 42 frontend tests).
 - **M4 Accounts & profiles** — next approved milestone (ADR first).
 
 Roadmap and feature status: [`docs/ROADMAP.md`](docs/ROADMAP.md). Changes:

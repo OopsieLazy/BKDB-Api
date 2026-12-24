@@ -51,6 +51,11 @@ versioned releases.
   new ReadingPage `/books/:id/reading`, ImportPage `/import`, library status
   filter and reading summaries. ADR 0006.
 
+- Kiosk wheel selector (M3.5): library List | Wheel toggle, circular
+  wrap-around 3D cover wheel with drag/inertia/snap, keyboard/Previous/Next/Open
+  controls, live selected-book panel, cover fallback, all filtered books up to
+  200 in wheel mode; no new dependency. ADR 0007.
+
 ### Changed
 
 - Frontend toolchain now requires Node **22.22.2+** (`.nvmrc` `22`, package

@@ -62,9 +62,9 @@ single-user library.
 | Item | Value |
 | --- | --- |
 | Stack | React 19, Vite 8, strict TypeScript, plain CSS custom-property tokens |
-| Tests | Vitest + Testing Library + jsdom (5 files, 36 tests; Node 22.22.2+) |
+| Tests | Vitest + Testing Library + jsdom (7 files, 42 tests; Node 22.22.2+) |
 | Lint | oxlint (clean, zero warnings) |
-| Build (M3) | 77.98 KB gzip JS (`index-D1NC9lpU.js`), 2.98 KB gzip CSS (`index-CaRZzQKi.css`), 0.38 KB gzip HTML |
+| Build (M3.5) | 79.79 KB gzip JS (`index-D24kbkra.js`), 3.55 KB gzip CSS (`index-ChQ73ZqL.css`), 0.38 KB gzip HTML |
 | Dev transport | `npm run dev` at `localhost:5173`; `vite.config.ts` proxies `/api` → `http://127.0.0.1:8000` |
 
 Responsibilities and files:
@@ -73,12 +73,14 @@ Responsibilities and files:
 | --- | --- |
 | `src/api.ts` | Sole fetch layer: `/api` base, JSON headers, query strings, 204 handling, FastAPI string/array error normalization, network/abort handling, typed methods (`listBooks`, `getBook`, `createBook`, `updateBook`, `deleteBook`, `listAuthors`, `listDewey`, `lookupIsbn`) |
 | `src/types.ts` | TypeScript API shapes mirroring `app/schemas.py` (`Book`, `Author`, `Division`, `DeweyClass`, `BookInput`, `BookFilters`) |
+| `src/wheel.ts` | Circular offset/wrap helpers and visible-wheel index window for the kiosk selector |
+| `src/components/WheelSelector.tsx` | Dependency-free 3D cover wheel: drag/inertia/snap, keyboard/Previous/Next/Open, live selected panel, cover fallback |
 | `src/shelving.ts` | Collection options, editable call-code suggestion (`YA SHU`/`FIC SHU`), DDC→division mapping, list shelf summary (`YA Fiction · YA SHU · DDC 813.6`) |
 | `src/reading.ts` | Reading status labels/options, shelves input parsing, row reading summary (`Read · 4/5`) |
 | `src/router.ts` | Typed `parseRoute` for `/`, `/books/new`, `/books/:id`, `/books/:id/edit`, not-found; navigation context (History API `pushState`/`popstate`) |
 | `src/components/AppLink.tsx` | Real anchor links using in-app navigation on plain clicks; modifier/right-click/new-tab stay native |
 | `src/hooks/useBook.ts` | Cache-first book detail loader; deep links fetch `GET /api/books/{id}` with abort + retry |
-| `src/pages/` | `LibraryPage` (flat cover list, search/author/Dewey/collection/reading-status filters, Load more), `NewBookPage`, `BookPage`, `BookEditPage`, `ReadingPage`, `ImportPage`, `NotFoundPage` |
+| `src/pages/` | `LibraryPage` (List | Wheel toggle; flat cover list with Load more or circular cover wheel; search/author/Dewey/collection/reading-status filters), `NewBookPage`, `BookPage`, `BookEditPage`, `ReadingPage`, `ImportPage`, `NotFoundPage` |
 | `src/App.tsx` | Route state/popstate, metadata loading, session `Map` book cache (seed on open/create/update, forget on delete), notice, header links |
 | `src/components/BookForm.tsx` | Shared Add/Edit form: ISBN lookup/prefill/cover preview; required title/author/division; optional strict Dewey number, Collection select, Shelf call number + Suggest call code, date/pages/publisher/synopsis; mirrored DDC/division and shelf-code validation; inline errors, server error alert, disabled saving state |
 | `src/components/BookDetail.tsx` | Detail view with cover fallback, Dewey class/division/number, Collection, Shelf call number, ISBN, pages, publisher, formatted dates, reading summary/shelves/review + Update reading link, synopsis, Edit link, two-step confirmed Delete, delete error display |
@@ -313,7 +315,9 @@ import.
 │   │   ├── components/
 │   │   │   ├── AppLink.tsx      real-anchor History navigation
 │   │   │   ├── BookForm.tsx     shared Add/Edit form with ISBN lookup
-│   │   │   └── BookDetail.tsx   detail view, cover fallback, confirmed delete
+│   │   │   ├── BookDetail.tsx   detail view, cover fallback, confirmed delete
+│   │   │   ├── WheelSelector.tsx kiosk 3D cover wheel + controls
+│   │   │   └── WheelSelector.test.tsx wheel interaction tests
 │   │   ├── test/setup.ts        Vitest/RTL setup
 │   │   ├── api.test.ts          API client tests (mocked fetch)
 │   │   ├── router.test.ts       route parser tests
@@ -321,7 +325,9 @@ import.
 │   │   ├── shelving.test.ts     shelving helper tests
 │   │   ├── reading.ts           reading status labels / shelf input / summaries
 │   │   ├── reading.test.ts      reading helper tests
-│   │   └── App.test.tsx         routed UI integration tests
+│   │   ├── wheel.ts             circular offset / visible-window helpers
+│   │   ├── wheel.test.ts        wheel helper tests
+│   │   └── App.test.tsx         routed UI + List/Wheel integration tests
 │   ├── public/favicon.svg
 │   ├── index.html
 │   ├── vite.config.ts   React plugin, /api dev proxy, Vitest jsdom config
@@ -420,7 +426,7 @@ Local-only and git-ignored: `deepseek.md`, `AGENTS.md`, `opencode.jsonc`,
   CORS, seed-once, ISBN/provider/cache, shelving/call numbers, reading/shelves/
   import, migration tests; **63 tests**).
 - **Frontend gate (Node 22.22.2+):** `npm run lint`, `npm run typecheck`,
-  `npm run test` (Vitest/RTL; **36 tests**), `npm run build`.
+  `npm run test` (Vitest/RTL; **42 tests**), `npm run build`.
 - **Live dev smoke:** backend on `127.0.0.1:8000` + `npm run dev`; confirm
   `/api` proxy reaches uvicorn (`/api/dewey` 200, book create/list 201/200).
 - Every PR uses the template, updates roadmap/changelog/docs, and adds a dated

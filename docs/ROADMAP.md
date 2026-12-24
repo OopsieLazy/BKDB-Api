@@ -20,6 +20,7 @@
 | M2.6 | UI refinement & routed book pages | Indigo-inspired simple browse; separate book pages with URLs; local cover handling and further visual polish as owner guides; continues single-radius system | **Done** (2026-12-23) |
 | M2.7 | Shelving collections & call numbers | Strict DDC number (e.g. 813.6) + local collection (YA Fiction) + shelf code (FIC/YA SHU), suggestions, collection filter/search, migration | **Done** (2026-12-23) |
 | M3 | Reading tracker + Goodreads port | Read/not-read status, ratings, reviews, shelves/tags, dates, progress, Goodreads CSV preview/idempotent import | **Done** (2026-12-23) |
+| M3.5 | Kiosk wheel selector (owner-directed) | Library List \| Wheel toggle; wrap-around 3D cover ring, drag/inertia/snap, keyboard/buttons, center-select/open, all filtered books up to 200 | **Done** (2026-12-23) |
 | M4 | Accounts & profiles | ADR first: local profiles vs password auth; then accounts/profiles, per-user library/reading data, safe boundaries | Approved |
 | M5 | Library organization polish | Full Dewey call numbers/sections, home location/shelf, cover uploads/local cache, stats, backup/restore, release/ops docs | Approved |
 
@@ -208,6 +209,28 @@ existing Goodreads library.
   stats/dashboard, multiple authors import (Additional Authors), cover images
   on CSV import.
 
+## M3.5 — Kiosk wheel selector (Done 2026-12-23, owner-directed)
+
+**Goal:** Spotify-playlist/kiosk-style circular selector with covers visible
+left/right, drag spinning the wheel horizontally with z-depth.
+
+- [x] Owner decisions: Library List | Wheel toggle; circular wrap-around ring;
+  center selects, side click spins, center/Enter/Open button opens book; wheel
+  requests all filtered books up to 200, list keeps 12/page Load more.
+- [x] `WheelSelector` + `wheel.ts`: CSS 3D perspective stage, signed circular
+  offsets, max 9 nearby cards rendered, responsive depth vars; pointer
+  drag/threshold/capture with velocity-inertial snap and reduced-motion jump;
+  keyboard Arrow/Home/End/Enter; Previous/Next/Open + live selected panel;
+  cover fallback; no new dependency; ADR 0007.
+- [x] Functions: List/Wheel toggle in library header; wheel refetch on
+  toggle/filters; center reset via filter key; list mode unchanged.
+- [x] Tests/docs: **42 frontend tests / 7 files** (offsets/wrap/window, center
+  open, side spin, keyboard/wrap/next, drag snap, App toggle + `limit=200` +
+  navigation); build 79.79 KB gzip JS / 3.55 KB gzip CSS; audits clean;
+  review `docs/reviews/2026-12-23-m3.5-wheel-selector-review.md`.
+- [ ] Follow-ups: browser visual/touch playtest (M5), optional mouse-wheel
+  mapping/status on covers/persisted view mode.
+
 ## M4 — Accounts & profiles (Approved; ADR required first)
 
 - [ ] ADR comparing local profiles (no password, good for localhost) vs real
@@ -236,3 +259,4 @@ existing Goodreads library.
 | 2026-12-23 | M2.6 routed book pages and flat list polish implemented; deeper Indigo-style browse/grid exploration remains optional future polish when owner requests. | Owner (continue/go) |
 | 2026-12-23 | M2.7 added from owner example (Scythe: strict DDC 813.6 vs FIC SHU/YA SHU): strict Dewey number, local collection and shelf call number, suggestion helper, collection filter; robustness/CI ruleset enforcement also completed. | Owner prompt |
 | 2026-12-23 | M3 reading tracker + Goodreads CSV import implemented after owner "green, verify and continue"; M4 accounts remains next. | Owner prompt |
+| 2026-12-23 | M3.5 Kiosk wheel selector added from owner prompt and four clarification answers (view toggle, wrap ring, center-select/open, all filtered up to 200). | Owner prompt |
