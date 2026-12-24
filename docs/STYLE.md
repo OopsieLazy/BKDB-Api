@@ -90,6 +90,16 @@ and AI contributors. It preserves the plain, practical voice of the original
   module with shared error normalization.
 - Plain CSS with custom properties (design tokens); clear focus styles, AA
   contrast, keyboard operation, reduced-motion support.
+- **Corner radius:** one `--radius` token for every rounded surface (buttons,
+  inputs, panels, covers, list container). When a rounded child sits inside a
+  rounded parent with inset `d`, filet/concentric seating gives
+  `R_outer = R_child + d`; prefer flush or square nested pieces over inventing
+  extra radii so the single-size rule holds.
+- **List layout:** prefer flat rows inside one bordered list over a bubble
+  (border/shadow/radius) per item; show cover thumbnails for books; avoid
+  decorative noise.
+- **Routed pages (M2.6):** book detail should become its own URL page; keep
+  list view as the home page.
 - Small colocated Vitest + Testing Library tests for behavior and failure
   paths.
 

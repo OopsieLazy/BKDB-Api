@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import type { FormEvent } from 'react'
-import { errorMessage } from '../api'
+import { errorMessage, lookupIsbn } from '../api'
 import type { Book, BookInput, DeweyClass } from '../types'
 
 interface BookFormProps {
@@ -12,11 +12,12 @@ interface BookFormProps {
   onSubmit: (input: BookInput) => Promise<void>
 }
 
-type FieldName = 'title' | 'authorName' | 'divisionId'
+type FieldName = 'title' | 'authorName' | 'divisionId' | 'isbn' | 'pageCount'
 
 /**
- * Shared Add/Edit form. The parent owns the API call: this component validates
- * the fields, shows any server error inline, and calls `onSubmit`.
+ * Shared Add/Edit form. The parent owns saving: this component validates the
+ * fields, can prefill metadata from an ISBN lookup, shows server errors inline,
+ * and calls `onSubmit`. Users always review the prefilled fields before saving.
  */
 export function BookForm({
   mode,
@@ -33,8 +34,17 @@ export function BookForm({
   )
   const [datePublished, setDatePublished] = useState(initialBook?.date_published ?? '')
   const [synopsis, setSynopsis] = useState(initialBook?.synopsis ?? '')
+  const [isbn, setIsbn] = useState(initialBook?.isbn_13 ?? initialBook?.isbn_10 ?? '')
+  const [publisher, setPublisher] = useState(initialBook?.publisher ?? '')
+  const [pageCount, setPageCount] = useState(
+    initialBook?.page_count ? String(initialBook.page_count) : '',
+  )
+  const [coverUrl, setCoverUrl] = useState(initialBook?.cover_url ?? null)
   const [fieldErrors, setFieldErrors] = useState<Partial<Record<FieldName, string>>>({})
   const [formError, setFormError] = useState<string | null>(null)
+  const [lookupError, setLookupError] = useState<string | null>(null)
+  const [lookupMessage, setLookupMessage] = useState<string | null>(null)
+  const [lookupBusy, setLookupBusy] = useState(false)
   const [saving, setSaving] = useState(false)
 
   function clearFieldError(field: FieldName) {
@@ -46,6 +56,41 @@ export function BookForm({
     })
   }
 
+  async function handleLookup() {
+    if (!isbn.trim()) {
+      setFieldErrors((previous) => ({ ...previous, isbn: 'Enter an ISBN first.' }))
+      setLookupMessage(null)
+      return
+    }
+    setLookupBusy(true)
+    setLookupError(null)
+    setLookupMessage(null)
+    try {
+      const found = await lookupIsbn(isbn)
+      setTitle(found.title)
+      setAuthorName(found.author_name)
+      setSynopsis(found.synopsis ?? '')
+      setDatePublished(found.date_published ?? '')
+      setPublisher(found.publisher ?? '')
+      setPageCount(found.page_count ? String(found.page_count) : '')
+      setCoverUrl(found.cover_url)
+      setIsbn(found.isbn_13)
+      setFieldErrors((previous) => {
+        const next = { ...previous }
+        delete next.isbn
+        delete next.title
+        delete next.authorName
+        return next
+      })
+      const provider = found.source === 'open_library' ? 'Open Library' : 'Google Books'
+      setLookupMessage(`Found on ${provider}. Check the fields and save when ready.`)
+    } catch (error) {
+      setLookupError(errorMessage(error))
+    } finally {
+      setLookupBusy(false)
+    }
+  }
+
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     const nextErrors: Partial<Record<FieldName, string>> = {}
@@ -53,6 +98,14 @@ export function BookForm({
     if (!title.trim()) nextErrors.title = 'Enter a title.'
     if (!authorName.trim()) nextErrors.authorName = 'Enter an author.'
     if (!divisionId) nextErrors.divisionId = 'Choose a Dewey division.'
+
+    const pagesText = pageCount.trim()
+    if (pagesText) {
+      const pages = Number(pagesText)
+      if (!Number.isInteger(pages) || pages < 1 || pages > 20000) {
+        nextErrors.pageCount = 'Enter a whole number between 1 and 20000.'
+      }
+    }
 
     setFieldErrors(nextErrors)
     if (Object.keys(nextErrors).length > 0) {
@@ -69,6 +122,10 @@ export function BookForm({
         division_id: Number(divisionId),
         date_published: datePublished || null,
         synopsis: synopsis.trim() || null,
+        isbn: isbn.trim() || null,
+        publisher: publisher.trim() || null,
+        page_count: pagesText ? Number(pagesText) : null,
+        cover_url: coverUrl,
       })
     } catch (error) {
       setFormError(errorMessage(error))
@@ -85,11 +142,59 @@ export function BookForm({
       <h2 id={headingId}>{mode === 'add' ? 'Add a book' : 'Edit book'}</h2>
       <p className="panel-intro">
         {mode === 'add'
-          ? 'Describe the book and pick its Dewey division. You can fill in the rest later.'
+          ? 'Type an ISBN to pull in details and a cover, or fill the fields yourself.'
           : 'Change any field and save. Only the fields you send are updated.'}
       </p>
 
       <form className="book-form" onSubmit={handleSubmit} aria-labelledby={headingId} noValidate>
+        <div className="field">
+          <label htmlFor="book-isbn">ISBN (optional)</label>
+          <div className="lookup-row">
+            <input
+              id="book-isbn"
+              name="isbn"
+              inputMode="numeric"
+              placeholder="978-0-306-40615-7"
+              value={isbn}
+              onChange={(event) => {
+                setIsbn(event.target.value)
+                clearFieldError('isbn')
+              }}
+              aria-invalid={Boolean(fieldErrors.isbn)}
+              aria-describedby={fieldErrors.isbn ? 'book-isbn-error' : undefined}
+            />
+            <button
+              type="button"
+              className="button button--secondary"
+              onClick={handleLookup}
+              disabled={lookupBusy || saving}
+            >
+              {lookupBusy ? 'Looking up…' : 'Look up ISBN'}
+            </button>
+          </div>
+          {fieldErrors.isbn && (
+            <p id="book-isbn-error" className="field-error">
+              {fieldErrors.isbn}
+            </p>
+          )}
+          {lookupError && (
+            <p className="form-error" role="alert">
+              {lookupError}
+            </p>
+          )}
+          {lookupMessage && (
+            <p className="lookup-message" role="status">
+              {lookupMessage}
+            </p>
+          )}
+        </div>
+
+        {coverUrl && (
+          <div className="cover-preview">
+            <img src={coverUrl} alt={`Cover for ${title.trim() || 'this book'}`} />
+          </div>
+        )}
+
         <div className="field">
           <label htmlFor="book-title">Title</label>
           <input
@@ -168,14 +273,49 @@ export function BookForm({
           )}
         </div>
 
+        <div className="field-row">
+          <div className="field">
+            <label htmlFor="book-date">Publication date (optional)</label>
+            <input
+              id="book-date"
+              name="date_published"
+              type="date"
+              value={datePublished}
+              onChange={(event) => setDatePublished(event.target.value)}
+            />
+          </div>
+
+          <div className="field">
+            <label htmlFor="book-pages">Pages (optional)</label>
+            <input
+              id="book-pages"
+              name="page_count"
+              type="number"
+              min={1}
+              max={20000}
+              value={pageCount}
+              onChange={(event) => {
+                setPageCount(event.target.value)
+                clearFieldError('pageCount')
+              }}
+              aria-invalid={Boolean(fieldErrors.pageCount)}
+              aria-describedby={fieldErrors.pageCount ? 'book-pages-error' : undefined}
+            />
+            {fieldErrors.pageCount && (
+              <p id="book-pages-error" className="field-error">
+                {fieldErrors.pageCount}
+              </p>
+            )}
+          </div>
+        </div>
+
         <div className="field">
-          <label htmlFor="book-date">Publication date (optional)</label>
+          <label htmlFor="book-publisher">Publisher (optional)</label>
           <input
-            id="book-date"
-            name="date_published"
-            type="date"
-            value={datePublished}
-            onChange={(event) => setDatePublished(event.target.value)}
+            id="book-publisher"
+            name="publisher"
+            value={publisher}
+            onChange={(event) => setPublisher(event.target.value)}
           />
         </div>
 
@@ -198,7 +338,7 @@ export function BookForm({
         )}
 
         <div className="form-actions">
-          <button type="submit" className="button button--primary" disabled={saving}>
+          <button type="submit" className="button button--primary" disabled={saving || lookupBusy}>
             {saving ? 'Saving…' : mode === 'add' ? 'Add book' : 'Save changes'}
           </button>
           <button

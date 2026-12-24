@@ -1,9 +1,10 @@
 ﻿# Architecture
 
-> **Status:** Current through **M2 React frontend foundation** (2026-12-22),
-> on top of M1 backend refactor and M0 foundation. Features are tracked in
-> [`ROADMAP.md`](ROADMAP.md). Key decisions are in
-> [`decisions/`](decisions/) (ADR 0001 architecture, ADR 0002 frontend).
+> **Status:** Current through **M2.5 ISBN lookup & covers** (2026-12-22), on
+> top of M2 frontend foundation, M1 backend refactor, and M0 foundation.
+> Features are tracked in [`ROADMAP.md`](ROADMAP.md). Key decisions are in
+> [`decisions/`](decisions/) (ADR 0001 architecture, ADR 0002 frontend,
+> ADR 0003 ISBN lookup/covers).
 
 ## 1. What we are building
 
@@ -44,6 +45,7 @@ single-user library.
 │                                              │
 │ ISBN lookup service (M2.5)                   │
 │  Open Library → Google Books, cached SQLite  │
+│ Alembic migrations (0001 baseline, 0002 ISBN) │
 └───────────────────────┬──────────────────────┘
                         │ SQLAlchemy 2 (SQLite, FK enforced per connection)
                  ┌──────▼───────┐
@@ -58,21 +60,21 @@ single-user library.
 | Item | Value |
 | --- | --- |
 | Stack | React 19, Vite 8, strict TypeScript, plain CSS custom-property tokens |
-| Tests | Vitest + Testing Library + jsdom (2 files, 18 tests) |
+| Tests | Vitest + Testing Library + jsdom (2 files, 20 tests) |
 | Lint | oxlint (clean, zero warnings) |
-| Build (M2) | 73.45 KB gzip JS (`index-DkST2v5y.js`), 2.63 KB gzip CSS (`index-C2DcCDbv.css`), 0.38 KB gzip HTML |
+| Build (M2.5) | 74.32 KB gzip JS (`index-BhAKb45q.js`), 2.69 KB gzip CSS (`index-Cyk3DT3X.css`), 0.38 KB gzip HTML |
 | Dev transport | `npm run dev` at `localhost:5173`; `vite.config.ts` proxies `/api` → `http://127.0.0.1:8000` |
 
 Responsibilities and files:
 
 | Path | Purpose |
 | --- | --- |
-| `src/api.ts` | Sole fetch layer: `/api` base, JSON headers, query strings, 204 handling, FastAPI string/array error normalization, network/abort handling, typed methods (`listBooks`, `createBook`, `updateBook`, `deleteBook`, `listAuthors`, `listDewey`) |
+| `src/api.ts` | Sole fetch layer: `/api` base, JSON headers, query strings, 204 handling, FastAPI string/array error normalization, network/abort handling, typed methods (`listBooks`, `createBook`, `updateBook`, `deleteBook`, `listAuthors`, `listDewey`, `lookupIsbn`) |
 | `src/types.ts` | TypeScript API shapes mirroring `app/schemas.py` (`Book`, `Author`, `Division`, `DeweyClass`, `BookInput`, `BookFilters`) |
-| `src/App.tsx` | Library loading, search form, author/Dewey filters with clear, "Load more" pagination (`skip`/`limit`, 12 per page), loading/empty/error/retry states, selection and view/edit/add panel modes, local list updates, polite notice, semantic header/brand |
-| `src/components/BookForm.tsx` | Shared Add/Edit form: required title/author/division, optional date/synopsis, inline field errors, `aria-invalid`/`aria-describedby`, server error alert, disabled saving state |
-| `src/components/BookDetail.tsx` | Detail view with Dewey class/division, formatted dates, synopsis, Edit action, two-step confirmed Delete, delete error display |
-| `src/styles.css` | Design tokens, paper-green visual system, focus rings, responsive two-column → single-column layout, AA contrast, reduced-motion rule |
+| `src/App.tsx` | Flat library list with cover thumbnails inside one bordered container, search/filter with clear, "Load more" pagination (`skip`/`limit`, 12 per page), loading/empty/error/retry states, selection and view/edit/add panel modes, local list updates, polite notice, semantic header/brand |
+| `src/components/BookForm.tsx` | Shared Add/Edit form: ISBN field + "Look up ISBN" prefill with loading/error/provider note and cover preview; required title/author/division, optional date/pages/publisher/synopsis, inline field errors, `aria-invalid`/`aria-describedby`, server error alert, disabled saving state |
+| `src/components/BookDetail.tsx` | Detail view with cover (or code placeholder), Dewey class/division, ISBN, pages, publisher, formatted dates, synopsis, Edit action, two-step confirmed Delete, delete error display |
+| `src/styles.css` | Design tokens with **one `--radius` token** (fillet/concentric seating rule documented), flat list rows (no per-book bubbles), cover thumbnails, paper-green visual system, focus rings, responsive layout, AA contrast, reduced-motion rule |
 | `src/test/setup.ts` | jest-dom matchers + Testing Library cleanup for Vitest |
 | `src/api.test.ts`, `src/App.test.tsx` | API client tests (mocked fetch) and UI behavior/integration tests (mocked API module) |
 | `vite.config.ts` | React plugin, dev proxy, Vitest jsdom setup |
@@ -107,11 +109,14 @@ React form (BookForm) → api.ts POST /api/books (JSON body)
 | --- | --- | --- |
 | Entry point | `app/main.py` | FastAPI app, lifespan startup (create tables + seed), CORS, router registration, `/health` |
 | Settings | `app/config.py` | `DATABASE_URL`, `CORS_ORIGINS` from env/`.env` via pydantic-settings |
+| Migrations | `alembic.ini`, `migrations/env.py`, `migrations/versions/0001_baseline.py`, `0002_isbn_covers.py`, `app/migrations.py` | Alembic revisions (forward-only); startup upgrade; stamps pre-Alembic M1 databases then upgrades preserving rows |
 | Database plumbing | `app/database.py` | Engine, session factory, `get_db()` yield dependency, SQLite `PRAGMA foreign_keys = ON` connect hook, `Base` |
+| ISBN helpers | `app/isbn.py` | Strip/normalize ISBN-10/13, validate checksums, convert forms (979 → no ISBN-10) |
+| ISBN lookup | `app/isbn_lookup.py` | Open Library (`/isbn/{isbn}.json` + author + cover ID) → Google Books fallback; fixed URLs, 8 s timeout, User-Agent, careful parsing, only same-provider HTTPS redirects (Open Library redirects ISBNs to `/books/OL…M.json`) |
 | Tables | `app/models.py` | `DeweyClass`, `DeweyDivision`, `DeweySection`, `Author`, `Book`, `BookImage` |
 | Schemas | `app/schemas.py` | Input/output validation and JSON shapes (`BookCreate`, `BookUpdate`, `BookRead`, `AuthorRead`, `DeweyClassRead`, `DivisionRead`) |
 | Database operations | `app/crud.py` | Pure DB logic, no HTTP: authors, Dewey tree, books; joined queries avoid N+1; escaped search/filter/pagination; cascade delete images |
-| Routers | `app/routers/books.py`, `authors.py`, `dewey.py` | HTTP endpoints, shared `get_book_or_404` dependency, status codes, error mapping |
+| Routers | `app/routers/books.py`, `authors.py`, `dewey.py`, `isbn.py` | HTTP endpoints, shared `get_book_or_404` dependency, status codes, error mapping; ISBN lookup cache check/save |
 | Seed | `app/seed.py` | Idempotent DDC 23 class/division labels (200s corrected) |
 | Legacy import | `scripts/migrate_legacy_db.py` | One-time copy from old `book_store`/`author_information`/`ddc_*` schema into new tables; original file read-only |
 
@@ -130,8 +135,14 @@ React form (BookForm) → api.ts POST /api/books (JSON body)
   interpolation of user input.
 - **Sessions close.** `get_db()` yields a session and closes it in `finally`,
   even when a request fails.
-- **Startup once.** Tables and seed run once in the app lifespan, not on every
-  request.
+- **Startup once.** Alembic upgrade + seed run once in the app lifespan, not
+  on every request.
+- **Forward-only migrations.** Writer edits `models.py` plus a new numbered
+  migration; startup stamps pre-Alembic M1 DBs at baseline/head when needed.
+- **Provider calls are bounded.** Only fixed Open Library/Google URL templates
+  are fetched server-side (timeout, User-Agent, redirects allowed only to
+  allowlisted provider HTTPS hosts); results cached for 30 days by ISBN-13;
+  browser never calls providers directly.
 - **Sync route handlers.** `def` endpoints are fine for SQLite; FastAPI runs
   them in a thread pool.
 - **CORS allowlist.** Only origins in `CORS_ORIGINS` (default localhost Vite
@@ -163,6 +174,11 @@ books
   title         TEXT NOT NULL (indexed)
   synopsis      TEXT NULL
   date_published DATE NULL
+  isbn_10       TEXT NULL (10 chars, indexed; NULL for 979 ISBN-13)
+  isbn_13       TEXT NULL (13 chars, indexed)
+  publisher     TEXT NULL (200 chars)
+  page_count    INTEGER NULL (checked 1..20000 at API edge)
+  cover_url     TEXT NULL (http(s) URL, max 500; no image bytes in SQLite)
   author_id     INTEGER FK authors.id NOT NULL (indexed)
   division_id   INTEGER FK ddc_divisions.id NOT NULL (indexed)
   created_at    DATETIME NOT NULL (DB default)
@@ -172,6 +188,12 @@ book_images
   id            INTEGER PK AUTOINCREMENT
   book_id       INTEGER FK books.id ON DELETE CASCADE NOT NULL (indexed)
   image_path    TEXT NOT NULL (file path or URL, never image bytes in SQLite)
+
+isbn_lookup_cache                             -- migration 0002 (M2.5)
+  isbn_13       TEXT PK (13 chars)
+  source        TEXT NOT NULL ('open_library' | 'google_books')
+  payload       TEXT NOT NULL (JSON IsbnLookup)
+  fetched_at    DATETIME NOT NULL (30-day freshness check)
 ```
 
 Planned additive fields (documented in ADRs when introduced):
@@ -190,6 +212,12 @@ import.
 - **Deleting a book removes its image rows** (cascade + ORM relationship).
 - **Legacy database is never modified** by migration; the script creates the
   target file.
+- **ISBNs are stored in normalized form** (`isbn_10` and `isbn_13`); 979
+  ISBN-13s have no ISBN-10. Invalid ISBNs or non-http(s) cover URLs are
+  rejected with 422 by API schemas; server startup migrates existing DBs
+  without altering existing books.
+- **Publication dates from providers may be approximate** (year-only → Jan 1);
+  cover URLs are hotlinked provider HTTPS URLs until M5 local caching/uploads.
 
 ## 5. Folder map
 
@@ -204,10 +232,20 @@ import.
 │   ├── schemas.py       Pydantic request/response schemas
 │   ├── crud.py          database operations (no HTTP)
 │   ├── seed.py          Dewey classes/divisions seed (DDC 23 labels)
+│   ├── migrations.py    startup Alembic upgrade + pre-Alembic stamping
+│   ├── isbn.py          ISBN-10/13 validation + normalization
+│   ├── isbn_lookup.py   Open Library → Google Books provider service
 │   └── routers/
 │       ├── books.py     /api/books
 │       ├── authors.py   /api/authors
-│       └── dewey.py     /api/dewey
+│       ├── dewey.py     /api/dewey
+│       └── isbn.py      /api/isbn/{isbn}
+├── alembic.ini
+├── migrations/
+│   ├── env.py
+│   └── versions/
+│       ├── 0001_baseline.py
+│       └── 0002_isbn_covers.py
 ├── frontend/
 │   ├── src/
 │   │   ├── App.tsx              library shell, filters, panel modes, states
@@ -233,7 +271,9 @@ import.
 │   ├── conftest.py      fresh temp DB per test
 │   ├── test_books.py
 │   ├── test_dewey_and_authors.py
-│   └── test_migration.py
+│   ├── test_migration.py
+│   ├── test_isbn.py
+│   └── test_isbn_api.py
 ├── docs/                architecture, roadmap, style, development, ADRs, reviews
 ├── DOCUMENTATION/       original owner notes/reference images
 ├── .github/             CI workflow + PR template
@@ -256,7 +296,7 @@ Local-only and git-ignored: `deepseek.md`, `AGENTS.md`, `opencode.jsonc`,
 | Method | Path | Behavior | Success |
 | --- | --- | --- | --- |
 | GET | `/health` | Liveness | 200 `{"status":"ok"}` |
-| GET | `/api/books?search=&author_id=&division_id=&skip=&limit=` | List/search books (title or author partial, any case) | 200 |
+| GET | `/api/books?search=&author_id=&division_id=&skip=&limit=` | List/search books (title, author, or ISBN partial, any case) | 200 |
 | POST | `/api/books` | Create book (JSON body) | 201 `BookRead` |
 | GET | `/api/books/{book_id}` | One book | 200 / 404 |
 | PATCH | `/api/books/{book_id}` | Partial update | 200 / 404 / 422 |
@@ -264,6 +304,7 @@ Local-only and git-ignored: `deepseek.md`, `AGENTS.md`, `opencode.jsonc`,
 | GET | `/api/authors` | All authors sorted by name | 200 |
 | GET | `/api/authors/{author_id}` | One author | 200 / 404 |
 | GET | `/api/dewey` | Classes nested with divisions (+ display `code`) | 200 |
+| GET | `/api/isbn/{isbn}` | Normalize ISBN, serve cached lookup or fetch Open Library → Google Books; metadata only (not saved) | 200 / 404 / 422 / 502 |
 
 ## 7. Security and privacy posture
 
@@ -274,10 +315,12 @@ Local-only and git-ignored: `deepseek.md`, `AGENTS.md`, `opencode.jsonc`,
 - **Frontend safety.** React escapes text automatically; no
   `dangerouslySetInnerHTML`; API errors surface as text; no tokens or secrets
   in the bundle.
-- **External services (future ISBN lookup)** are server-side only, constructed
-  from fixed provider URLs (never arbitrary user URLs), with timeouts, user
-  agent, rate-limit-friendly caching, and source attribution. Cover images are
-  stored as paths/URLs in `book_images`, never as blobs in SQLite.
+- **External services (ISBN lookup implemented M2.5)** are server-side only,
+  constructed from fixed provider URLs (never arbitrary user URLs), with an
+  8 s timeout, one-hop allowlisted HTTPS redirect handling, a descriptive
+  User-Agent, 30-day SQLite cache, and source attribution. Cover URLs must be
+  http(s) (max 500 chars) and are never stored as blobs in SQLite;
+  `book_images` remains for future gallery uploads.
 - **Goodreads import (future)** validates CSV rows, limits upload size, is
   idempotent, and never executes imported text; reviews/notes are displayed
   escaped by React.
@@ -286,18 +329,20 @@ Local-only and git-ignored: `deepseek.md`, `AGENTS.md`, `opencode.jsonc`,
 
 ## 8. External integrations research notes
 
-- **Goodreads:** public API retired (no new keys; profile feed withdrawn);
+- **Goodreads (M3):** public API retired (no new keys; profile feed withdrawn);
   library **Export Library CSV** is the supported path for porting a library in
   2026. Format: Goodreads Book Id, Title, Author, Additional Authors, ISBN,
   ISBN13, My Rating, Average Rating, Publisher, Binding, Number of Pages, Year
   Published, Original Publication Year, Date Read, Date Added, Bookshelves,
   Bookshelves with positions, Exclusive Shelf, My Review, Spoiler, Private
   Notes, Read Count, Owned Copies.
-- **ISBN metadata:** Open Library edition JSON (`/isbn/{isbn}.json`) and Covers
-  API (`/b/isbn/{isbn}-L.jpg` or cover ID; ~100 requests/IP per 5 min when
-  keyed by ISBN; identify app with `User-Agent`); Google Books fallback
-  (`/books/v1/volumes?q=isbn:{isbn}`; no key needed initially, quotas apply).
-  Validate ISBN-10/13 checksums and normalize to ISBN-13.
+- **ISBN metadata (implemented M2.5, ADR 0003):** Open Library edition JSON
+  (`/isbn/{isbn}.json`), author records, and covers by cover ID
+  (`/b/id/{cover_id}-L.jpg`; ISBN-keyed cover lookups are rate-limited to ~100
+  requests/IP per 5 min; identify app with `User-Agent`); Google Books fallback
+  (`/books/v1/volumes?q=isbn:{isbn}&maxResults=1`; no key needed initially,
+  quota applies). ISBN-10/13 checksums validated and normalized; results cached
+  30 days in `isbn_lookup_cache`. Year-only provider dates become Jan 1.
 - **Dewey Decimal Classification:** DDC is maintained/licensed by OCLC; use
   public summary class/division labels with attribution and avoid copying
   proprietary full schedules. Record chosen labels and source in an ADR when
@@ -306,9 +351,10 @@ Local-only and git-ignored: `deepseek.md`, `AGENTS.md`, `opencode.jsonc`,
 ## 9. Verification and change discipline
 
 - **Backend gate:** `ruff check .`, `ruff format --check .`, `pytest` (fresh
-  temp DB per test; migration, FK, validation, CORS, seed-once tests; 21 tests).
+  temp DB per test running Alembic; FK, validation, CORS, seed-once, ISBN/
+  provider/cache, migration tests; **39 tests**).
 - **Frontend gate:** `npm run lint`, `npm run typecheck`, `npm run test`
-  (Vitest/RTL; 18 tests), `npm run build`.
+  (Vitest/RTL; **20 tests**), `npm run build`.
 - **Live dev smoke:** backend on `127.0.0.1:8000` + `npm run dev`; confirm
   `/api` proxy reaches uvicorn (`/api/dewey` 200, book create/list 201/200).
 - Every PR uses the template, updates roadmap/changelog/docs, and adds a dated

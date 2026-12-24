@@ -10,8 +10,9 @@ Goodreads replacement.
   division (full call number, sections, and shelf/location in M5).
 - **Reading tracker** — read/not-read checklist, reading status, ratings,
   reviews, shelves/tags, and reading dates (M3).
-- **Goodreads companion** — look up metadata and covers by ISBN (M2.5) and
-  import your Goodreads library export CSV (M3).
+- **ISBN metadata & covers** — look up Open Library / Google Books by ISBN to
+  prefill title, author, date, publisher, pages, synopsis, and cover (M2.5).
+- **Goodreads companion** — import your Goodreads library export CSV (M3).
 - **Local-first & private** — SQLite file on your own hardware; no telemetry,
   no required cloud services.
 
@@ -22,9 +23,14 @@ Goodreads replacement.
   Pydantic, corrected Dewey seed, SQLite foreign keys, 21 pytest tests, legacy
   DB migration script).
 - **M2 React frontend foundation** — Done (React 19 + Vite + strict TypeScript
-  + plain CSS, library list/search/filter, Load more pagination, Add/Edit form,
-  detail panel, confirmed delete, 18 tests).
-- **M2.5 ISBN lookup & covers** — next approved milestone.
+  + plain CSS, library search/filter, Load more pagination, Add/Edit form,
+  detail panel, confirmed delete).
+- **M2.5 ISBN lookup & covers** — Done (Alembic migrations, ISBN
+  normalization, Open Library → Google Books lookup with 30-day SQLite cache,
+  cover display/prefill, flat cover-thumbnail list UI, single radius token;
+  39 backend + 20 frontend tests).
+- **M2.6 UI refinement & routed book pages** — next approved milestone
+  (separate `/books/:id` pages, continued Indigo-inspired simplification).
 
 Roadmap and feature status: [`docs/ROADMAP.md`](docs/ROADMAP.md). Changes:
 [`CHANGELOG.md`](CHANGELOG.md).
@@ -43,7 +49,9 @@ pip install -r requirements-dev.txt
 uvicorn app.main:app --reload
 ```
 
-Open <http://127.0.0.1:8000/docs> to try the API endpoints.
+Startup runs Alembic migrations automatically (fresh or pre-Alembic M1
+databases) and seeds Dewey data if empty. Open <http://127.0.0.1:8000/docs> to
+try the API endpoints, including `GET /api/isbn/{isbn}`.
 
 ### Frontend
 

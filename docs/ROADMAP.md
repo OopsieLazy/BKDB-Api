@@ -16,7 +16,8 @@
 | M0 | Foundation | Worktree-safe repo hygiene, contributor/style/architecture docs, roadmap, ADR, local AI rules/skills, PR template, CI | **Done** (2026-12-21) |
 | M1 | Backend industry refactor | FastAPI `app/` package (SQLAlchemy models, Pydantic schemas, crud, routers, corrected Dewey seed), FK enforcement, pytest suite, legacy DB migration script | **Done** (2026-12-21) |
 | M2 | React frontend foundation | Strict TypeScript Vite app: API module, library list/search/filter by Dewey, load-more pagination, add book form, book detail/edit/delete, empty/error states, tests | **Done** (2026-12-22) |
-| M2.5 | ISBN lookup & covers | ISBN-10/13 validation/normalization; Open Library primary + Google Books fallback; server-side caching; cover display/prefill; tests | Approved |
+| M2.5 | ISBN lookup & covers | ISBN-10/13 validation/normalization; Open Library primary + Google Books fallback; server-side caching; cover display/prefill; tests | **Done** (2026-12-22) |
+| M2.6 | UI refinement & routed book pages | Indigo-inspired simple browse; separate book pages with URLs; local cover handling and further visual polish as owner guides; continues single-radius system | Approved |
 | M3 | Reading tracker + Goodreads port | Read/not-read checklist + status (want to read / reading / read), ratings, reviews, shelves/tags, dates, pages; Goodreads CSV import (preview, idempotent upsert, errors) + export-compatible output | Approved |
 | M4 | Accounts & profiles | ADR first: local profiles vs password auth; then accounts/profiles, per-user library/reading data, safe boundaries | Approved |
 | M5 | Library organization polish | Full Dewey call numbers/sections, home location/shelf, cover uploads/local cache, stats, backup/restore, release/ops docs | Approved |
@@ -106,19 +107,45 @@ TypeScript.
 gates pass, docs/ADRs updated. Browser visual/axe pass remains recommended for
 M5 hardening; production same-origin serving remains with hosting work.
 
-## M2.5 — ISBN lookup and covers (Approved)
+## M2.5 — ISBN lookup and covers (Done 2026-12-22)
 
-- [ ] Validate/normalize ISBN-10/13 (checksum, strip CSV/Excel artifacts) and
-  store normalized ISBNs.
-- [ ] Server-side lookup endpoint with provider adapter: Open Library primary
-  (edition JSON, authors, cover ID; descriptive User-Agent) → Google Books
-  fallback; timeouts, rate-limit-friendly caching in SQLite, no arbitrary URLs.
-- [ ] Cover path/URL stored in `book_images`; placeholder when missing; show
-  attribution; never fetch unsanitized URLs.
-- [ ] UI: lookup by ISBN prefills the add/edit form (title, author(s),
-  synopsis, date, pages, publisher, cover) and requires user confirmation.
-- [ ] Tests for normalization, provider success/fallback/errors, caching, UI
-  states; ADR for provider choice/attribution.
+- [x] Validate/normalize ISBN-10/13 (checksum, strip hyphens/spaces/CSV-Excel
+  artifacts) and store both normalized forms (979 ISBN-13 has no ISBN-10);
+  ISBN searchable in the library.
+- [x] Server-side `GET /api/isbn/{isbn}` with provider adapter: Open Library
+  primary (edition JSON + author record + cover ID; descriptive User-Agent) →
+  Google Books fallback; 8 s timeout, one-hop allowlisted redirect handling,
+  30-day SQLite cache (`isbn_lookup_cache`), fixed provider URLs only;
+  422/404/502 semantics.
+- [x] Alembic introduced (`0001_baseline` + `0002_isbn_covers`); startup
+  upgrades fresh and pre-Alembic M1 databases while preserving books. Cover URL
+  stored on `books.cover_url` (validated http/https, max 500); `book_images`
+  remains for future gallery uploads; ADR 0003.
+- [x] UI: ISBN field + "Look up ISBN" button prefills title, author, date,
+  synopsis, publisher, pages, normalized ISBN, and cover preview in the Add/Edit
+  form; user reviews and saves explicitly; lookup loading/error/source status.
+- [x] Owner UI feedback folded in: flat list rows with cover thumbnails (no
+  per-book bubbles), cover in detail panel, single CSS radius token, fillet/
+  concentric seating rule documented; separate routed book pages moved to M2.6.
+- [x] Tests/docs: **39 backend tests** (ISBN normalization/providers/fallback/
+  errors/redirect allowlist/API cache/validation/migrations), **20 frontend
+  tests**, strict
+  typecheck + oxlint clean, production build 74.32 KB gzip JS / 2.69 KB gzip
+  CSS; ADR 0003; review `docs/reviews/2026-12-22-m2.5-isbn-covers-review.md`.
+
+## M2.6 — UI refinement & routed book pages (Approved, owner-directed 2026-12-22)
+
+**Goal:** keep improving the UI as we go, toward an Indigo-inspired but simpler
+library experience, without bloating the app.
+
+- [ ] Separate book pages with real URLs (`/books/:id`, add/edit routes) and
+  browser back/forward support; list view remains the home page.
+- [ ] Continue the flat list/no-bubble approach; cover thumbnails and image
+  fallbacks (`onError`/placeholder); consistent responsive polish.
+- [ ] Keep the single radius token; use the fillet/concentric relation
+  (`R_outer = R_child + d`) where nested surfaces genuinely need to seat.
+- [ ] Owner review of layout/anchor decisions before deeper Indigo-style
+  filters/navigation; avoid unnecessary dependencies unless justified.
 
 ## M3 — Reading tracker + Goodreads library port (Approved)
 
@@ -163,3 +190,4 @@ existing Goodreads library.
 | Date | Change | Approved by |
 | --- | --- | --- |
 | 2026-12-21 | Initial roadmap created from owner prompt and six clarification answers: separate worktree, SQLAlchemy + migrate data, TypeScript + plain CSS, M0+M1 first, PR flow + tracked CI, Dewey/ISBN first then Goodreads CSV; app should become a Goodreads replacement with read checklist and accounts. | Owner |
+| 2026-12-22 | M2.5 ISBN lookup/covers implemented. Owner UI feedback: simpler Indigo-inspired browse, flat list without per-book bubbles, cover images, separate pages for books, single rounded-corner size with fillet seating; M2.6 added for routed book pages and UI refinement. | Owner |

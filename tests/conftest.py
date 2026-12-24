@@ -25,8 +25,11 @@ from app.main import app  # noqa: E402
 @pytest.fixture()
 def client():
     """A fake browser that calls the API directly without a real server."""
-    # Wipe every table, then `with TestClient` runs startup (create + seed).
-    Base.metadata.drop_all(bind=engine)
+    # Wipe every table (plus Alembic's version table), then `with TestClient`
+    # runs startup migrations and seed against a fresh schema.
+    with engine.begin() as connection:
+        Base.metadata.drop_all(bind=connection)
+        connection.exec_driver_sql("DROP TABLE IF EXISTS alembic_version")
     with TestClient(app) as test_client:
         yield test_client
 

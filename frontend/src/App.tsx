@@ -410,8 +410,12 @@ export default function App() {
                           setNotice(null)
                         }}
                       >
-                        <span className="book-spine" aria-hidden="true">
-                          {book.division.code}
+                        <span className="book-cover" aria-hidden="true">
+                          {book.cover_url ? (
+                            <img src={book.cover_url} alt="" loading="lazy" />
+                          ) : (
+                            <span className="book-cover-empty">{book.division.code}</span>
+                          )}
                         </span>
                         <span className="book-card-body">
                           <span className="book-card-topline">

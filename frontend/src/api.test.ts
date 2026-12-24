@@ -7,6 +7,7 @@ import {
   listAuthors,
   listBooks,
   listDewey,
+  lookupIsbn,
   updateBook,
 } from './api'
 import type { Book, BookInput } from './types'
@@ -18,6 +19,11 @@ const book: Book = {
   title: 'The Joy of x',
   synopsis: 'A guided tour of math.',
   date_published: '2012-10-02',
+  isbn_10: '0306406152',
+  isbn_13: '9780306406157',
+  publisher: 'Wiley',
+  page_count: 316,
+  cover_url: 'https://covers.openlibrary.org/b/id/12345-L.jpg',
   author: { id: 1, name: 'Steven Strogatz' },
   division: { id: 510, code: '510', label: 'Mathematics', class_id: 500 },
   created_at: '2026-12-21T10:00:00',
@@ -127,6 +133,25 @@ describe('books API client', () => {
     ])
     expect(fetchMock.mock.calls[0][0]).toBe('/api/authors')
     expect(fetchMock.mock.calls[1][0]).toBe('/api/dewey')
+  })
+
+  it('looks up ISBN metadata through the encoded endpoint', async () => {
+    const metadata = {
+      title: 'The Joy of x',
+      author_name: 'Steven Strogatz',
+      synopsis: 'A guided tour of math.',
+      date_published: '2012-10-02',
+      publisher: 'Wiley',
+      page_count: 316,
+      isbn_10: '0306406152',
+      isbn_13: '9780306406157',
+      cover_url: 'https://covers.openlibrary.org/b/id/12345-L.jpg',
+      source: 'open_library',
+    }
+    fetchMock.mockResolvedValue(jsonResponse(metadata))
+
+    await expect(lookupIsbn(' 978-0-306-40615-7 ')).resolves.toEqual(metadata)
+    expect(fetchMock.mock.calls[0][0]).toBe('/api/isbn/978-0-306-40615-7')
   })
 
   it('formats FastAPI validation error arrays into a readable message', async () => {

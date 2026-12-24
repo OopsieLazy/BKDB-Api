@@ -18,7 +18,8 @@ npm run dev
 ```
 
 Vite runs at <http://localhost:5173> and proxies `/api` to
-`http://127.0.0.1:8000` (see `vite.config.ts`).
+`http://127.0.0.1:8000` (see the single `vite.config.ts`; do not keep a
+`vite.config.js` beside it).
 
 ## Checks
 
@@ -26,15 +27,21 @@ Vite runs at <http://localhost:5173> and proxies `/api` to
 | --- | --- |
 | `npm run lint` | Oxlint |
 | `npm run typecheck` | TypeScript strict check (`tsc --noEmit`) |
-| `npm run test` | Vitest + Testing Library |
+| `npm run test` | Vitest + Testing Library (20 tests) |
 | `npm run build` | Type check + production build into `dist/` |
 
 ## Layout
 
-- `src/api.ts` — all fetch calls, query strings, and FastAPI error parsing
+- `src/api.ts` — all fetch calls (books, authors, Dewey, ISBN lookup, error parsing)
 - `src/types.ts` — shared API types mirroring `app/schemas.py`
-- `src/App.tsx` — library loading, search/filter state, add/edit/delete panel
-- `src/components/BookForm.tsx` — accessible shared Add/Edit form
-- `src/components/BookDetail.tsx` — book details with confirmed delete
-- `src/styles.css` — design tokens, layout, responsive and reduced-motion rules
-- `src/**/*.test.ts(x)` — API and UI tests (fresh mocked fetch per test)
+- `src/App.tsx` — library loading, search/filter state, load-more pagination, list + detail panel
+- `src/components/BookForm.tsx` — accessible Add/Edit form with ISBN lookup, cover preview, validation
+- `src/components/BookDetail.tsx` — cover, metadata, synopsis, confirmed delete
+- `src/styles.css` — one `--radius` token, flat list rows with cover thumbnails, responsive/reduced-motion rules
+- `src/**/*.test.ts(x)` — API and UI tests (mocked fetch/API per test)
+
+## UI direction (M2.5+)
+
+Keep the library flatter: one bordered list with cover thumbnails and no
+per-book bubble; single rounded-corner size. M2.6 moves book details to routed
+`/books/:id` pages.
