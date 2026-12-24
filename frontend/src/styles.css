@@ -1,11 +1,9 @@
 /* Bookshelf design tokens and layout.
    Plain CSS on purpose: small, readable, no framework.
 
-   CORNER RULE: one radius token everywhere (buttons, inputs, panels, covers,
-   list container). When a rounded child sits inside a rounded parent with an
-   inset of d, smooth seating (fillet tangency) gives R_outer = R_child + d.
-   Rather than inventing mixed radii, nested pieces here are flush or square,
-   so one token keeps every corner consistent. */
+   CORNER RULE: one tight radius token everywhere (buttons, inputs, panels,
+   covers, list container). Keep it at 4px (sharp, 2-6px range) and never mix
+   corner sizes; nested pieces here are flush or square so every edge matches. */
 
 :root {
   --paper: #f4f1e8;
@@ -24,8 +22,8 @@
   --danger-dark: #7d2020;
   --danger-soft: #f9e5e3;
   --focus: #1d5f8a;
-  --shadow: 0 8px 24px rgba(30, 42, 36, 0.07);
-  --radius: 12px;
+  --shadow: 0 1px 2px rgba(30, 42, 36, 0.06);
+  --radius: 4px;
   --font-body: system-ui, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
   --font-display: 'Iowan Old Style', 'Palatino Linotype', Palatino, Georgia, serif;
 }
@@ -376,11 +374,11 @@ textarea:focus-visible {
 }
 
 .wheel-stage {
-  --wheel-x: 168px;
-  --wheel-z: 68px;
-  --wheel-angle: 28deg;
+  --wheel-x: 196px;
+  --wheel-z: 72px;
+  --wheel-angle: 26deg;
   position: relative;
-  height: 27rem;
+  height: 29rem;
   perspective: 1150px;
   overflow: hidden;
   touch-action: pan-y;
@@ -388,9 +386,7 @@ textarea:focus-visible {
   user-select: none;
   border: 1px solid var(--line);
   border-radius: var(--radius);
-  background:
-    radial-gradient(circle at 50% 42%, rgba(31, 90, 65, 0.1), transparent 58%),
-    var(--surface);
+  background: var(--surface);
 }
 
 .wheel-stage.is-dragging {
@@ -406,8 +402,8 @@ textarea:focus-visible {
   position: absolute;
   left: 50%;
   top: 50%;
-  width: clamp(8rem, 19vw, 11.5rem);
-  padding: 0.55rem;
+  width: clamp(10rem, 24vw, 14.5rem);
+  padding: 0.5rem;
   margin: 0;
   display: flex;
   flex-direction: column;
@@ -435,7 +431,7 @@ textarea:focus-visible {
   align-items: center;
   justify-content: center;
   width: 100%;
-  aspect-ratio: 2 / 3;
+  aspect-ratio: 4 / 5;
   overflow: hidden;
   background: var(--green-soft);
   border-radius: var(--radius);
@@ -583,6 +579,109 @@ textarea:focus-visible {
 .lookup-row .button {
   flex: none;
   white-space: nowrap;
+}
+
+/* --- Title/author edition finder (M3.6) ----------------------------------- */
+
+.edition-lookup {
+  margin-bottom: 0.9rem;
+  padding: 0.75rem;
+  background: var(--surface-muted);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+}
+
+.edition-lookup-head {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  flex-wrap: wrap;
+}
+
+.edition-lookup-head .field-hint {
+  flex: 1 1 15rem;
+}
+
+.edition-lookup .lookup-message,
+.edition-lookup .form-error {
+  margin: 0.5rem 0 0;
+}
+
+.edition-list {
+  list-style: none;
+  margin: 0.6rem 0 0;
+  padding: 0;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  overflow: hidden;
+}
+
+.edition-card {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  padding: 0.5rem 0.6rem;
+}
+
+.edition-card + .edition-card {
+  border-top: 1px solid var(--line);
+}
+
+.edition-cover {
+  flex: 0 0 2.4rem;
+  width: 2.4rem;
+  height: 3.1rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  background: var(--green-soft);
+  border-radius: var(--radius);
+  color: var(--green-dark);
+  font-size: 0.68rem;
+  font-weight: 700;
+}
+
+.edition-cover img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.edition-info {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 8rem;
+  min-width: 0;
+  font-size: 0.84rem;
+  line-height: 1.3;
+}
+
+.edition-info strong {
+  font-family: var(--font-display);
+  font-size: 0.96rem;
+}
+
+.edition-info span {
+  color: var(--muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.edition-info .edition-meta {
+  color: var(--gold);
+  font-size: 0.76rem;
+  font-weight: 650;
+}
+
+.edition-card .button {
+  flex: none;
+  min-height: 2.2rem;
+  padding: 0.3rem 0.65rem;
+  font-size: 0.82rem;
 }
 
 .toolbar-clear {
@@ -1058,14 +1157,22 @@ textarea:focus-visible {
   }
 
   .wheel-stage {
-    --wheel-x: 86px;
-    --wheel-z: 48px;
-    --wheel-angle: 24deg;
-    height: 22rem;
+    --wheel-x: 104px;
+    --wheel-z: 46px;
+    --wheel-angle: 22deg;
+    height: 23rem;
   }
 
   .wheel-card {
-    width: 8.4rem;
+    width: 9.8rem;
+  }
+
+  .edition-card {
+    flex-wrap: wrap;
+  }
+
+  .edition-card .button {
+    margin-left: 3.05rem;
   }
 }
 

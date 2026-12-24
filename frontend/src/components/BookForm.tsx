@@ -1,12 +1,12 @@
 import { useState } from 'react'
 import type { FormEvent } from 'react'
-import { errorMessage, lookupIsbn } from '../api'
+import { errorMessage, lookupBooksByTitleAuthor, lookupIsbn } from '../api'
 import {
   COLLECTION_OPTIONS,
   deweyNumberDivision,
   suggestCallNumber,
 } from '../shelving'
-import type { Book, BookInput, DeweyClass } from '../types'
+import type { Book, BookInput, BookLookupCandidate, DeweyClass } from '../types'
 
 interface BookFormProps {
   mode: 'add' | 'edit'
@@ -25,6 +25,53 @@ type FieldName =
   | 'pageCount'
   | 'deweyNumber'
   | 'callNumber'
+
+function providerName(source: BookLookupCandidate['source']): string {
+  return source === 'open_library' ? 'Open Library' : 'Google Books'
+}
+
+function EditionOption({
+  candidate,
+  disabled,
+  onChoose,
+}: {
+  candidate: BookLookupCandidate
+  disabled: boolean
+  onChoose: (candidate: BookLookupCandidate) => void
+}) {
+  const [coverFailed, setCoverFailed] = useState(false)
+  const year = candidate.date_published?.slice(0, 4)
+  const details = [year, candidate.publisher, candidate.isbn_13 ?? candidate.isbn_10]
+    .filter((part): part is string => Boolean(part))
+    .join(' · ')
+  return (
+    <li className="edition-card">
+      <span className="edition-cover" aria-hidden="true">
+        {candidate.cover_url && !coverFailed ? (
+          <img src={candidate.cover_url} alt="" onError={() => setCoverFailed(true)} />
+        ) : (
+          <span>{year ?? '—'}</span>
+        )}
+      </span>
+      <span className="edition-info">
+        <strong>{candidate.title}</strong>
+        <span>{candidate.author_name}</span>
+        <span className="edition-meta">
+          {details || 'No ISBN listed'} · {providerName(candidate.source)}
+        </span>
+      </span>
+      <button
+        type="button"
+        className="button button--secondary"
+        onClick={() => onChoose(candidate)}
+        disabled={disabled}
+        aria-label={`Use ${candidate.title} edition${details ? ` (${details})` : ''}`}
+      >
+        Use this edition
+      </button>
+    </li>
+  )
+}
 
 /**
  * Shared Add/Edit form. The parent owns saving: this component validates the
@@ -60,6 +107,10 @@ export function BookForm({
   const [lookupError, setLookupError] = useState<string | null>(null)
   const [lookupMessage, setLookupMessage] = useState<string | null>(null)
   const [lookupBusy, setLookupBusy] = useState(false)
+  const [editions, setEditions] = useState<BookLookupCandidate[]>([])
+  const [editionsError, setEditionsError] = useState<string | null>(null)
+  const [editionsMessage, setEditionsMessage] = useState<string | null>(null)
+  const [editionsBusy, setEditionsBusy] = useState(false)
   const [saving, setSaving] = useState(false)
 
   const collectionChoices: string[] = [...COLLECTION_OPTIONS]
@@ -104,13 +155,63 @@ export function BookForm({
         delete next.authorName
         return next
       })
-      const provider = found.source === 'open_library' ? 'Open Library' : 'Google Books'
-      setLookupMessage(`Found on ${provider}. Check the fields and save when ready.`)
+      setLookupMessage(
+        `Found on ${providerName(found.source)}. Check the fields and save when ready.`,
+      )
     } catch (error) {
       setLookupError(errorMessage(error))
     } finally {
       setLookupBusy(false)
     }
+  }
+
+  async function handleFindEditions() {
+    if (!title.trim()) {
+      setFieldErrors((previous) => ({ ...previous, title: 'Enter a title first.' }))
+      setEditionsMessage(null)
+      return
+    }
+    setEditionsBusy(true)
+    setEditionsError(null)
+    setEditionsMessage(null)
+    setEditions([])
+    try {
+      const found = await lookupBooksByTitleAuthor(title, authorName)
+      setEditions(found)
+      setEditionsMessage(
+        found.length > 0
+          ? `Found ${found.length} edition${found.length === 1 ? '' : 's'}. Choose one to fill the cover and ISBN.`
+          : 'No matching editions found. Try a shorter title, add the author, or enter an ISBN.',
+      )
+    } catch (error) {
+      setEditionsError(errorMessage(error))
+    } finally {
+      setEditionsBusy(false)
+    }
+  }
+
+  function chooseEdition(candidate: BookLookupCandidate) {
+    setTitle(candidate.title)
+    setAuthorName(candidate.author_name)
+    if (candidate.synopsis) setSynopsis(candidate.synopsis)
+    setDatePublished(candidate.date_published ?? '')
+    setPublisher(candidate.publisher ?? '')
+    setPageCount(candidate.page_count ? String(candidate.page_count) : '')
+    setCoverUrl(candidate.cover_url)
+    const pickedIsbn = candidate.isbn_13 ?? candidate.isbn_10
+    if (pickedIsbn) setIsbn(pickedIsbn)
+    setFieldErrors((previous) => {
+      const next = { ...previous }
+      delete next.isbn
+      delete next.title
+      delete next.authorName
+      return next
+    })
+    setEditions([])
+    setEditionsError(null)
+    setEditionsMessage(
+      `Used ${providerName(candidate.source)} edition. Check the fields and save when ready.`,
+    )
   }
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
@@ -279,6 +380,49 @@ export function BookForm({
             <p id="book-author-error" className="field-error">
               {fieldErrors.authorName}
             </p>
+          )}
+        </div>
+
+        <div
+          className="edition-lookup"
+          role="group"
+          aria-label="Find editions by title and author"
+        >
+          <div className="edition-lookup-head">
+            <button
+              type="button"
+              className="button button--secondary"
+              onClick={handleFindEditions}
+              disabled={editionsBusy || lookupBusy || saving}
+            >
+              {editionsBusy ? 'Searching editions…' : 'Find editions for cover & ISBN'}
+            </button>
+            <p className="field-hint">
+              Search the title and author above for matching editions, then pick a cover and
+              ISBN to prefill the form.
+            </p>
+          </div>
+          {editionsError && (
+            <p className="form-error" role="alert">
+              {editionsError}
+            </p>
+          )}
+          {editionsMessage && (
+            <p className="lookup-message" role="status">
+              {editionsMessage}
+            </p>
+          )}
+          {editions.length > 0 && (
+            <ul className="edition-list" aria-label="Matching editions">
+              {editions.map((candidate, index) => (
+                <EditionOption
+                  key={`${candidate.source}-${candidate.isbn_13 ?? candidate.isbn_10 ?? index}`}
+                  candidate={candidate}
+                  disabled={saving}
+                  onChoose={chooseEdition}
+                />
+              ))}
+            </ul>
           )}
         </div>
 
@@ -463,7 +607,7 @@ export function BookForm({
         )}
 
         <div className="form-actions">
-          <button type="submit" className="button button--primary" disabled={saving || lookupBusy}>
+          <button type="submit" className="button button--primary" disabled={saving || lookupBusy || editionsBusy}>
             {saving ? 'Saving…' : mode === 'add' ? 'Add book' : 'Save changes'}
           </button>
           <button

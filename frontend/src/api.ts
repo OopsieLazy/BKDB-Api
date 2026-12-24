@@ -10,6 +10,7 @@ import type {
   Book,
   BookFilters,
   BookInput,
+  BookLookupCandidate,
   DeweyClass,
   ImportReport,
   IsbnLookup,
@@ -179,6 +180,15 @@ export function listDewey(signal?: AbortSignal): Promise<DeweyClass[]> {
 
 export function lookupIsbn(isbn: string): Promise<IsbnLookup> {
   return request<IsbnLookup>(`/isbn/${encodeURIComponent(isbn.trim())}`)
+}
+
+/** Reverse lookup: title/author -> candidate editions with ISBNs/covers. */
+export function lookupBooksByTitleAuthor(
+  title: string,
+  author?: string,
+): Promise<BookLookupCandidate[]> {
+  const query = queryString({ title: title.trim(), author: author?.trim() || undefined })
+  return request<BookLookupCandidate[]>(`/lookup${query}`)
 }
 
 export function updateReading(bookId: number, changes: ReadingUpdate): Promise<Book> {
