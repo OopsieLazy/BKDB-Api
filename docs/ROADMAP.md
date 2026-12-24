@@ -18,6 +18,7 @@
 | M2 | React frontend foundation | Strict TypeScript Vite app: API module, library list/search/filter by Dewey, load-more pagination, add book form, book detail/edit/delete, empty/error states, tests | **Done** (2026-12-22) |
 | M2.5 | ISBN lookup & covers | ISBN-10/13 validation/normalization; Open Library primary + Google Books fallback; server-side caching; cover display/prefill; tests | **Done** (2026-12-22) |
 | M2.6 | UI refinement & routed book pages | Indigo-inspired simple browse; separate book pages with URLs; local cover handling and further visual polish as owner guides; continues single-radius system | **Done** (2026-12-23) |
+| M2.7 | Shelving collections & call numbers | Strict DDC number (e.g. 813.6) + local collection (YA Fiction) + shelf code (FIC/YA SHU), suggestions, collection filter/search, migration | **Done** (2026-12-23) |
 | M3 | Reading tracker + Goodreads port | Read/not-read checklist + status (want to read / reading / read), ratings, reviews, shelves/tags, dates, pages; Goodreads CSV import (preview, idempotent upsert, errors) + export-compatible output | Approved |
 | M4 | Accounts & profiles | ADR first: local profiles vs password auth; then accounts/profiles, per-user library/reading data, safe boundaries | Approved |
 | M5 | Library organization polish | Full Dewey call numbers/sections, home location/shelf, cover uploads/local cache, stats, backup/restore, release/ops docs | Approved |
@@ -156,6 +157,28 @@ library experience, without bloating the app.
   fallback), strict typecheck + oxlint clean; build 75.02 KB gzip JS / 2.74 KB
   gzip CSS; review `docs/reviews/2026-12-23-m2.6-routed-pages-review.md`.
 
+## M2.7 — Shelving collections & call numbers (Done 2026-12-23, owner-directed)
+
+**Goal:** record both strict DDC classification and the local shelving labels
+people actually use (e.g. *Scythe*: DDC `813.6`, YA Fiction, `YA SHU`).
+
+- [x] Migration `0003_shelving`: nullable `books.dewey_number` (32),
+  `books.collection` (80, indexed), `books.call_number` (40); ADR 0005.
+- [x] Validation/normalization: strict DDC `3 digits` + optional decimal,
+  must belong to chosen division (`floor(first3/10)*10`); collection trimmed/
+  collapsed ≤80; call number uppercase/spaces-collapsed ≤40 allowed chars;
+  blanks → NULL; PATCH validates effective division/number pair and allows
+  clearing; existing rows unchanged.
+- [x] Search covers DDC number, collection, call code; `GET /api/books?collection=`
+  case-insensitive filter.
+- [x] Frontend: form fields for Dewey number, Collection select, Shelf call
+  number + Suggest call code (YA Fiction + Shusterman → YA SHU); mirrored
+  validation; Collection filter; row summary (`YA Fiction · YA SHU · DDC
+  813.6`); detail metadata.
+- [x] Tests/docs: **49 backend + 30 frontend tests**; Alembic check clean;
+  0002→0003 upgrade on live test DB copy preserves 6 books; audits clean;
+  M2.7 review; build 76.04 KB gzip JS / 2.75 KB gzip CSS.
+
 ## M3 — Reading tracker + Goodreads library port (Approved)
 
 **Goal:** the app works as a personal Goodreads replacement and can import an
@@ -187,8 +210,9 @@ existing Goodreads library.
 
 ## M5 — Library organization polish & release (Approved)
 
-- [ ] Full Dewey call number field (`dewey_number`, e.g. `005.133`), optional
-  section support; curate section seed data with attribution/licensing note.
+- [x] Full Dewey call number (`dewey_number`), local collection and shelf call
+  number delivered early in M2.7; remaining: optional section seed support
+  with attribution/licensing note and multiple copies.
 - [ ] Home location/shelf/box tracking; tags; cover upload/local cache with
   size/type validation; backup/restore and export.
 - [ ] Stats/dashboard; performance and accessibility pass; dependency audit;
@@ -201,3 +225,4 @@ existing Goodreads library.
 | 2026-12-21 | Initial roadmap created from owner prompt and six clarification answers: separate worktree, SQLAlchemy + migrate data, TypeScript + plain CSS, M0+M1 first, PR flow + tracked CI, Dewey/ISBN first then Goodreads CSV; app should become a Goodreads replacement with read checklist and accounts. | Owner |
 | 2026-12-22 | M2.5 ISBN lookup/covers implemented. Owner UI feedback: simpler Indigo-inspired browse, flat list without per-book bubbles, cover images, separate pages for books, single rounded-corner size with fillet seating; M2.6 added for routed book pages and UI refinement. | Owner |
 | 2026-12-23 | M2.6 routed book pages and flat list polish implemented; deeper Indigo-style browse/grid exploration remains optional future polish when owner requests. | Owner (continue/go) |
+| 2026-12-23 | M2.7 added from owner example (Scythe: strict DDC 813.6 vs FIC SHU/YA SHU): strict Dewey number, local collection and shelf call number, suggestion helper, collection filter; robustness/CI ruleset enforcement also completed. | Owner prompt |

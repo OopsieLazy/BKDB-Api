@@ -34,6 +34,13 @@ versioned releases.
   retry, cover `onError` fallbacks, and removal of the right-hand panel. ADR
   0004.
 
+- Shelving collections & call numbers (M2.7): migration `0003_shelving`,
+  `books.dewey_number` (strict DDC number validated against its division),
+  `books.collection` (`Fiction`, `YA Fiction`, `Non-Fiction`, `Reference`),
+  `books.call_number` (`FIC SHU`, `YA SHU`), collection filter, widened
+  search, BookForm fields + editable shelf-code suggestion, list summary and
+  detail display. ADR 0005.
+
 ### Changed
 
 - Replaced the original single-file API with the `app/` package while keeping

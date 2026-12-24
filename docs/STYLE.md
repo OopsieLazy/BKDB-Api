@@ -98,6 +98,9 @@ and AI contributors. It preserves the plain, practical voice of the original
 - **List layout:** prefer flat rows inside one bordered list over a bubble
   (border/shadow/radius) per item; show cover thumbnails for books; avoid
   decorative noise.
+- **Shelf labels:** keep strict DDC numbers separate from local collection and
+  shelf call codes (e.g. `813.6` vs `YA Fiction · YA SHU`); display both
+  plainly, never as competing classification systems.
 - **Routed pages:** library list is `/`; add/detail/edit are separate URL
   pages (`/books/new`, `/books/:id`, `/books/:id/edit`) built with `AppLink`
   and the small History router; keep list view as the home page.

@@ -47,7 +47,7 @@ Copy `.env.example` to `.env` only if you want to change backend defaults
 | `alembic history` | Show migration revisions (`0001_baseline`, `0002_isbn_covers`, ...) |
 | `ruff check .` | Lint Python |
 | `ruff format --check .` | Verify formatting (use `ruff format .` to apply) |
-| `pytest` | Run all backend tests (39 tests; fresh temp DB per test) |
+| `pytest` | Run all backend tests (49 tests; fresh temp DB per test) |
 | `python scripts/migrate_legacy_db.py old.db --output bookshelf.db` | One-time import from the original single-file DB schema |
 
 Open <http://127.0.0.1:8000/docs> for Swagger UI or `/redoc` for ReDoc.
@@ -59,7 +59,7 @@ Open <http://127.0.0.1:8000/docs> for Swagger UI or `/redoc` for ReDoc.
 | `npm run dev` | Vite dev server at <http://localhost:5173>, proxies `/api` → `http://127.0.0.1:8000` |
 | `npm run lint` | oxlint |
 | `npm run typecheck` | `tsc --noEmit` in strict mode |
-| `npm run test` | Vitest + Testing Library (26 tests) |
+| `npm run test` | Vitest + Testing Library (30 tests) |
 | `npm run test:watch` | Vitest in watch mode |
 | `npm run build` | Type-check + production build into `frontend/dist/` (ignored) |
 | `npm run preview` | Preview the built `dist/` (uses its own server; API proxy is configured only for dev) |
@@ -71,9 +71,9 @@ Vite would load the JS one instead and the `/api` proxy would disappear).
 ### Routed URLs (M2.6+)
 
 - `/` — library list with search/filters/Load more
-- `/books/new` — add form (ISBN lookup, cover preview)
-- `/books/:id` — book detail (deep links fetch `GET /api/books/{id}`)
-- `/books/:id/edit` — edit form
+- `/books/new` - add form (ISBN lookup, cover preview, DDC/collection/shelf code)
+- `/books/:id` - book detail (deep links fetch `GET /api/books/{id}`)
+- `/books/:id/edit` - edit form
 - anything else — not-found page with a link home
 
 Vite dev serves `index.html` for these browser paths automatically. A
@@ -130,6 +130,8 @@ Alembic lives in `migrations/` with revisions:
 - `0001_baseline` — Dewey tables, authors, books, book_images (M1 schema)
 - `0002_isbn_covers` — `books.isbn_10/isbn_13/publisher/page_count/cover_url`
   + indexes and `isbn_lookup_cache`
+- `0003_shelving` — `books.dewey_number/collection/call_number` + collection
+  index (strict DDC number separate from local shelving labels)
 
 `uvicorn`/`TestClient` startup calls `app.migrations.run_migrations()`. For a
 brand-new file it runs all revisions; for an existing M1 database without

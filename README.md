@@ -32,6 +32,10 @@ Goodreads replacement.
   `/books/new`, `/books/:id/edit` pages, History API routing/back-forward,
   deep-link loading with retry, cover fallbacks, 39 backend + 26 frontend
   tests).
+- **M2.7 Shelving collections & call numbers** — Done (strict DDC number such
+  as `813.6`, collection such as `YA Fiction`, shelf code such as `YA SHU` /
+  `FIC SHU`, suggestion helper, collection filter/search; 49 backend + 30
+  frontend tests).
 - **M3 Reading tracker & Goodreads CSV port** — next approved milestone.
 
 Roadmap and feature status: [`docs/ROADMAP.md`](docs/ROADMAP.md). Changes:
