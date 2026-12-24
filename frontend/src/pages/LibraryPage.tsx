@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import type { FormEvent, MouseEvent } from 'react'
 import { errorMessage, isAbortError, listBooks } from '../api'
 import { AppLink } from '../components/AppLink'
+import { WheelSelector } from '../components/WheelSelector'
 import { READING_STATUS_OPTIONS, readingSummary } from '../reading'
 import { COLLECTION_OPTIONS, shelfSummary } from '../shelving'
 import type { Author, Book, BookFilters, DeweyClass, ReadingStatus } from '../types'
@@ -63,6 +64,7 @@ export function LibraryPage({ dewey, authors, onBookOpened }: LibraryPageProps) 
 
   const [searchInput, setSearchInput] = useState('')
   const [filters, setFilters] = useState<FilterState>(EMPTY_FILTERS)
+  const [viewMode, setViewMode] = useState<'list' | 'wheel'>('list')
 
   const apiFilters = useMemo<BookFilters>(
     () => ({
@@ -77,15 +79,20 @@ export function LibraryPage({ dewey, authors, onBookOpened }: LibraryPageProps) 
     [filters],
   )
 
-  // Reload the library whenever the applied filters or retry count change.
+  // Reload the library whenever filters, retry, or List/Wheel view changes.
+  // List uses one extra row to detect more pages; Wheel requests up to 200.
   useEffect(() => {
     const controller = new AbortController()
     let active = true
-    listBooks({ ...apiFilters, skip: 0, limit: PAGE_SIZE + 1 }, controller.signal)
+    const isWheel = viewMode === 'wheel'
+    listBooks(
+      { ...apiFilters, skip: 0, limit: isWheel ? 200 : PAGE_SIZE + 1 },
+      controller.signal,
+    )
       .then((data) => {
         if (!active) return
-        setBooks(data.slice(0, PAGE_SIZE))
-        setHasMore(data.length > PAGE_SIZE)
+        setBooks(isWheel ? data : data.slice(0, PAGE_SIZE))
+        setHasMore(!isWheel && data.length > PAGE_SIZE)
         setLoadMoreError(null)
       })
       .catch((error: unknown) => {
@@ -99,7 +106,7 @@ export function LibraryPage({ dewey, authors, onBookOpened }: LibraryPageProps) 
       active = false
       controller.abort()
     }
-  }, [apiFilters, booksRetry])
+  }, [apiFilters, booksRetry, viewMode])
 
   const hasActiveFilters = Boolean(
     filters.search ||
@@ -143,6 +150,18 @@ export function LibraryPage({ dewey, authors, onBookOpened }: LibraryPageProps) 
   function clearFilters() {
     setSearchInput('')
     applyFilters(EMPTY_FILTERS)
+  }
+
+  function changeView(next: 'list' | 'wheel') {
+    if (next === viewMode) return
+    loadMoreAbortRef.current?.abort()
+    setLoadingMore(false)
+    setLoadMoreError(null)
+    setBooksLoading(true)
+    setBooksError(null)
+    setBooks([])
+    setHasMore(false)
+    setViewMode(next)
   }
 
   function retryBooks() {
@@ -195,13 +214,33 @@ export function LibraryPage({ dewey, authors, onBookOpened }: LibraryPageProps) 
           <p className="eyebrow">Catalogue</p>
           <h2 id="library-heading">Your library</h2>
         </div>
-        <p className="library-count" role="status" aria-live="polite">
-          {booksLoading && books.length === 0
-            ? 'Loading…'
-            : hasMore
-              ? `Showing ${books.length} ${books.length === 1 ? 'book' : 'books'}`
-              : `${books.length} ${books.length === 1 ? 'book' : 'books'}`}
-        </p>
+        <div className="section-controls">
+          <p className="library-count" role="status" aria-live="polite">
+            {booksLoading && books.length === 0
+              ? 'Loading…'
+              : hasMore
+                ? `Showing ${books.length} ${books.length === 1 ? 'book' : 'books'}`
+                : `${books.length} ${books.length === 1 ? 'book' : 'books'}`}
+          </p>
+          <div className="view-toggle" role="group" aria-label="Library view">
+            <button
+              type="button"
+              className="view-toggle-button"
+              aria-pressed={viewMode === 'list'}
+              onClick={() => changeView('list')}
+            >
+              List
+            </button>
+            <button
+              type="button"
+              className="view-toggle-button"
+              aria-pressed={viewMode === 'wheel'}
+              onClick={() => changeView('wheel')}
+            >
+              Wheel
+            </button>
+          </div>
+        </div>
       </div>
 
       <form className="toolbar" role="search" onSubmit={handleSearch}>
@@ -331,6 +370,12 @@ export function LibraryPage({ dewey, authors, onBookOpened }: LibraryPageProps) 
             </AppLink>
           )}
         </div>
+      ) : books.length > 0 && viewMode === 'wheel' ? (
+        <WheelSelector
+          key={JSON.stringify(apiFilters)}
+          books={books}
+          onBookOpened={onBookOpened}
+        />
       ) : books.length > 0 ? (
         <div className="library-results">
           <ul className="book-list" aria-label="Books in your library">

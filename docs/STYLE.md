@@ -105,6 +105,10 @@ and AI contributors. It preserves the plain, practical voice of the original
   reading state (status, rating, review, dates, shelves); form controls stay
   labelled, nullable fields clear explicitly, and Goodreads import previews
   and reports row errors/warnings instead of silently guessing.
+- **Kiosk wheel:** keep the center selected and neighbors visible with depth;
+  drag/arrows rotate, side covers spin to center, center/Enter/Open opens the
+  book; no WebGL dependency, reduced-motion snaps instantly, list view remains
+  the dense/accessible alternative.
 - **Routed pages:** library list is `/`; add/detail/edit are separate URL
   pages (`/books/new`, `/books/:id`, `/books/:id/edit`) built with `AppLink`
   and the small History router; keep list view as the home page.

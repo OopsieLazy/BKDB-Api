@@ -195,6 +195,57 @@ describe('Bookshelf App with routed pages', () => {
     )
   })
 
+  it('switches to the wheel view and requests all filtered books up to 200', async () => {
+    const user = userEvent.setup()
+    mockedListBooks.mockResolvedValue([joy, dune])
+    render(<App />)
+
+    await screen.findByRole('link', { name: /The Joy of x/ })
+    expect(screen.getByRole('button', { name: 'Wheel' })).toHaveAttribute(
+      'aria-pressed',
+      'false',
+    )
+    await user.click(screen.getByRole('button', { name: 'Wheel' }))
+    expect(screen.getByRole('button', { name: 'Wheel' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    )
+    await waitFor(() =>
+      expect(mockedListBooks).toHaveBeenLastCalledWith(
+        expect.objectContaining({ limit: 200, skip: 0 }),
+        expect.anything(),
+      ),
+    )
+    expect(
+      await screen.findByRole('region', { name: 'Book cover wheel' }),
+    ).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'The Joy of x' })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Open book details' })).toHaveAttribute(
+      'href',
+      '/books/1',
+    )
+
+    await user.click(screen.getByRole('button', { name: 'Next book' }))
+    await waitFor(() =>
+      expect(screen.getByRole('heading', { name: 'Dune' })).toBeInTheDocument(),
+    )
+    await user.click(screen.getByRole('link', { name: 'Open book details' }))
+    expect(window.location.pathname).toBe('/books/2')
+    expect(await screen.findByRole('article')).toHaveTextContent('Dune')
+
+    // Back to list mode requests the normal page size.
+    window.history.replaceState(null, '', '/')
+    window.dispatchEvent(new PopStateEvent('popstate'))
+    await screen.findByRole('link', { name: /The Joy of x/ })
+    await user.click(screen.getByRole('button', { name: 'List' }))
+    await waitFor(() =>
+      expect(mockedListBooks).toHaveBeenLastCalledWith(
+        expect.objectContaining({ limit: 13, skip: 0 }),
+        expect.anything(),
+      ),
+    )
+  })
+
   it('searches and filters through the API and shows an empty state', async () => {
     const user = userEvent.setup()
     mockedListBooks.mockImplementation(async (filters) =>

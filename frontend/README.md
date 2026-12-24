@@ -26,7 +26,7 @@ Vite runs at <http://localhost:5173> and proxies `/api` to
 
 | URL | Page |
 | --- | --- |
-| `/` | Library list: search, author/Dewey/collection filters, Load more, flat cover rows |
+| `/` | Library: List | Wheel toggle; search/author/Dewey/collection/status filters; flat list or 3D cover wheel |
 | `/books/new` | Add book with ISBN lookup, cover preview, DDC/collection/shelf fields |
 | `/books/:id` | Book detail (deep links fetch `GET /api/books/{id}`) |
 | `/books/:id/edit` | Edit book |
@@ -40,7 +40,7 @@ Vite runs at <http://localhost:5173> and proxies `/api` to
 | --- | --- |
 | `npm run lint` | Oxlint |
 | `npm run typecheck` | TypeScript strict check (`tsc --noEmit`) |
-| `npm run test` | Vitest + Testing Library (36 tests) |
+| `npm run test` | Vitest + Testing Library (42 tests) |
 | `npm run build` | Type check + production build into `dist/` |
 
 ## Layout
@@ -49,6 +49,8 @@ Vite runs at <http://localhost:5173> and proxies `/api` to
 - `src/types.ts` — shared API types mirroring `app/schemas.py`
 - `src/shelving.ts` — collection options, call-code suggestion, DDC division mapping, list shelf summary
 - `src/reading.ts` — reading status labels, shelves input parsing, list reading summary
+- `src/wheel.ts` — circular offset/wrap helpers and visible-wheel index window
+- `src/components/WheelSelector.tsx` — round 3D cover wheel with drag/inertia/snap, keyboard/Previous/Next/Open and fallback cover
 - `src/router.ts` — typed `parseRoute` + navigation context
 - `src/App.tsx` — route state/`popstate`, metadata load, session book cache, notices
 - `src/components/AppLink.tsx` — real anchors with modified-click/new-tab support
