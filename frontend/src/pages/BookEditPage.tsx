@@ -10,6 +10,7 @@ interface BookEditPageProps {
   cachedBook?: Book
   dewey: DeweyClass[]
   deweyLoading: boolean
+  profileId: number
   onBookLoaded: (book: Book) => void
   onUpdated: (book: Book) => void
 }
@@ -19,15 +20,16 @@ export function BookEditPage({
   cachedBook,
   dewey,
   deweyLoading,
+  profileId,
   onBookLoaded,
   onUpdated,
 }: BookEditPageProps) {
   const navigate = useAppNavigate()
-  const { book, loading, error, retry } = useBook(bookId, cachedBook, onBookLoaded)
+  const { book, loading, error, retry } = useBook(bookId, cachedBook, onBookLoaded, profileId)
 
   async function handleSubmit(input: BookInput) {
     if (!book) return
-    const updated = await updateBook(book.id, input)
+    const updated = await updateBook(book.id, input, profileId)
     onUpdated(updated)
   }
 

@@ -2,16 +2,20 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import {
   ApiError,
   createBook,
+  createProfile,
   deleteBook,
+  deleteProfile,
   getBook,
   importGoodreads,
   isAbortError,
   listAuthors,
   listBooks,
   listDewey,
+  listProfiles,
   lookupBooksByTitleAuthor,
   lookupIsbn,
   updateBook,
+  updateProfile,
   updateReading,
 } from './api'
 import type { Book, BookInput } from './types'
@@ -309,5 +313,84 @@ describe('books API client', () => {
     await expect(listBooks({}, new AbortController().signal)).rejects.toBe(abortError)
     expect(isAbortError(abortError)).toBe(true)
     expect(isAbortError(new Error('nope'))).toBe(false)
+  })
+
+  it('lists, creates, renames, and deletes local profiles', async () => {
+    const owner = {
+      id: 1,
+      name: 'Owner',
+      created_at: '2026-12-21T10:00:00',
+      is_default: true,
+    }
+    const alex = {
+      id: 2,
+      name: 'Alex',
+      created_at: '2026-12-23T10:00:00',
+      is_default: false,
+    }
+    fetchMock
+      .mockResolvedValueOnce(jsonResponse([owner]))
+      .mockResolvedValueOnce(jsonResponse(alex, 201))
+      .mockResolvedValueOnce(jsonResponse({ ...alex, name: 'Sam' }))
+      .mockResolvedValueOnce(new Response(null, { status: 204 }))
+
+    await expect(listProfiles()).resolves.toEqual([owner])
+    expect(fetchMock.mock.calls[0][0]).toBe('/api/profiles')
+
+    await expect(createProfile('Alex')).resolves.toEqual(alex)
+    const createCall = fetchMock.mock.calls[1]
+    expect(createCall[0]).toBe('/api/profiles')
+    expect(createCall[1]?.method).toBe('POST')
+    expect(createCall[1]?.body).toBe(JSON.stringify({ name: 'Alex' }))
+
+    await expect(updateProfile(2, 'Sam')).resolves.toEqual({ ...alex, name: 'Sam' })
+    const updateCall = fetchMock.mock.calls[2]
+    expect(updateCall[0]).toBe('/api/profiles/2')
+    expect(updateCall[1]?.method).toBe('PATCH')
+    expect(updateCall[1]?.body).toBe(JSON.stringify({ name: 'Sam' }))
+
+    await expect(deleteProfile(2)).resolves.toBeUndefined()
+    const deleteCall = fetchMock.mock.calls[3]
+    expect(deleteCall[0]).toBe('/api/profiles/2')
+    expect(deleteCall[1]?.method).toBe('DELETE')
+  })
+
+  it('passes profile_id to profile-scoped book, reading, and import requests', async () => {
+    fetchMock.mockResolvedValueOnce(jsonResponse([book]))
+    await listBooks({ profile_id: 2, skip: 0, limit: 12 })
+    expect(fetchMock.mock.calls[0][0]).toBe('/api/books?profile_id=2&skip=0&limit=12')
+
+    fetchMock.mockResolvedValueOnce(jsonResponse(book))
+    await getBook(7, undefined, 2)
+    expect(fetchMock.mock.calls[1][0]).toBe('/api/books/7?profile_id=2')
+
+    fetchMock.mockResolvedValueOnce(jsonResponse(book))
+    await createBook(input, 2)
+    expect(fetchMock.mock.calls[2][0]).toBe('/api/books?profile_id=2')
+
+    fetchMock.mockResolvedValueOnce(jsonResponse(book))
+    await updateBook(7, input, 2)
+    expect(fetchMock.mock.calls[3][0]).toBe('/api/books/7?profile_id=2')
+
+    fetchMock.mockResolvedValueOnce(jsonResponse(book))
+    await updateReading(7, { status: 'read' }, 2)
+    expect(fetchMock.mock.calls[4][0]).toBe('/api/books/7/reading?profile_id=2')
+
+    const report = {
+      dry_run: true,
+      total_rows: 0,
+      valid_rows: 0,
+      skipped_rows: 0,
+      created_books: 0,
+      updated_books: 0,
+      errors: [],
+      warnings: [],
+    }
+    fetchMock.mockResolvedValueOnce(jsonResponse(report))
+    const file = new File(['Title,Author\n'], 'goodreads.csv', { type: 'text/csv' })
+    await importGoodreads(file, { dryRun: true, divisionId: 810, profileId: 2 })
+    expect(fetchMock.mock.calls[5][0]).toBe(
+      '/api/import/goodreads?dry_run=true&division_id=810&profile_id=2',
+    )
   })
 })

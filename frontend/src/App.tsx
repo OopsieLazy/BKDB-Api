@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { errorMessage, isAbortError, listAuthors, listDewey } from './api'
+import { errorMessage, isAbortError, listAuthors, listDewey, listProfiles } from './api'
 import { AppLink } from './components/AppLink'
 import { BookEditPage } from './pages/BookEditPage'
 import { BookPage } from './pages/BookPage'
@@ -7,9 +7,22 @@ import { ImportPage } from './pages/ImportPage'
 import { LibraryPage } from './pages/LibraryPage'
 import { NewBookPage } from './pages/NewBookPage'
 import { NotFoundPage } from './pages/NotFoundPage'
+import { ProfilesPage } from './pages/ProfilesPage'
 import { ReadingPage } from './pages/ReadingPage'
 import { NavigationContext, parseRoute } from './router'
-import type { Author, Book, DeweyClass } from './types'
+import type { Author, Book, DeweyClass, Profile } from './types'
+
+const ACTIVE_PROFILE_KEY = 'bookshelf.activeProfileId'
+
+function readStoredProfileId(): number {
+  try {
+    const raw = window.localStorage.getItem(ACTIVE_PROFILE_KEY)
+    const id = raw ? Number(raw) : Number.NaN
+    return Number.isInteger(id) && id > 0 ? id : 1
+  } catch {
+    return 1
+  }
+}
 
 function BrandMark() {
   return (
@@ -37,6 +50,8 @@ export default function App() {
   const [pathname, setPathname] = useState(() => window.location.pathname)
   const [dewey, setDewey] = useState<DeweyClass[]>([])
   const [authors, setAuthors] = useState<Author[]>([])
+  const [profiles, setProfiles] = useState<Profile[]>([])
+  const [activeProfileId, setActiveProfileId] = useState(readStoredProfileId)
   const [deweyLoading, setDeweyLoading] = useState(true)
   const [metaError, setMetaError] = useState<string | null>(null)
   const [metaRetry, setMetaRetry] = useState(0)
@@ -57,15 +72,25 @@ export default function App() {
     return () => window.removeEventListener('popstate', handlePopState)
   }, [])
 
-  // Load Dewey classes and authors once (needed for filters and book forms).
+  // Load Dewey classes, authors, and profiles once (needed for filters/forms).
   useEffect(() => {
     const controller = new AbortController()
     let active = true
-    Promise.all([listDewey(controller.signal), listAuthors(controller.signal)])
-      .then(([deweyData, authorData]) => {
+    Promise.all([
+      listDewey(controller.signal),
+      listAuthors(controller.signal),
+      listProfiles(controller.signal),
+    ])
+      .then(([deweyData, authorData, profileData]) => {
         if (!active) return
         setDewey(deweyData)
         setAuthors(authorData)
+        setProfiles(profileData)
+        setActiveProfileId((previous) =>
+          profileData.some((profile) => profile.id === previous)
+            ? previous
+            : (profileData[0]?.id ?? previous),
+        )
       })
       .catch((error: unknown) => {
         if (!active || isAbortError(error)) return
@@ -79,6 +104,16 @@ export default function App() {
       controller.abort()
     }
   }, [metaRetry])
+
+  // Remember the selected profile in this browser; it is not an auth token,
+  // just a convenience so reloads land back on the same local profile.
+  useEffect(() => {
+    try {
+      window.localStorage.setItem(ACTIVE_PROFILE_KEY, String(activeProfileId))
+    } catch {
+      // Private mode or storage disabled: selection still works in memory.
+    }
+  }, [activeProfileId])
 
   const route = useMemo(() => parseRoute(pathname), [pathname])
 
@@ -134,6 +169,43 @@ export default function App() {
     navigate(`/books/${book.id}`)
   }
 
+  function selectProfile(profileId: number) {
+    if (profileId === activeProfileId) return
+    setActiveProfileId(profileId)
+    // Reading data is profile-specific, so cached books belong to the old profile.
+    setBookCache(new Map())
+    setNotice(null)
+  }
+
+  function handleProfileCreated(profile: Profile) {
+    setProfiles((previous) =>
+      [...previous, profile].sort((left, right) => left.id - right.id),
+    )
+    setNotice(`Created profile “${profile.name}”.`)
+  }
+
+  function handleProfileUpdated(profile: Profile) {
+    setProfiles((previous) =>
+      previous.map((item) => (item.id === profile.id ? profile : item)),
+    )
+    setNotice(`Renamed profile to “${profile.name}”.`)
+  }
+
+  function handleProfileDeleted(profileId: number) {
+    const removed = profiles.find((profile) => profile.id === profileId)
+    const remaining = profiles.filter((profile) => profile.id !== profileId)
+    setProfiles(remaining)
+    if (profileId === activeProfileId) {
+      setActiveProfileId(remaining[0]?.id ?? 1)
+      setBookCache(new Map())
+    }
+    setNotice(
+      removed
+        ? `Deleted profile “${removed.name}” and its reading data.`
+        : 'Profile deleted.',
+    )
+  }
+
   return (
     <NavigationContext.Provider value={navigate}>
       <div className="app">
@@ -148,6 +220,31 @@ export default function App() {
             </div>
           </AppLink>
           <div className="header-actions">
+            <div className="profile-switcher">
+              <label htmlFor="header-profile">Profile</label>
+              <select
+                id="header-profile"
+                value={activeProfileId}
+                onChange={(event) => selectProfile(Number(event.target.value))}
+              >
+                {profiles.length === 0 ? (
+                  <option value={activeProfileId}>Loading…</option>
+                ) : (
+                  profiles.map((profile) => (
+                    <option key={profile.id} value={profile.id}>
+                      {profile.name}
+                    </option>
+                  ))
+                )}
+              </select>
+            </div>
+            <AppLink
+              to="/profiles"
+              className="button button--ghost"
+              onClick={() => setNotice(null)}
+            >
+              Profiles
+            </AppLink>
             <AppLink
               to="/import"
               className="button button--ghost"
@@ -181,8 +278,10 @@ export default function App() {
 
           {route.name === 'library' && (
             <LibraryPage
+              key={`library-${activeProfileId}`}
               dewey={dewey}
               authors={authors}
+              profileId={activeProfileId}
               onBookOpened={handleBookOpened}
             />
           )}
@@ -191,15 +290,17 @@ export default function App() {
             <NewBookPage
               dewey={dewey}
               deweyLoading={deweyLoading}
+              profileId={activeProfileId}
               onCreated={handleCreated}
             />
           )}
 
           {route.name === 'book' && (
             <BookPage
-              key={`book-${route.id}`}
+              key={`book-${route.id}-${activeProfileId}`}
               bookId={route.id}
               cachedBook={bookCache.get(route.id)}
+              profileId={activeProfileId}
               onBookLoaded={rememberBook}
               onDeleted={handleDeleted}
             />
@@ -207,11 +308,12 @@ export default function App() {
 
           {route.name === 'edit-book' && (
             <BookEditPage
-              key={`edit-${route.id}`}
+              key={`edit-${route.id}-${activeProfileId}`}
               bookId={route.id}
               cachedBook={bookCache.get(route.id)}
               dewey={dewey}
               deweyLoading={deweyLoading}
+              profileId={activeProfileId}
               onBookLoaded={rememberBook}
               onUpdated={handleUpdated}
             />
@@ -219,16 +321,32 @@ export default function App() {
 
           {route.name === 'reading-book' && (
             <ReadingPage
-              key={`reading-${route.id}`}
+              key={`reading-${route.id}-${activeProfileId}`}
               bookId={route.id}
               cachedBook={bookCache.get(route.id)}
+              profileId={activeProfileId}
               onBookLoaded={rememberBook}
               onUpdated={handleReadingUpdated}
             />
           )}
 
           {route.name === 'import' && (
-            <ImportPage dewey={dewey} deweyLoading={deweyLoading} />
+            <ImportPage
+              dewey={dewey}
+              deweyLoading={deweyLoading}
+              profileId={activeProfileId}
+            />
+          )}
+
+          {route.name === 'profiles' && (
+            <ProfilesPage
+              profiles={profiles}
+              activeProfileId={activeProfileId}
+              onSelect={selectProfile}
+              onCreated={handleProfileCreated}
+              onUpdated={handleProfileUpdated}
+              onDeleted={handleProfileDeleted}
+            />
           )}
 
           {route.name === 'not-found' && <NotFoundPage />}

@@ -10,6 +10,7 @@ import type { Author, Book, BookFilters, DeweyClass, ReadingStatus } from '../ty
 interface LibraryPageProps {
   dewey: DeweyClass[]
   authors: Author[]
+  profileId: number
   onBookOpened: (book: Book) => void
 }
 
@@ -52,7 +53,12 @@ function BookCover({ book, lazy = true }: { book: Book; lazy?: boolean }) {
   )
 }
 
-export function LibraryPage({ dewey, authors, onBookOpened }: LibraryPageProps) {
+export function LibraryPage({
+  dewey,
+  authors,
+  profileId,
+  onBookOpened,
+}: LibraryPageProps) {
   const [books, setBooks] = useState<Book[]>([])
   const [booksLoading, setBooksLoading] = useState(true)
   const [booksError, setBooksError] = useState<string | null>(null)
@@ -75,8 +81,9 @@ export function LibraryPage({ dewey, authors, onBookOpened }: LibraryPageProps) 
       reading_status: filters.readingStatus
         ? (filters.readingStatus as ReadingStatus)
         : undefined,
+      profile_id: profileId,
     }),
-    [filters],
+    [filters, profileId],
   )
 
   // Reload the library whenever filters, retry, or List/Wheel view changes.

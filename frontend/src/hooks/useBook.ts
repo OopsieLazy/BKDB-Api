@@ -18,6 +18,7 @@ export function useBook(
   bookId: number,
   cachedBook: Book | undefined,
   onBookLoaded: (book: Book) => void,
+  profileId?: number,
 ): BookState {
   const [fetchedBook, setFetchedBook] = useState<Book | null>(null)
   const [loading, setLoading] = useState(!cachedBook)
@@ -28,7 +29,7 @@ export function useBook(
     if (cachedBook) return
     const controller = new AbortController()
     let active = true
-    getBook(bookId, controller.signal)
+    getBook(bookId, controller.signal, profileId)
       .then((book) => {
         if (!active) return
         setFetchedBook(book)
@@ -45,7 +46,7 @@ export function useBook(
       active = false
       controller.abort()
     }
-  }, [bookId, cachedBook, retryCount, onBookLoaded])
+  }, [bookId, cachedBook, onBookLoaded, profileId, retryCount])
 
   const retry = useCallback(() => {
     setLoading(true)

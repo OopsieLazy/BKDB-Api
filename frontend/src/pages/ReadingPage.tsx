@@ -10,12 +10,14 @@ import type { Book, ReadingStatus } from '../types'
 interface ReadingPageProps {
   bookId: number
   cachedBook?: Book
+  profileId: number
   onBookLoaded: (book: Book) => void
   onUpdated: (book: Book) => void
 }
 
 interface ReadingFormProps {
   book: Book
+  profileId: number
   onUpdated: (book: Book) => void
 }
 
@@ -25,7 +27,7 @@ interface FieldErrors {
   readCount?: string
 }
 
-function ReadingForm({ book, onUpdated }: ReadingFormProps) {
+function ReadingForm({ book, profileId, onUpdated }: ReadingFormProps) {
   const navigate = useAppNavigate()
   const reading = book.reading
   const [status, setStatus] = useState<ReadingStatus>(reading?.status ?? 'want_to_read')
@@ -74,19 +76,23 @@ function ReadingForm({ book, onUpdated }: ReadingFormProps) {
     setSaving(true)
     setFormError(null)
     try {
-      const updated = await updateReading(book.id, {
-        status,
-        rating: rating ? Number(rating) : null,
-        review: review.trim() || null,
-        private_notes: privateNotes.trim() || null,
-        date_added: dateAdded || null,
-        date_started: dateStarted || null,
-        date_read: dateRead || null,
-        current_page: pagesText ? Number(pagesText) : null,
-        owned_copies: owned,
-        read_count: reads,
-        shelves: parseShelvesInput(shelves),
-      })
+      const updated = await updateReading(
+        book.id,
+        {
+          status,
+          rating: rating ? Number(rating) : null,
+          review: review.trim() || null,
+          private_notes: privateNotes.trim() || null,
+          date_added: dateAdded || null,
+          date_started: dateStarted || null,
+          date_read: dateRead || null,
+          current_page: pagesText ? Number(pagesText) : null,
+          owned_copies: owned,
+          read_count: reads,
+          shelves: parseShelvesInput(shelves),
+        },
+        profileId,
+      )
       onUpdated(updated)
     } catch (caught) {
       setFormError(errorMessage(caught))
@@ -297,10 +303,11 @@ function ReadingForm({ book, onUpdated }: ReadingFormProps) {
 export function ReadingPage({
   bookId,
   cachedBook,
+  profileId,
   onBookLoaded,
   onUpdated,
 }: ReadingPageProps) {
-  const { book, loading, error, retry } = useBook(bookId, cachedBook, onBookLoaded)
+  const { book, loading, error, retry } = useBook(bookId, cachedBook, onBookLoaded, profileId)
 
   return (
     <div className="page">
@@ -328,7 +335,9 @@ export function ReadingPage({
         </div>
       )}
 
-      {book && <ReadingForm key={book.id} book={book} onUpdated={onUpdated} />}
+      {book && (
+        <ReadingForm key={book.id} book={book} profileId={profileId} onUpdated={onUpdated} />
+      )}
     </div>
   )
 }

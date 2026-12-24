@@ -7,14 +7,20 @@ import type { Book, BookInput, DeweyClass } from '../types'
 interface NewBookPageProps {
   dewey: DeweyClass[]
   deweyLoading: boolean
+  profileId: number
   onCreated: (book: Book) => void
 }
 
-export function NewBookPage({ dewey, deweyLoading, onCreated }: NewBookPageProps) {
+export function NewBookPage({
+  dewey,
+  deweyLoading,
+  profileId,
+  onCreated,
+}: NewBookPageProps) {
   const navigate = useAppNavigate()
 
   async function handleSubmit(input: BookInput) {
-    const created = await createBook(input)
+    const created = await createBook(input, profileId)
     onCreated(created)
   }
 

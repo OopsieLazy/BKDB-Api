@@ -4,15 +4,19 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import App from './App'
 import {
   createBook,
+  createProfile,
   deleteBook,
+  deleteProfile,
   getBook,
   importGoodreads,
   listAuthors,
   listBooks,
   listDewey,
+  listProfiles,
   lookupBooksByTitleAuthor,
   lookupIsbn,
   updateBook,
+  updateProfile,
   updateReading,
 } from './api'
 import type {
@@ -21,6 +25,7 @@ import type {
   BookLookupCandidate,
   DeweyClass,
   IsbnLookup,
+  Profile,
   Reading,
 } from './types'
 
@@ -31,6 +36,10 @@ vi.mock('./api', async (importOriginal) => {
     listBooks: vi.fn(),
     listAuthors: vi.fn(),
     listDewey: vi.fn(),
+    listProfiles: vi.fn(),
+    createProfile: vi.fn(),
+    updateProfile: vi.fn(),
+    deleteProfile: vi.fn(),
     getBook: vi.fn(),
     createBook: vi.fn(),
     updateBook: vi.fn(),
@@ -45,6 +54,10 @@ vi.mock('./api', async (importOriginal) => {
 const mockedListBooks = vi.mocked(listBooks)
 const mockedListAuthors = vi.mocked(listAuthors)
 const mockedListDewey = vi.mocked(listDewey)
+const mockedListProfiles = vi.mocked(listProfiles)
+const mockedCreateProfile = vi.mocked(createProfile)
+const mockedUpdateProfile = vi.mocked(updateProfile)
+const mockedDeleteProfile = vi.mocked(deleteProfile)
 const mockedGetBook = vi.mocked(getBook)
 const mockedCreateBook = vi.mocked(createBook)
 const mockedUpdateBook = vi.mocked(updateBook)
@@ -93,6 +106,20 @@ const authors: Author[] = [
   { id: 1, name: 'Steven Strogatz' },
   { id: 2, name: 'Ursula K. Le Guin' },
 ]
+
+const ownerProfile: Profile = {
+  id: 1,
+  name: 'Owner',
+  created_at: '2026-12-21T10:00:00',
+  is_default: true,
+}
+
+const alexProfile: Profile = {
+  id: 2,
+  name: 'Alex',
+  created_at: '2026-12-23T10:00:00',
+  is_default: false,
+}
 
 const joy: Book = {
   id: 1,
@@ -180,9 +207,11 @@ const editionCandidates: BookLookupCandidate[] = [
 
 beforeEach(() => {
   window.history.replaceState(null, '', '/')
+  window.localStorage.clear()
   vi.resetAllMocks()
   mockedListDewey.mockResolvedValue(dewey)
   mockedListAuthors.mockResolvedValue(authors)
+  mockedListProfiles.mockResolvedValue([ownerProfile])
   mockedListBooks.mockResolvedValue([joy])
   mockedGetBook.mockResolvedValue(joy)
 })
@@ -369,7 +398,7 @@ describe('Bookshelf App with routed pages', () => {
         dewey_number: null,
         collection: null,
         call_number: null,
-      }),
+      }, 1),
     )
     expect(await screen.findByRole('heading', { name: 'Dune' })).toBeInTheDocument()
     expect(window.location.pathname).toBe('/books/2')
@@ -432,7 +461,7 @@ describe('Bookshelf App with routed pages', () => {
         dewey_number: null,
         collection: null,
         call_number: null,
-      }),
+      }, 1),
     )
     expect(await screen.findByRole('img', { name: 'Cover of Dune' })).toBeInTheDocument()
   })
@@ -500,6 +529,7 @@ describe('Bookshelf App with routed pages', () => {
           isbn: '9780441172719',
           cover_url: 'https://covers.openlibrary.org/b/id/9-L.jpg',
         }),
+        1,
       ),
     )
   })
@@ -562,6 +592,7 @@ describe('Bookshelf App with routed pages', () => {
           collection: 'YA Fiction',
           call_number: 'YA SHU',
         }),
+        1,
       ),
     )
     expect(await screen.findByRole('heading', { name: 'Scythe' })).toBeInTheDocument()
@@ -610,6 +641,7 @@ describe('Bookshelf App with routed pages', () => {
           date_read: '2026-03-04',
           shelves: ['favorites'],
         }),
+        1,
       ),
     )
     expect(await screen.findByRole('heading', { name: 'The Joy of x' })).toBeInTheDocument()
@@ -670,6 +702,7 @@ describe('Bookshelf App with routed pages', () => {
         dryRun: true,
         divisionId: 810,
         collection: 'YA Fiction',
+        profileId: 1,
       }),
     )
 
@@ -688,6 +721,7 @@ describe('Bookshelf App with routed pages', () => {
         dryRun: false,
         divisionId: 810,
         collection: 'YA Fiction',
+        profileId: 1,
       }),
     )
     expect(
@@ -749,6 +783,7 @@ describe('Bookshelf App with routed pages', () => {
           author_name: 'Steven Strogatz',
           division_id: 510,
         }),
+        1,
       ),
     )
     expect(await screen.findByRole('heading', { name: 'The Joy of X' })).toBeInTheDocument()
@@ -786,7 +821,7 @@ describe('Bookshelf App with routed pages', () => {
     render(<App />)
 
     expect(await screen.findByRole('heading', { name: 'Dune' })).toBeInTheDocument()
-    expect(mockedGetBook).toHaveBeenCalledWith(99, expect.anything())
+    expect(mockedGetBook).toHaveBeenCalledWith(99, expect.anything(), 1)
     expect(mockedListBooks).not.toHaveBeenCalled()
     expect(screen.getByRole('link', { name: '← Back to library' })).toHaveAttribute(
       'href',
@@ -882,5 +917,80 @@ describe('Bookshelf App with routed pages', () => {
     await user.click(screen.getByRole('button', { name: 'Try again' }))
     expect(await screen.findByRole('link', { name: /The Joy of x/ })).toBeInTheDocument()
     expect(mockedListBooks).toHaveBeenCalledTimes(2)
+  })
+
+  it('switches local profiles from the header and scopes library requests', async () => {
+    const user = userEvent.setup()
+    mockedListProfiles.mockResolvedValue([ownerProfile, alexProfile])
+    mockedListBooks.mockResolvedValue([joy])
+    render(<App />)
+
+    const switcher = screen.getByLabelText('Profile')
+    await waitFor(() =>
+      expect(within(switcher).getByRole('option', { name: 'Alex' })).toBeInTheDocument(),
+    )
+    await screen.findByRole('link', { name: /The Joy of x/ })
+    expect(switcher).toHaveValue('1')
+
+    await user.selectOptions(switcher, '2')
+    await waitFor(() =>
+      expect(mockedListBooks).toHaveBeenLastCalledWith(
+        expect.objectContaining({ profile_id: 2 }),
+        expect.anything(),
+      ),
+    )
+    expect(switcher).toHaveValue('2')
+    await waitFor(() =>
+      expect(window.localStorage.getItem('bookshelf.activeProfileId')).toBe('2'),
+    )
+  })
+
+  it('creates, switches, renames, and deletes local profiles on /profiles', async () => {
+    const user = userEvent.setup()
+    mockedListProfiles.mockResolvedValue([ownerProfile])
+    render(<App />)
+
+    await user.click(await screen.findByRole('link', { name: 'Profiles' }))
+    expect(window.location.pathname).toBe('/profiles')
+    expect(screen.getByRole('heading', { name: 'Local profiles' })).toBeInTheDocument()
+
+    const list = screen.getByRole('list', { name: 'Profiles' })
+    expect(within(list).queryByRole('button', { name: 'Delete profile' })).not.toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: 'Create profile' }))
+    expect(screen.getByText('Enter a profile name.')).toBeInTheDocument()
+
+    mockedCreateProfile.mockResolvedValue(alexProfile)
+    await user.type(screen.getByLabelText('New profile name'), 'Alex')
+    await user.click(screen.getByRole('button', { name: 'Create profile' }))
+    await waitFor(() => expect(mockedCreateProfile).toHaveBeenCalledWith('Alex'))
+    expect(await within(list).findByText('Alex')).toBeInTheDocument()
+    expect(screen.getByText('Created profile “Alex”.')).toBeInTheDocument()
+
+    await user.click(within(list).getByRole('button', { name: 'Use profile' }))
+    await waitFor(() => expect(screen.getByLabelText('Profile')).toHaveValue('2'))
+    expect(window.localStorage.getItem('bookshelf.activeProfileId')).toBe('2')
+
+    const alexRow = within(list).getByText('Alex').closest('li')
+    expect(alexRow).not.toBeNull()
+    await user.click(within(alexRow as HTMLElement).getByRole('button', { name: 'Rename' }))
+    const renameInput = screen.getByLabelText('Name for Alex')
+    await user.clear(renameInput)
+    await user.type(renameInput, 'Sam')
+    mockedUpdateProfile.mockResolvedValue({ ...alexProfile, name: 'Sam' })
+    await user.click(screen.getByRole('button', { name: 'Save name' }))
+    await waitFor(() => expect(mockedUpdateProfile).toHaveBeenCalledWith(2, 'Sam'))
+
+    const samRow = (await within(list).findByText('Sam')).closest('li')
+    expect(samRow).not.toBeNull()
+    expect(within(samRow as HTMLElement).getByText('Active')).toBeInTheDocument()
+    await user.click(within(samRow as HTMLElement).getByRole('button', { name: 'Delete profile' }))
+    const confirm = screen.getByRole('group', { name: 'Confirm profile delete' })
+    mockedDeleteProfile.mockResolvedValue(undefined)
+    await user.click(within(confirm).getByRole('button', { name: 'Confirm delete profile' }))
+    await waitFor(() => expect(mockedDeleteProfile).toHaveBeenCalledWith(2))
+    expect(within(list).queryByText('Sam')).not.toBeInTheDocument()
+    await waitFor(() => expect(screen.getByLabelText('Profile')).toHaveValue('1'))
+    expect(screen.getByText('Deleted profile “Sam” and its reading data.')).toBeInTheDocument()
   })
 })

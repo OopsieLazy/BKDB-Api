@@ -14,6 +14,7 @@ import type {
   DeweyClass,
   ImportReport,
   IsbnLookup,
+  Profile,
   ReadingUpdate,
 } from './types'
 
@@ -138,6 +139,28 @@ function queryString(params: Record<string, string | number | undefined | null>)
   return text ? `?${text}` : ''
 }
 
+export function listProfiles(signal?: AbortSignal): Promise<Profile[]> {
+  return request<Profile[]>('/profiles', { signal })
+}
+
+export function createProfile(name: string): Promise<Profile> {
+  return request<Profile>('/profiles', {
+    method: 'POST',
+    body: JSON.stringify({ name }),
+  })
+}
+
+export function updateProfile(profileId: number, name: string): Promise<Profile> {
+  return request<Profile>(`/profiles/${profileId}`, {
+    method: 'PATCH',
+    body: JSON.stringify({ name }),
+  })
+}
+
+export function deleteProfile(profileId: number): Promise<void> {
+  return request<void>(`/profiles/${profileId}`, { method: 'DELETE' })
+}
+
 export function listBooks(filters: BookFilters = {}, signal?: AbortSignal): Promise<Book[]> {
   const query = queryString({
     search: filters.search?.trim() || undefined,
@@ -145,22 +168,34 @@ export function listBooks(filters: BookFilters = {}, signal?: AbortSignal): Prom
     division_id: filters.division_id,
     collection: filters.collection?.trim() || undefined,
     reading_status: filters.reading_status,
+    profile_id: filters.profile_id,
     skip: filters.skip,
     limit: filters.limit,
   })
   return request<Book[]>(`/books${query}`, { signal })
 }
 
-export function getBook(bookId: number, signal?: AbortSignal): Promise<Book> {
-  return request<Book>(`/books/${bookId}`, { signal })
+export function getBook(
+  bookId: number,
+  signal?: AbortSignal,
+  profileId?: number,
+): Promise<Book> {
+  const query = queryString({ profile_id: profileId })
+  return request<Book>(`/books/${bookId}${query}`, { signal })
 }
 
-export function createBook(input: BookInput): Promise<Book> {
-  return request<Book>('/books', { method: 'POST', body: JSON.stringify(input) })
+export function createBook(input: BookInput, profileId?: number): Promise<Book> {
+  const query = queryString({ profile_id: profileId })
+  return request<Book>(`/books${query}`, { method: 'POST', body: JSON.stringify(input) })
 }
 
-export function updateBook(bookId: number, changes: BookInput): Promise<Book> {
-  return request<Book>(`/books/${bookId}`, {
+export function updateBook(
+  bookId: number,
+  changes: BookInput,
+  profileId?: number,
+): Promise<Book> {
+  const query = queryString({ profile_id: profileId })
+  return request<Book>(`/books/${bookId}${query}`, {
     method: 'PATCH',
     body: JSON.stringify(changes),
   })
@@ -191,8 +226,13 @@ export function lookupBooksByTitleAuthor(
   return request<BookLookupCandidate[]>(`/lookup${query}`)
 }
 
-export function updateReading(bookId: number, changes: ReadingUpdate): Promise<Book> {
-  return request<Book>(`/books/${bookId}/reading`, {
+export function updateReading(
+  bookId: number,
+  changes: ReadingUpdate,
+  profileId?: number,
+): Promise<Book> {
+  const query = queryString({ profile_id: profileId })
+  return request<Book>(`/books/${bookId}/reading${query}`, {
     method: 'PATCH',
     body: JSON.stringify(changes),
   })
@@ -202,6 +242,7 @@ export interface ImportOptions {
   dryRun: boolean
   divisionId: number
   collection?: string
+  profileId?: number
 }
 
 export function importGoodreads(file: File, options: ImportOptions): Promise<ImportReport> {
@@ -209,6 +250,7 @@ export function importGoodreads(file: File, options: ImportOptions): Promise<Imp
     dry_run: options.dryRun ? 'true' : 'false',
     division_id: options.divisionId,
     collection: options.collection?.trim() || undefined,
+    profile_id: options.profileId,
   })
   const form = new FormData()
   form.append('file', file)

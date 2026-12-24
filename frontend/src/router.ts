@@ -4,6 +4,7 @@ export type Route =
   | { name: 'library' }
   | { name: 'new-book' }
   | { name: 'import' }
+  | { name: 'profiles' }
   | { name: 'book'; id: number }
   | { name: 'edit-book'; id: number }
   | { name: 'reading-book'; id: number }
@@ -15,6 +16,7 @@ export function parseRoute(pathname: string): Route {
   if (path === '/') return { name: 'library' }
   if (path === '/books/new') return { name: 'new-book' }
   if (path === '/import') return { name: 'import' }
+  if (path === '/profiles') return { name: 'profiles' }
   const editMatch = /^\/books\/(\d+)\/edit$/.exec(path)
   if (editMatch) {
     const id = Number(editMatch[1])

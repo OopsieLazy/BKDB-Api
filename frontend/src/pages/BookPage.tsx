@@ -7,12 +7,19 @@ import type { Book } from '../types'
 interface BookPageProps {
   bookId: number
   cachedBook?: Book
+  profileId: number
   onBookLoaded: (book: Book) => void
   onDeleted: (book: Book) => void
 }
 
-export function BookPage({ bookId, cachedBook, onBookLoaded, onDeleted }: BookPageProps) {
-  const { book, loading, error, retry } = useBook(bookId, cachedBook, onBookLoaded)
+export function BookPage({
+  bookId,
+  cachedBook,
+  profileId,
+  onBookLoaded,
+  onDeleted,
+}: BookPageProps) {
+  const { book, loading, error, retry } = useBook(bookId, cachedBook, onBookLoaded, profileId)
 
   async function handleDelete() {
     if (!book) return
