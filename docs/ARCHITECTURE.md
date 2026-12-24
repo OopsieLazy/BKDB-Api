@@ -62,17 +62,17 @@ single-user library.
 | Item | Value |
 | --- | --- |
 | Stack | React 19, Vite 8, strict TypeScript, plain CSS custom-property tokens |
-| Tests | Vitest + Testing Library + jsdom (7 files, 42 tests; Node 22.22.2+) |
+| Tests | Vitest + Testing Library + jsdom (7 files, 45 tests; Node 22.22.2+) |
 | Lint | oxlint (clean, zero warnings) |
-| Build (M3.5) | 79.79 KB gzip JS (`index-D24kbkra.js`), 3.55 KB gzip CSS (`index-ChQ73ZqL.css`), 0.38 KB gzip HTML |
+| Build (M3.6) | 80.48 KB gzip JS (`index-BWU-Y2xH.js`), 3.72 KB gzip CSS (`index-ROrQiylG.css`), 0.38 KB gzip HTML |
 | Dev transport | `npm run dev` at `localhost:5173`; `vite.config.ts` proxies `/api` → `http://127.0.0.1:8000` |
 
 Responsibilities and files:
 
 | Path | Purpose |
 | --- | --- |
-| `src/api.ts` | Sole fetch layer: `/api` base, JSON headers, query strings, 204 handling, FastAPI string/array error normalization, network/abort handling, typed methods (`listBooks`, `getBook`, `createBook`, `updateBook`, `deleteBook`, `listAuthors`, `listDewey`, `lookupIsbn`) |
-| `src/types.ts` | TypeScript API shapes mirroring `app/schemas.py` (`Book`, `Author`, `Division`, `DeweyClass`, `BookInput`, `BookFilters`) |
+| `src/api.ts` | Sole fetch layer: `/api` base, JSON headers, query strings, 204 handling, FastAPI string/array error normalization, network/abort handling, typed methods (`listBooks`, `getBook`, `createBook`, `updateBook`, `deleteBook`, `listAuthors`, `listDewey`, `lookupIsbn`, `lookupBooksByTitleAuthor`, reading/import helpers) |
+| `src/types.ts` | TypeScript API shapes mirroring `app/schemas.py` (`Book`, `Author`, `Division`, `DeweyClass`, `BookInput`, `BookFilters`, `IsbnLookup`, `BookLookupCandidate`, `Reading`) |
 | `src/wheel.ts` | Circular offset/wrap helpers and visible-wheel index window for the kiosk selector |
 | `src/components/WheelSelector.tsx` | Dependency-free 3D cover wheel: drag/inertia/snap, keyboard/Previous/Next/Open, live selected panel, cover fallback |
 | `src/shelving.ts` | Collection options, editable call-code suggestion (`YA SHU`/`FIC SHU`), DDC→division mapping, list shelf summary (`YA Fiction · YA SHU · DDC 813.6`) |
@@ -82,9 +82,9 @@ Responsibilities and files:
 | `src/hooks/useBook.ts` | Cache-first book detail loader; deep links fetch `GET /api/books/{id}` with abort + retry |
 | `src/pages/` | `LibraryPage` (List | Wheel toggle; flat cover list with Load more or circular cover wheel; search/author/Dewey/collection/reading-status filters), `NewBookPage`, `BookPage`, `BookEditPage`, `ReadingPage`, `ImportPage`, `NotFoundPage` |
 | `src/App.tsx` | Route state/popstate, metadata loading, session `Map` book cache (seed on open/create/update, forget on delete), notice, header links |
-| `src/components/BookForm.tsx` | Shared Add/Edit form: ISBN lookup/prefill/cover preview; required title/author/division; optional strict Dewey number, Collection select, Shelf call number + Suggest call code, date/pages/publisher/synopsis; mirrored DDC/division and shelf-code validation; inline errors, server error alert, disabled saving state |
+| `src/components/BookForm.tsx` | Shared Add/Edit form: ISBN lookup/prefill/cover preview; title/author edition finder (`Find editions…`, candidate rows, choose edition prefills cover/ISBN); required title/author/division; optional strict Dewey number, Collection select, Shelf call number + Suggest call code, date/pages/publisher/synopsis; mirrored DDC/division and shelf-code validation; inline errors, server error alert, disabled saving state |
 | `src/components/BookDetail.tsx` | Detail view with cover fallback, Dewey class/division/number, Collection, Shelf call number, ISBN, pages, publisher, formatted dates, reading summary/shelves/review + Update reading link, synopsis, Edit link, two-step confirmed Delete, delete error display |
-| `src/styles.css` | Design tokens with **one `--radius` token** (fillet/concentric seating rule documented), flat list rows (no per-book bubbles), cover thumbnails, paper-green visual system, focus rings, responsive layout, AA contrast, reduced-motion rule |
+| `src/styles.css` | Design tokens with **one tight `--radius` token (4px)**, flat shadows/list rows (no per-book bubbles), cover thumbnails, flat 3D wheel stage with wider poster-like 4/5 covers, paper-green visual system, focus rings, responsive layout, AA contrast, reduced-motion rule |
 | `src/test/setup.ts` | jest-dom matchers + Testing Library cleanup for Vitest |
 | `src/api.test.ts`, `src/App.test.tsx` | API client tests (mocked fetch) and UI behavior/integration tests (mocked API module) |
 | `vite.config.ts` | React plugin, dev proxy, Vitest jsdom setup |
@@ -126,10 +126,11 @@ React form (BookForm) → api.ts POST /api/books (JSON body)
 | Database plumbing | `app/database.py` | Engine, session factory, `get_db()` yield dependency, SQLite `PRAGMA foreign_keys = ON` connect hook, `Base` |
 | ISBN helpers | `app/isbn.py` | Strip/normalize ISBN-10/13, validate checksums, convert forms (979 → no ISBN-10) |
 | ISBN lookup | `app/isbn_lookup.py` | Open Library (`/isbn/{isbn}.json` + author + cover ID) → Google Books fallback; fixed URLs, 8 s timeout, User-Agent, careful parsing, only same-provider HTTPS redirects (Open Library redirects ISBNs to `/books/OL…M.json`) |
+| Title/author lookup | `app/title_lookup.py` | Reverse search by title/author: Open Library `/search.json` → Google Books volumes fallback; shared fixed-URL JSON client; normalized ISBN-13/10 preference, https cover upgrade, date/page caps, max 5 deduped `BookLookupCandidate`s |
 | Tables | `app/models.py` | `DeweyClass`, `DeweyDivision`, `DeweySection`, `Author`, `Book`, `BookImage`, `Profile`, `Shelf`, `ReadingEntry`, `reading_entry_shelves`, `IsbnLookupCache` |
 | Schemas | `app/schemas.py` | Input/output validation and JSON shapes (`BookCreate`, `BookUpdate`, `BookRead`, `AuthorRead`, `DeweyClassRead`, `DivisionRead`) |
 | Database operations | `app/crud.py` | Pure DB logic, no HTTP: authors, Dewey tree, books; joined queries avoid N+1; escaped search/filter/pagination; cascade delete images |
-| Routers | `app/routers/books.py`, `authors.py`, `dewey.py`, `isbn.py`, `reading.py`, `imports.py` | HTTP endpoints, shared `get_book_or_404` dependency, status codes, error mapping; ISBN cache; PATCH reading; Goodreads multipart preview/import |
+| Routers | `app/routers/books.py`, `authors.py`, `dewey.py`, `isbn.py`, `lookup.py`, `reading.py`, `imports.py` | HTTP endpoints, shared `get_book_or_404` dependency, status codes, error mapping; ISBN cache; reverse title/author lookup; PATCH reading; Goodreads multipart preview/import |
 | Reading/import | `app/goodreads_import.py` | CSV parser/validator, per-row errors/warnings, idempotent book matching (Goodreads ID → ISBN → title+author), fill-missing metadata, shelves/status/rating/dates mapping |
 | Seed | `app/seed.py` | Idempotent DDC 23 class/division labels (200s corrected) |
 | Legacy import | `scripts/migrate_legacy_db.py` | One-time copy from old `book_store`/`author_information`/`ddc_*` schema into new tables; original file read-only |
@@ -374,6 +375,7 @@ Local-only and git-ignored: `deepseek.md`, `AGENTS.md`, `opencode.jsonc`,
 | GET | `/api/authors/{author_id}` | One author | 200 / 404 |
 | GET | `/api/dewey` | Classes nested with divisions (+ display `code`) | 200 |
 | GET | `/api/isbn/{isbn}` | Normalize ISBN, serve cached lookup or fetch Open Library → Google Books; metadata only (not saved) | 200 / 404 / 422 / 502 |
+| GET | `/api/lookup?title=&author=` | Reverse lookup: up to 5 matching editions with ISBNs/covers from Open Library search → Google Books fallback; metadata only (not saved) | 200 / 422 / 502 |
 | PATCH | `/api/books/{book_id}/reading` | Partial reading entry update (status/rating/review/notes/dates/pages/copies/read count/shelves); returns updated BookRead | 200 / 404 / 422 |
 | POST | `/api/import/goodreads` | Multipart Goodreads CSV preview (`dry_run=true` default) or confirmed import (`dry_run=false`); optional `division_id`, `collection` | 200 / 413 / 422 |
 
@@ -386,12 +388,14 @@ Local-only and git-ignored: `deepseek.md`, `AGENTS.md`, `opencode.jsonc`,
 - **Frontend safety.** React escapes text automatically; no
   `dangerouslySetInnerHTML`; API errors surface as text; no tokens or secrets
   in the bundle.
-- **External services (ISBN lookup implemented M2.5)** are server-side only,
-  constructed from fixed provider URLs (never arbitrary user URLs), with an
-  8 s timeout, one-hop allowlisted HTTPS redirect handling, a descriptive
-  User-Agent, 30-day SQLite cache, and source attribution. Cover URLs must be
-  http(s) (max 500 chars) and are never stored as blobs in SQLite;
-  `book_images` remains for future gallery uploads.
+- **External services (ISBN lookup M2.5; title/author search M3.6)** are
+  server-side only, constructed from fixed provider URLs (never arbitrary user
+  URLs), with an 8 s timeout, one-hop allowlisted HTTPS redirect handling, a
+  descriptive User-Agent, query encoding, 30-day SQLite ISBN cache (reverse
+  search is live/uncached), and source attribution. Cover URLs must be
+  http(s) (max 500 chars) and are never stored as blobs in SQLite; `book_images`
+  remains for future gallery uploads. Search candidates are suggestions only
+  and are never saved until the owner submits the form.
 - **Goodreads import (future)** validates CSV rows, limits upload size, is
   idempotent, and never executes imported text; reviews/notes are displayed
   escaped by React.
@@ -424,9 +428,9 @@ Local-only and git-ignored: `deepseek.md`, `AGENTS.md`, `opencode.jsonc`,
 - **Backend gate:** `ruff check .`, `ruff format --check .`, Alembic
   upgrade + `alembic check`, `pytest` (fresh temp DB per test; FK, validation,
   CORS, seed-once, ISBN/provider/cache, shelving/call numbers, reading/shelves/
-  import, migration tests; **63 tests**).
+  import, reverse title/author lookup, migration tests; **68 tests**).
 - **Frontend gate (Node 22.22.2+):** `npm run lint`, `npm run typecheck`,
-  `npm run test` (Vitest/RTL; **42 tests**), `npm run build`.
+  `npm run test` (Vitest/RTL; **45 tests**), `npm run build`.
 - **Live dev smoke:** backend on `127.0.0.1:8000` + `npm run dev`; confirm
   `/api` proxy reaches uvicorn (`/api/dewey` 200, book create/list 201/200).
 - Every PR uses the template, updates roadmap/changelog/docs, and adds a dated
