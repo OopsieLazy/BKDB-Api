@@ -35,6 +35,9 @@ const book: Book = {
   dewey_number: null,
   collection: null,
   call_number: null,
+  home_room: null,
+  home_shelf: null,
+  home_box: null,
   goodreads_book_id: null,
   reading: {
     status: 'want_to_read',

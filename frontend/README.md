@@ -41,7 +41,7 @@ Vite runs at <http://localhost:5173> and proxies `/api` to
 | --- | --- |
 | `npm run lint` | Oxlint |
 | `npm run typecheck` | TypeScript strict check (`tsc --noEmit`) |
-| `npm run test` | Vitest + Testing Library (57 tests) |
+| `npm run test` | Vitest + Testing Library (59 tests) |
 | `npm run build` | Type check + production build into `dist/` |
 
 ## Layout

@@ -104,6 +104,9 @@ export function BookForm({
   const [deweyNumber, setDeweyNumber] = useState(initialBook?.dewey_number ?? '')
   const [collection, setCollection] = useState(initialBook?.collection ?? '')
   const [callNumber, setCallNumber] = useState(initialBook?.call_number ?? '')
+  const [homeRoom, setHomeRoom] = useState(initialBook?.home_room ?? '')
+  const [homeShelf, setHomeShelf] = useState(initialBook?.home_shelf ?? '')
+  const [homeBox, setHomeBox] = useState(initialBook?.home_box ?? '')
   const [fieldErrors, setFieldErrors] = useState<Partial<Record<FieldName, string>>>({})
   const [formError, setFormError] = useState<string | null>(null)
   const [lookupError, setLookupError] = useState<string | null>(null)
@@ -273,6 +276,9 @@ export function BookForm({
         dewey_number: deweyText || null,
         collection: collection || null,
         call_number: callText || null,
+        home_room: homeRoom.trim() || null,
+        home_shelf: homeShelf.trim() || null,
+        home_box: homeBox.trim() || null,
       })
     } catch (error) {
       setFormError(errorMessage(error))
@@ -546,6 +552,46 @@ export function BookForm({
             author surname; edit it to match your library.
           </p>
         </div>
+
+        <fieldset className="location-fields">
+          <legend>Home location (optional)</legend>
+          <div className="field-row field-row--three">
+            <div className="field">
+              <label htmlFor="book-home-room">Home room (optional)</label>
+              <input
+                id="book-home-room"
+                name="home_room"
+                maxLength={80}
+                placeholder="e.g. Living room"
+                value={homeRoom}
+                onChange={(event) => setHomeRoom(event.target.value)}
+              />
+            </div>
+            <div className="field">
+              <label htmlFor="book-home-shelf">Home shelf (optional)</label>
+              <input
+                id="book-home-shelf"
+                name="home_shelf"
+                maxLength={80}
+                placeholder="e.g. Shelf 2"
+                value={homeShelf}
+                onChange={(event) => setHomeShelf(event.target.value)}
+              />
+            </div>
+            <div className="field">
+              <label htmlFor="book-home-box">Home box (optional)</label>
+              <input
+                id="book-home-box"
+                name="home_box"
+                maxLength={80}
+                placeholder="e.g. Box A"
+                value={homeBox}
+                onChange={(event) => setHomeBox(event.target.value)}
+              />
+            </div>
+          </div>
+          <p className="field-hint">Where the physical copy lives; searchable from the library.</p>
+        </fieldset>
 
         <div className="field-row">
           <div className="field">

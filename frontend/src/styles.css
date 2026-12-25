@@ -784,6 +784,31 @@ input[type='file']::file-selector-button:hover {
   gap: 0.9rem;
 }
 
+.field-row--three {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.location-fields {
+  min-width: 0;
+  margin: 0 0 0.95rem;
+  padding: 0;
+  border: 0;
+}
+
+.location-fields legend {
+  margin-bottom: 0.45rem;
+  padding: 0;
+  color: var(--ink-soft);
+  font-size: 0.66rem;
+  font-weight: 700;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+}
+
+.location-fields .field {
+  margin-bottom: 0.3rem;
+}
+
 .search-row,
 .lookup-row {
   display: flex;
@@ -1948,6 +1973,7 @@ input[type='file']::file-selector-button:hover {
   }
 
   .field-row,
+  .field-row--three,
   .detail-grid {
     grid-template-columns: minmax(0, 1fr);
   }

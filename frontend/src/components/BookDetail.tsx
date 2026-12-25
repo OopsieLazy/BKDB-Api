@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { errorMessage } from '../api'
 import { sharpCoverUrl } from '../covers'
 import { readingSummary } from '../reading'
+import { homeLocationSummary } from '../shelving'
 import type { Book } from '../types'
 import { AppLink } from './AppLink'
 
@@ -89,6 +90,10 @@ export function BookDetail({ book, onDelete }: BookDetailProps) {
         <div>
           <dt>Shelf call number</dt>
           <dd>{book.call_number ?? 'Not recorded'}</dd>
+        </div>
+        <div>
+          <dt>Home location</dt>
+          <dd>{homeLocationSummary(book) || 'Not recorded'}</dd>
         </div>
         <div>
           <dt>Published</dt>
