@@ -28,6 +28,8 @@ from app.models import (
     Profile,
     ReadingEntry,
     Shelf,
+    Tag,
+    book_tags,
 )
 from app.schemas import BookCreate, BookUpdate, IsbnLookup, ReadingUpdate
 
@@ -169,6 +171,7 @@ def _book_query():
         joinedload(Book.author),
         joinedload(Book.division),
         selectinload(Book.readings).selectinload(ReadingEntry.shelf_rows),
+        selectinload(Book.tag_rows),
     )
 
 
@@ -184,6 +187,7 @@ def list_books(
     division_id: int | None = None,
     collection: str | None = None,
     reading_status: str | None = None,
+    tag: str | None = None,
     profile_id: int = DEFAULT_PROFILE_ID,
     skip: int = 0,
     limit: int = 50,
@@ -205,6 +209,7 @@ def list_books(
                 Book.home_room.ilike(pattern, escape="\\"),
                 Book.home_shelf.ilike(pattern, escape="\\"),
                 Book.home_box.ilike(pattern, escape="\\"),
+                Book.tag_rows.any(Tag.name.ilike(pattern, escape="\\")),
             )
         )
     if author_id is not None:
@@ -213,6 +218,8 @@ def list_books(
         stmt = stmt.where(Book.division_id == division_id)
     if collection and collection.strip():
         stmt = stmt.where(func.lower(Book.collection) == collection.strip().lower())
+    if tag and tag.strip():
+        stmt = stmt.where(Book.tag_rows.any(func.lower(Tag.name) == tag.strip().lower()))
     if reading_status:
         stmt = stmt.where(
             Book.readings.any(
@@ -223,6 +230,38 @@ def list_books(
             )
         )
     stmt = stmt.order_by(Book.title, Book.id).offset(skip).limit(limit)
+    return db.scalars(stmt).all()
+
+
+def resolve_tags(db: Session, names: Sequence[str]) -> list[Tag]:
+    """Reuse tags case-insensitively or create them; preserve first spelling."""
+    resolved: list[Tag] = []
+    seen: set[str] = set()
+    for raw in names:
+        clean = " ".join(raw.split())
+        if not clean:
+            continue
+        key = clean.casefold()
+        if key in seen:
+            continue
+        seen.add(key)
+        tag = db.scalar(select(Tag).where(func.lower(Tag.name) == clean.lower()))
+        if tag is None:
+            tag = Tag(name=clean)
+            db.add(tag)
+            db.flush()
+        resolved.append(tag)
+    return resolved
+
+
+def list_tags(db: Session) -> Sequence[Tag]:
+    """Tags currently attached to at least one book, alphabetical case-insensitive."""
+    stmt = (
+        select(Tag)
+        .join(book_tags, Tag.id == book_tags.c.tag_id)
+        .distinct()
+        .order_by(func.lower(Tag.name), Tag.id)
+    )
     return db.scalars(stmt).all()
 
 
@@ -257,6 +296,8 @@ def create_book(db: Session, data: BookCreate) -> Book:
         division=division,
     )
     db.add(book)
+    if data.tags:
+        book.tag_rows = resolve_tags(db, data.tags)
     # Every book gets a default "want to read" entry for each local profile.
     db.flush()
     create_book_reading_entries(db, book)
@@ -287,6 +328,8 @@ def update_book(db: Session, book: Book, data: BookUpdate) -> Book:
         if division is None:
             raise ValueError("Dewey division does not exist")
         book.division = division
+    if "tags" in changes:
+        book.tag_rows = resolve_tags(db, changes.pop("tags") or [])
     for field, value in changes.items():
         setattr(book, field, value)
     db.commit()

@@ -87,6 +87,10 @@ def list_books(
         str | None,
         Query(description="Reading status: want_to_read, reading, read, on_hold, or dropped"),
     ] = None,
+    tag: Annotated[
+        str | None,
+        Query(description="Shared library tag name (case-insensitive)"),
+    ] = None,
     skip: Annotated[int, Query(ge=0)] = 0,
     limit: Annotated[int, Query(ge=1, le=200)] = 50,
 ):
@@ -103,6 +107,7 @@ def list_books(
         division_id=division_id,
         collection=collection,
         reading_status=reading_status,
+        tag=tag,
         profile_id=profile_id,
         skip=skip,
         limit=limit,
