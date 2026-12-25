@@ -62,9 +62,9 @@ single-user library.
 | Item | Value |
 | --- | --- |
 | Stack | React 19, Vite 8, strict TypeScript, plain CSS custom-property tokens |
-| Tests | Vitest + Testing Library + jsdom (8 files, 54 tests; Node 22.22.2+) |
+| Tests | Vitest + Testing Library + jsdom (8 files, 56 tests; Node 22.22.2+) |
 | Lint | oxlint (clean, zero warnings) |
-| Build (M4.5) | 82.21 KB gzip JS (`index-D2nvDpxh.js`), 6.31 KB gzip CSS (`index-BaygA0P4.css`), 0.38 KB gzip HTML |
+| Build (M4.6) | 82.48 KB gzip JS (`index-rC4v6OIj.js`), 6.42 KB gzip CSS (`index-DbW3dyOi.css`), 0.38 KB gzip HTML |
 | Dev transport | `npm run dev` at `localhost:5173`; `vite.config.ts` proxies `/api` → `http://127.0.0.1:8000` |
 
 Responsibilities and files:
@@ -77,11 +77,11 @@ Responsibilities and files:
 | `src/wheel.ts` | Circular offset/wrap helpers and visible-wheel index window for the kiosk selector |
 | `src/components/WheelSelector.tsx` | Dependency-free 3D cover wheel: drag/inertia/snap, keyboard/Previous/Next/Open, live selected panel, cover fallback |
 | `src/shelving.ts` | Collection options, editable call-code suggestion (`YA SHU`/`FIC SHU`), DDC→division mapping, list shelf summary (`YA Fiction · YA SHU · DDC 813.6`) |
-| `src/reading.ts` | Reading status labels/options, shelves input parsing, row reading summary (`Read · 4/5`) |
+| `src/reading.ts` | Five MAL-like reading status labels/options (`Want to read`, `Currently reading`, `Completed`, `On hold`, `Dropped`), `isReadingStatus`, shelves input parsing, row reading summary (`Completed · 4/5`) |
 | `src/router.ts` | Typed `parseRoute` for `/`, `/books/new`, `/books/:id`, `/books/:id/edit`, not-found; navigation context (History API `pushState`/`popstate`) |
 | `src/components/AppLink.tsx` | Real anchor links using in-app navigation on plain clicks; modifier/right-click/new-tab stay native |
 | `src/hooks/useBook.ts` | Cache-first book detail loader; deep links fetch `GET /api/books/{id}` with abort + retry |
-| `src/pages/` | `LibraryPage` (List | Wheel toggle; flat cover list with Load more or circular cover wheel; search/author/Dewey/collection/reading-status filters), `NewBookPage`, `BookPage`, `BookEditPage`, `ReadingPage`, `ImportPage`, `ProfilesPage` (local profile create/switch/rename/delete), `NotFoundPage` |
+| `src/pages/` | `LibraryPage` (List | Wheel toggle; compact List status dropdown remembered per profile; quick per-row status select on main dashboard; search/author/Dewey/collection filters), `NewBookPage`, `BookPage`, `BookEditPage`, `ReadingPage`, `ImportPage`, `ProfilesPage` (local profile create/switch/rename/delete), `NotFoundPage` |
 | `src/App.tsx` | Route state/popstate, metadata/profile loading, active local profile in `localStorage`, session `Map` book cache (cleared on profile switch; seeded on open/create/update, forgotten on delete), notice, skip link + full-width sticky header with profile switcher/`aria-current` links |
 | `src/components/BookForm.tsx` | Shared Add/Edit form: ISBN lookup/prefill/cover preview; title/author edition finder (`Find editions…`, candidate rows, choose edition prefills cover/ISBN); required title/author/division; optional strict Dewey number, Collection select, Shelf call number + Suggest call code, date/pages/publisher/synopsis; mirrored DDC/division and shelf-code validation; inline errors, server error alert, disabled saving state |
 | `src/components/BookDetail.tsx` | Detail view with cover hero/fallback, editorial title/author, rule-bounded metadata ledger, tinted reading band/shelves/review + Update reading link, serif synopsis, Edit link, two-step confirmed Delete, delete error display |
@@ -308,7 +308,8 @@ import.
 │       ├── 0001_baseline.py
 │       ├── 0002_isbn_covers.py
 │       ├── 0003_shelving.py
-│       └── 0004_reading_tracker.py
+│       ├── 0004_reading_tracker.py
+│       └── 0005_reading_statuses.py
 ├── frontend/
 │   ├── src/
 │   │   ├── App.tsx              route state, book cache, metadata/profiles, notices
@@ -377,7 +378,7 @@ Local-only and git-ignored: `deepseek.md`, `AGENTS.md`, `opencode.jsonc`,
 | Method | Path | Behavior | Success |
 | --- | --- | --- | --- |
 | GET | `/health` | Liveness | 200 `{"status":"ok"}` |
-| GET | `/api/books?search=&author_id=&division_id=&collection=&reading_status=&profile_id=&skip=&limit=` | List/search books (title, author, ISBN, DDC, collection, shelf code partial; collection exact case-insensitive; reading_status/profile_id filter) | 200 / 404 |
+| GET | `/api/books?search=&author_id=&division_id=&collection=&reading_status=&profile_id=&skip=&limit=` | List/search books; `reading_status` accepts `want_to_read`, `reading`, `read`, `on_hold`, `dropped` for the selected profile | 200 / 404 / 422 |
 | POST | `/api/books` | Create book (JSON body) | 201 `BookRead` |
 | GET | `/api/books/{book_id}` | One book | 200 / 404 |
 | PATCH | `/api/books/{book_id}` | Partial update | 200 / 404 / 422 |
@@ -387,7 +388,7 @@ Local-only and git-ignored: `deepseek.md`, `AGENTS.md`, `opencode.jsonc`,
 | GET | `/api/dewey` | Classes nested with divisions (+ display `code`) | 200 |
 | GET | `/api/isbn/{isbn}` | Normalize ISBN, serve cached lookup or fetch Open Library → Google Books; metadata only (not saved) | 200 / 404 / 422 / 502 |
 | GET | `/api/lookup?title=&author=` | Reverse lookup: up to 5 matching editions with ISBNs/covers from Open Library search → Google Books fallback; metadata only (not saved) | 200 / 422 / 502 |
-| PATCH | `/api/books/{book_id}/reading` | Partial reading entry update for `profile_id` (default 1; status/rating/review/notes/dates/pages/copies/read count/shelves); returns updated BookRead | 200 / 404 / 422 |
+| PATCH | `/api/books/{book_id}/reading` | Partial reading entry update for `profile_id` (default 1; status `want_to_read`/`reading`/`read`/`on_hold`/`dropped`, rating, review, notes, dates, pages, copies, read count, shelves); returns updated BookRead | 200 / 404 / 422 |
 | POST | `/api/import/goodreads` | Multipart Goodreads CSV preview (`dry_run=true` default) or confirmed import (`dry_run=false`) for `profile_id`; optional `division_id`, `collection` | 200 / 404 / 413 / 422 |
 | GET | `/api/profiles` | List local profiles (default first, `is_default`) | 200 |
 | POST | `/api/profiles` | Create local profile `{name}` and backfill default reading entries | 201 / 422 |
@@ -447,10 +448,10 @@ Local-only and git-ignored: `deepseek.md`, `AGENTS.md`, `opencode.jsonc`,
 - **Backend gate:** `ruff check .`, `ruff format --check .`, Alembic
   upgrade + `alembic check`, `pytest` (fresh temp DB per test; FK, validation,
   CORS, seed-once, ISBN/provider/cache, shelving/call numbers, reading/shelves/
-  import, reverse title/author lookup, local profiles/isolation/delete scope,
-  migration tests; **72 tests**).
+  statuses/import, reverse title/author lookup, local profiles/isolation/delete
+  scope, migration tests; **74 tests**).
 - **Frontend gate (Node 22.22.2+):** `npm run lint`, `npm run typecheck`,
-  `npm run test` (Vitest/RTL; **54 tests**), `npm run build`.
+  `npm run test` (Vitest/RTL; **56 tests**), `npm run build`.
 - **Live dev smoke:** backend on `127.0.0.1:8000` + `npm run dev`; confirm
   `/api` proxy reaches uvicorn (`/api/dewey` 200, book create/list 201/200).
 - Every PR uses the template, updates roadmap/changelog/docs, and adds a dated

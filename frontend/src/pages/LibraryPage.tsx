@@ -1,10 +1,10 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import type { FormEvent, MouseEvent } from 'react'
-import { errorMessage, isAbortError, listBooks } from '../api'
+import { errorMessage, isAbortError, listBooks, updateReading } from '../api'
 import { AppLink } from '../components/AppLink'
 import { WheelSelector } from '../components/WheelSelector'
 import { sharpCoverUrl } from '../covers'
-import { READING_STATUS_OPTIONS, readingSummary } from '../reading'
+import { isReadingStatus, READING_STATUS_OPTIONS } from '../reading'
 import { COLLECTION_OPTIONS, shelfSummary } from '../shelving'
 import type { Author, Book, BookFilters, DeweyClass, ReadingStatus } from '../types'
 
@@ -32,6 +32,26 @@ const EMPTY_FILTERS: FilterState = {
 }
 // Fetch one extra row to learn whether another page exists without a count endpoint.
 const PAGE_SIZE = 12
+const LIST_STATUS_KEY_PREFIX = 'bookshelf.libraryStatus.'
+
+function readStoredListStatus(profileId: number): string {
+  try {
+    const saved = window.localStorage.getItem(`${LIST_STATUS_KEY_PREFIX}${profileId}`) ?? ''
+    return isReadingStatus(saved) ? saved : ''
+  } catch {
+    return ''
+  }
+}
+
+function storeListStatus(profileId: number, status: string) {
+  try {
+    const key = `${LIST_STATUS_KEY_PREFIX}${profileId}`
+    if (status) window.localStorage.setItem(key, status)
+    else window.localStorage.removeItem(key)
+  } catch {
+    // Storage may be unavailable; the selected list still works in memory.
+  }
+}
 
 function BookCover({ book, lazy = true }: { book: Book; lazy?: boolean }) {
   const [failed, setFailed] = useState(false)
@@ -72,8 +92,13 @@ export function LibraryPage({
   const loadMoreAbortRef = useRef<AbortController | null>(null)
 
   const [searchInput, setSearchInput] = useState('')
-  const [filters, setFilters] = useState<FilterState>(EMPTY_FILTERS)
+  const [filters, setFilters] = useState<FilterState>(() => ({
+    ...EMPTY_FILTERS,
+    readingStatus: readStoredListStatus(profileId),
+  }))
   const [viewMode, setViewMode] = useState<'list' | 'wheel'>('list')
+  const [statusBusyId, setStatusBusyId] = useState<number | null>(null)
+  const [statusError, setStatusError] = useState<string | null>(null)
 
   const apiFilters = useMemo<BookFilters>(
     () => ({
@@ -142,6 +167,9 @@ export function LibraryPage({
     setLoadMoreError(null)
     setBooksLoading(true)
     setBooksError(null)
+    if (next.readingStatus !== filters.readingStatus) {
+      storeListStatus(profileId, next.readingStatus)
+    }
     setFilters(next)
   }
 
@@ -210,6 +238,28 @@ export function LibraryPage({
     }
   }
 
+  async function handleStatusChange(book: Book, status: ReadingStatus) {
+    if (book.reading?.status === status) return
+    setStatusBusyId(book.id)
+    setStatusError(null)
+    try {
+      const updated = await updateReading(book.id, { status }, profileId)
+      if (filters.readingStatus) {
+        // Moving a book out of (or within) the active list: refetch so another
+        // page fills the gap and counts stay accurate.
+        setBooksRetry((count) => count + 1)
+      } else {
+        setBooks((previous) =>
+          previous.map((item) => (item.id === book.id ? updated : item)),
+        )
+      }
+    } catch (error) {
+      setStatusError(errorMessage(error))
+    } finally {
+      setStatusBusyId(null)
+    }
+  }
+
   function handleBookClick(event: MouseEvent<HTMLAnchorElement>, book: Book) {
     // Keep normal open-in-new-tab behavior; for in-app clicks seed the detail cache.
     if (event.button === 0 && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey) {
@@ -229,6 +279,21 @@ export function LibraryPage({
           </p>
         </div>
         <div className="section-controls">
+          <div className="status-list-control">
+            <label htmlFor="filter-reading-status">List</label>
+            <select
+              id="filter-reading-status"
+              value={filters.readingStatus}
+              onChange={(event) => handleFilterChange('readingStatus', event.target.value)}
+            >
+              <option value="">All books</option>
+              {READING_STATUS_OPTIONS.map((option) => (
+                <option key={option.value} value={option.value}>
+                  {option.label}
+                </option>
+              ))}
+            </select>
+          </div>
           <p className="library-count" role="status" aria-live="polite">
             {booksLoading && books.length === 0
               ? 'Loading…'
@@ -326,22 +391,6 @@ export function LibraryPage({
           </select>
         </div>
 
-        <div className="field">
-          <label htmlFor="filter-reading-status">Reading status</label>
-          <select
-            id="filter-reading-status"
-            value={filters.readingStatus}
-            onChange={(event) => handleFilterChange('readingStatus', event.target.value)}
-          >
-            <option value="">All statuses</option>
-            {READING_STATUS_OPTIONS.map((option) => (
-              <option key={option.value} value={option.value}>
-                {option.label}
-              </option>
-            ))}
-          </select>
-        </div>
-
         {hasActiveFilters && (
           <button
             type="button"
@@ -359,6 +408,12 @@ export function LibraryPage({
           <button type="button" className="button button--ghost" onClick={retryBooks}>
             Try again
           </button>
+        </div>
+      )}
+
+      {statusError && (
+        <div className="banner banner--error" role="alert">
+          <span>{statusError}</span>
         </div>
       )}
 
@@ -395,27 +450,49 @@ export function LibraryPage({
           <ul className="book-list" aria-label="Books in your library">
             {books.map((book) => (
               <li key={book.id}>
-                <AppLink
-                  to={`/books/${book.id}`}
-                  className="book-card"
-                  onClick={(event) => handleBookClick(event, book)}
-                >
-                  <BookCover book={book} />
-                  <span className="book-card-body">
-                    <span className="book-card-topline">
-                      <span className="book-card-title">{book.title}</span>
-                      <span className="book-card-year">
-                        {book.date_published ? book.date_published.slice(0, 4) : '—'}
+                <div className="book-card">
+                  <AppLink
+                    to={`/books/${book.id}`}
+                    className="book-card-link"
+                    onClick={(event) => handleBookClick(event, book)}
+                  >
+                    <BookCover book={book} />
+                    <span className="book-card-body">
+                      <span className="book-card-topline">
+                        <span className="book-card-title">{book.title}</span>
+                        <span className="book-card-year">
+                          {book.date_published ? book.date_published.slice(0, 4) : '—'}
+                        </span>
                       </span>
+                      <span className="book-card-author">{book.author.name}</span>
+                      <span className="book-card-meta">{shelfSummary(book)}</span>
+                      {book.synopsis && (
+                        <span className="book-card-synopsis">{book.synopsis}</span>
+                      )}
                     </span>
-                    <span className="book-card-author">{book.author.name}</span>
-                    <span className="book-card-meta">{shelfSummary(book)}</span>
-                    <span className="book-card-reading">{readingSummary(book.reading)}</span>
-                    {book.synopsis && (
-                      <span className="book-card-synopsis">{book.synopsis}</span>
-                    )}
-                  </span>
-                </AppLink>
+                  </AppLink>
+                  <div className="book-card-actions">
+                    <label className="book-status-label" htmlFor={`book-status-${book.id}`}>
+                      Status
+                    </label>
+                    <select
+                      id={`book-status-${book.id}`}
+                      className="book-status-select"
+                      aria-label={`Status for ${book.title}`}
+                      value={book.reading?.status ?? 'want_to_read'}
+                      disabled={statusBusyId === book.id}
+                      onChange={(event) =>
+                        void handleStatusChange(book, event.target.value as ReadingStatus)
+                      }
+                    >
+                      {READING_STATUS_OPTIONS.map((option) => (
+                        <option key={option.value} value={option.value}>
+                          {option.label}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                </div>
               </li>
             ))}
           </ul>

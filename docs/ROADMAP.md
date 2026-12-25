@@ -24,6 +24,7 @@
 | M3.6 | Reverse title/author lookup + visual polish (owner-directed) | `GET /api/lookup` returns matching editions/ISBNs/covers (Open Library search → Google Books fallback) for Add/Edit prefill; 4px sharp radius, flatter UI, wider poster wheel covers | **Done** (2026-12-23) |
 | M4 | Accounts & profiles | Local profiles (no passwords, loopback-safe), profile CRUD, per-profile reading/shelves scope, shared catalogue, profile switcher + `/profiles` | **Done** (2026-12-23) |
 | M4.5 | UI overhaul (owner-directed, post-skeleton) | Editorial reading-room visual system across header/list/toolbar/wheel/detail/forms/import/profiles, square edges everywhere, dark kiosk stage with large poster covers, cover URL sharpener, responsive/a11y polish (ADR 0010/0011) | **Done** (2026-12-24) |
+| M4.6 | MAL-style reading lists (owner-directed) | Five statuses (Want to read, Currently reading, Completed, On hold, Dropped), compact dashboard List dropdown, per-row quick status select, per-profile persistence, migration 0005 (ADR 0012) | **Done** (2026-12-24) |
 | M5 | Library organization polish | Full Dewey call numbers/sections, home location/shelf, cover uploads/local cache, stats, backup/restore, release/ops docs | Approved |
 
 ## M0 — Foundation (Done 2026-12-21)
@@ -339,6 +340,41 @@ overhaul so it looks genuinely good rather than merely functional.
 - Guardrail: visual/polish work only; no backend/API/schema changes were made
   in this pass.
 
+## M4.6 — MAL-style reading lists (Done 2026-12-24, owner-directed)
+
+**Goal:** make want-to-read/completed/planning/currently-reading lists behave
+like MyAnimeList, selectable from the main dashboard and remembered per
+profile.
+
+- [x] Five statuses shared across DB/API/UI (ADR 0012): `want_to_read`
+  (Want to read / planning), `reading` (Currently reading), `read`
+  (Completed; stored value unchanged for compatibility), `on_hold` (On hold),
+  `dropped` (Dropped). Migration `0005_reading_statuses` batch-recreates
+  `ck_reading_entries_status` (downgrade folds new statuses to want_to_read),
+  preserving existing rows; Goodreads import mapping unchanged.
+- [x] Main dashboard controls: compact **List** dropdown in library header
+  controls (All books + five statuses) replaces the wide toolbar status field;
+  filters list/wheel via `reading_status` + active `profile_id`; chosen list
+  remembered per profile in `localStorage` (`bookshelf.libraryStatus.<id>`).
+  Each catalogue row gets a compact status `<select>` (outside the book link)
+  calling `PATCH reading` for the active profile, updating locally or
+  refetching when a status list is active; disabled while saving with inline
+  alert on error. Duplicate row summary tag removed.
+- [x] Per-account persistence: reading status lives in `reading_entries`
+  scoped by `profile_id`; List label shows `Completed` for `read`, detail shows
+  `Completed · rating`.
+- [x] Tests/docs: **74 backend tests** (+2: new statuses/filter + 0005 upgrade
+  test) and **56 frontend tests / 8 files** (+2 App tests: dashboard quick
+  status + List filter persistence; reading helper assertions updated); build
+  `index-rC4v6OIj.js` 275.32 kB (82.48 kB gzip) /
+  `index-DbW3dyOi.css` 27.45 kB (6.42 kB gzip); Alembic check clean at
+  `0005_reading_statuses`; browser smoke at 449×528 (List select 148×38,
+  row select 156×36, no overflow, zero console warnings); review
+  `docs/reviews/2026-12-24-mal-reading-statuses-review.md`; ADR 0012.
+- [ ] Follow-ups: optional Goodreads shelf→on_hold mapping, per-list counts,
+  cross-device view preference with auth, wheel quick-status editing, owner
+  desktop visual review.
+
 ## M5 — Library organization polish & release (Approved)
 
 - [x] Full Dewey call number (`dewey_number`), local collection and shelf call
@@ -363,3 +399,4 @@ overhaul so it looks genuinely good rather than merely functional.
 | 2026-12-23 | M4 implemented with local profiles (no passwords, loopback-safe, ADR 0009) and per-profile reading/shelf scope; owner also directed a future UI overhaul once the skeleton is done, slotted as M4.5. | Owner prompt ("slot in roadmap. Then continue") |
 | 2026-12-24 | M4.5 UI overhaul implemented (ADR 0010 editorial reading-room system across all pages, dark kiosk stage, a11y skip link/active nav, mobile browser smoke) after owner "merged, verify. Then explain what's next... and continue." | Owner prompt |
 | 2026-12-24 | M4.5 owner feedback: books blurry/small, remove border-radius. Implemented square edges everywhere, larger covers (list/detail/wheel/forms), and `sharpCoverUrl` provider URL upgrade (ADR 0011). | Owner prompt |
+| 2026-12-24 | M4.6 MAL-style reading lists added from owner prompt: five statuses (Want to read, Currently reading, Completed, On hold, Dropped), compact List dropdown on main dashboard, per-row quick status select, remembered per profile; migration 0005 (ADR 0012). | Owner prompt |

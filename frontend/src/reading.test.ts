@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest'
-import { parseShelvesInput, readingStatusLabel, readingSummary, shelvesToInput } from './reading'
+import {
+  isReadingStatus,
+  parseShelvesInput,
+  readingStatusLabel,
+  readingSummary,
+  shelvesToInput,
+} from './reading'
 
 describe('reading helpers', () => {
   it('parses and de-duplicates shelf input', () => {
@@ -13,6 +19,11 @@ describe('reading helpers', () => {
 
   it('formats status labels and summaries', () => {
     expect(readingStatusLabel('reading')).toBe('Currently reading')
+    expect(readingStatusLabel('read')).toBe('Completed')
+    expect(readingStatusLabel('on_hold')).toBe('On hold')
+    expect(readingStatusLabel('dropped')).toBe('Dropped')
+    expect(isReadingStatus('on_hold')).toBe(true)
+    expect(isReadingStatus('finished')).toBe(false)
     expect(readingSummary(null)).toBe('Want to read')
     expect(
       readingSummary({
@@ -29,6 +40,6 @@ describe('reading helpers', () => {
         shelves: [],
         updated_at: null,
       }),
-    ).toBe('Read · 4/5')
+    ).toBe('Completed · 4/5')
   })
 })

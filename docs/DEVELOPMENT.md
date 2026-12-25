@@ -47,7 +47,7 @@ Copy `.env.example` to `.env` only if you want to change backend defaults
 | `alembic history` | Show migration revisions (`0001_baseline`, `0002_isbn_covers`, ...) |
 | `ruff check .` | Lint Python |
 | `ruff format --check .` | Verify formatting (use `ruff format .` to apply) |
-| `pytest` | Run all backend tests (72 tests; fresh temp DB per test) |
+| `pytest` | Run all backend tests (74 tests; fresh temp DB per test) |
 | `python scripts/migrate_legacy_db.py old.db --output bookshelf.db` | One-time import from the original single-file DB schema |
 
 Open <http://127.0.0.1:8000/docs> for Swagger UI or `/redoc` for ReDoc.
@@ -59,7 +59,7 @@ Open <http://127.0.0.1:8000/docs> for Swagger UI or `/redoc` for ReDoc.
 | `npm run dev` | Vite dev server at <http://localhost:5173>, proxies `/api` → `http://127.0.0.1:8000` |
 | `npm run lint` | oxlint |
 | `npm run typecheck` | `tsc --noEmit` in strict mode |
-| `npm run test` | Vitest + Testing Library (54 tests) |
+| `npm run test` | Vitest + Testing Library (56 tests) |
 | `npm run test:watch` | Vitest in watch mode |
 | `npm run build` | Type-check + production build into `frontend/dist/` (ignored) |
 | `npm run preview` | Preview the built `dist/` (uses its own server; API proxy is configured only for dev) |
@@ -120,7 +120,9 @@ browser/axe pass remain follow-ups before release.
 
 ### Routed URLs (M2.6+)
 
-- `/` — library list with search/filters/Load more
+- `/` — library list with compact **List** status dropdown (All books, Want to
+  read, Currently reading, Completed, On hold, Dropped), quick per-row status
+  select, search/author/Dewey/collection filters, Load more / Wheel
 - `/books/new` - add form (ISBN lookup, title/author edition lookup, cover preview, DDC/collection/shelf code)
 - `/books/:id` - book detail (deep links fetch `GET /api/books/{id}`)
 - `/books/:id/edit` - edit form
@@ -188,6 +190,9 @@ Alembic lives in `migrations/` with revisions:
 - `0004_reading_tracker` — profiles (default Owner), shelves, reading entries,
   reading-entry shelves join, `books.goodreads_book_id`; backfills a reading
   entry for every existing book
+- `0005_reading_statuses` — expands the reading-entry status CHECK constraint
+  to `want_to_read`, `reading`, `read`, `on_hold`, `dropped` via SQLite batch
+  table recreation (downgrade folds `on_hold`/`dropped` to `want_to_read`)
 
 `uvicorn`/`TestClient` startup calls `app.migrations.run_migrations()`. For a
 brand-new file it runs all revisions; for an existing M1 database without
@@ -232,9 +237,23 @@ blank), 502 only when both providers fail. See
 - `GET /api/profiles`, `POST /api/profiles` `{name}`, `PATCH
   /api/profiles/{id}` `{name}`, and `DELETE /api/profiles/{id}` manage local
   profiles. Duplicate names are rejected ignoring case (422); deleting the
-  default profile returns 409. No migration was added in M4 because M3's
+  default profile returns 409. M4 added no migration because M3's
   `0004_reading_tracker` already created profiles/shelves/reading entries.
   See `docs/decisions/0009-local-profiles.md`.
+
+### MAL-style reading lists (M4.6+)
+
+Reading statuses are MAL-like and stored per profile: `want_to_read`
+("Want to read" / planning), `reading` ("Currently reading"), `read`
+("Completed"; stored value kept), `on_hold` ("On hold") and `dropped`
+("Dropped"). On the main dashboard, the compact **List** dropdown filters the
+library/wheel by status and is remembered per profile in
+`localStorage` (`bookshelf.libraryStatus.<profileId>`); each list row's
+**Status** select saves immediately with `PATCH
+/api/books/{id}/reading?profile_id=...` and refreshes a filtered list when
+needed. Error shows in an inline alert. Migration `0005_reading_statuses`
+updates the DB CHECK constraint (tested upgrade preserving existing rows); see
+`docs/decisions/0012-mal-reading-lists.md`.
 
 ## 6. Verification expectations
 

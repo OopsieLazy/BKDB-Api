@@ -9,7 +9,9 @@ Goodreads replacement.
 - **Dewey Decimal home library tracker** — organize books by DDC class and
   division (full call number, sections, and shelf/location in M5).
 - **Reading tracker** — read/not-read checklist, reading status, ratings,
-  reviews, shelves/tags, and reading dates (M3).
+  reviews, shelves/tags, reading dates, and MAL-style status lists (Want to
+  read, Currently reading, Completed, On hold, Dropped) with quick status
+  selects on the main dashboard (M3/M4.6).
 - **ISBN metadata & covers** — look up Open Library / Google Books by ISBN to
   prefill title, author, date, publisher, pages, synopsis, and cover (M2.5), or
   search by title + author to pick matching editions with ISBNs/covers (M3.6).
@@ -61,6 +63,10 @@ Goodreads replacement.
   cards, ledger detail/form styling, square edges everywhere and sharper
   provider cover URLs; 54 frontend tests, browser smoke clean; owner desktop
   visual review still welcome). ADR 0010/0011.
+- **M4.6 MAL-style reading lists** — Done (five per-profile statuses: Want to
+  read, Currently reading, Completed, On hold, Dropped; compact List dropdown
+  on the main dashboard, quick status select per book row, migration 0005,
+  remembered per profile; 74 backend + 56 frontend tests). ADR 0012.
 - **M5 Library organization polish & release** — approved next milestone:
   home location/shelf/box, tags, cover upload/local cache, backup/restore and
   export, stats/dashboard, fuller indexing/multiple copies, performance +

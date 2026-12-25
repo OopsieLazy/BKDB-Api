@@ -10,6 +10,14 @@ versioned releases.
 
 ### Added
 
+- MAL-style reading lists (M4.6): migration `0005_reading_statuses` expands
+  reading statuses to `want_to_read` (Want to read), `reading` (Currently
+  reading), `read` (Completed; stored value kept for compatibility), `on_hold`
+  (On hold) and `dropped` (Dropped). Main dashboard gets a compact **List**
+  dropdown (All books + five statuses, remembered per profile in
+  `localStorage`) replacing the wide toolbar field, plus a quick status select
+  on every catalogue row that persists through `PATCH reading` for the active
+  profile; filters and detail labels updated. ADR 0012.
 - Project foundation: contributor guide, coding-style guide, architecture
   notes, roadmap, ADR template and first ADR, PR template, CI workflow, editor
   config, and local-only AI operating rules/skills.
@@ -74,6 +82,9 @@ versioned releases.
 
 ### Changed
 
+- Reading status label `Read` is now shown as `Completed` (stored value stays
+  `read`); list rows show the status dropdown instead of a duplicate summary
+  tag. Goodreads CSV import continues mapping its three exclusive shelves.
 - M4.5 owner feedback (ADR 0011): removed all border rounding for square edges
   everywhere (including brand mark); enlarged covers across the catalogue
   list (6×9rem desktop), detail hero (11×16.5rem), wheel cards (up to 19rem on

@@ -19,7 +19,7 @@ from app import crud
 from app.database import get_db
 from app.models import Book
 from app.routers.profiles import ProfileId
-from app.schemas import BookCreate, BookRead, BookUpdate
+from app.schemas import READING_STATUSES, BookCreate, BookRead, BookUpdate
 
 router = APIRouter(prefix="/books", tags=["books"])
 
@@ -85,16 +85,16 @@ def list_books(
     ] = None,
     reading_status: Annotated[
         str | None,
-        Query(description="Reading status: want_to_read, reading, or read"),
+        Query(description="Reading status: want_to_read, reading, read, on_hold, or dropped"),
     ] = None,
     skip: Annotated[int, Query(ge=0)] = 0,
     limit: Annotated[int, Query(ge=1, le=200)] = 50,
 ):
     """Search/filter the library; returns a list sorted by title then id."""
-    if reading_status not in (None, "want_to_read", "reading", "read"):
+    if reading_status not in (None, *READING_STATUSES):
         raise HTTPException(
             status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
-            detail="reading_status must be want_to_read, reading, or read",
+            detail=("reading_status must be one of: " + ", ".join(READING_STATUSES)),
         )
     books = crud.list_books(
         db,

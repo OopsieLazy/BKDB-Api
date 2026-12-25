@@ -672,6 +672,31 @@ input[type='file']::file-selector-button:hover {
   flex-wrap: wrap;
 }
 
+.status-list-control {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.status-list-control label {
+  color: var(--muted);
+  font-size: 0.63rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.status-list-control select {
+  width: auto;
+  min-width: 9.25rem;
+  min-height: 2.35rem;
+  height: 2.35rem;
+  padding: 0.25rem 1.85rem 0.25rem 0.55rem;
+  background-color: var(--surface);
+  font-size: 0.79rem;
+  font-weight: 650;
+}
+
 .library-count {
   padding: 0.28rem 0.55rem;
   border: 1px solid var(--line);
@@ -722,7 +747,7 @@ input[type='file']::file-selector-button:hover {
 
 .toolbar {
   display: grid;
-  grid-template-columns: minmax(0, 1.55fr) repeat(4, minmax(0, 1fr));
+  grid-template-columns: minmax(0, 1.6fr) repeat(3, minmax(0, 1fr));
   gap: 0.8rem;
   align-items: end;
   margin-bottom: 1rem;
@@ -848,15 +873,51 @@ input[type='file']::file-selector-button:hover {
 .book-card {
   display: flex;
   width: 100%;
-  gap: 1.45rem;
   align-items: flex-start;
+  gap: 1.25rem;
   padding: 1.15rem 1.25rem 1.15rem 3.3rem;
   color: inherit;
   text-align: left;
-  text-decoration: none;
   background: transparent;
   border: 0;
   transition: background-color 140ms ease;
+}
+
+.book-card-link {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  align-items: flex-start;
+  gap: 1.45rem;
+  color: inherit;
+  text-decoration: none;
+}
+
+.book-card-actions {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 0.25rem;
+  padding-top: 0.1rem;
+}
+
+.book-status-label {
+  color: var(--muted);
+  font-size: 0.6rem;
+  font-weight: 700;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+}
+
+.book-status-select {
+  width: 10rem;
+  min-height: 2.25rem;
+  padding: 0.25rem 0.45rem 0.25rem 0.5rem;
+  padding-right: 1.8rem;
+  background-color: var(--surface);
+  font-size: 0.78rem;
+  font-weight: 650;
 }
 
 .book-card:hover {
@@ -933,21 +994,6 @@ input[type='file']::file-selector-button:hover {
   margin-top: 0.2rem;
   color: var(--gold);
   font-size: 0.74rem;
-  font-weight: 700;
-  letter-spacing: 0.045em;
-  text-transform: uppercase;
-}
-
-.book-card-reading {
-  align-self: flex-start;
-  display: inline-flex;
-  align-items: center;
-  margin-top: 0.4rem;
-  padding: 0.16rem 0.46rem;
-  border: 1px solid var(--line-strong);
-  background: var(--surface-muted);
-  color: var(--ink-soft);
-  font-size: 0.7rem;
   font-weight: 700;
   letter-spacing: 0.045em;
   text-transform: uppercase;
@@ -1834,8 +1880,27 @@ input[type='file']::file-selector-button:hover {
   }
 
   .book-card {
-    gap: 0.95rem;
+    flex-wrap: wrap;
+    gap: 0.65rem;
     padding: 0.85rem 0.7rem;
+  }
+
+  .book-card-link {
+    flex-basis: 100%;
+    gap: 0.95rem;
+  }
+
+  .book-card-actions {
+    flex-direction: row;
+    align-items: center;
+    justify-content: flex-start;
+    width: 100%;
+    padding-left: calc(4.2rem + 0.95rem);
+  }
+
+  .book-status-select {
+    width: auto;
+    min-width: 9.75rem;
   }
 
   .book-cover {

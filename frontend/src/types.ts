@@ -1,6 +1,11 @@
 /** Shared shapes for the Bookshelf API (mirrors app/schemas.py). */
 
-export type ReadingStatus = 'want_to_read' | 'reading' | 'read'
+export type ReadingStatus =
+  | 'want_to_read'
+  | 'reading'
+  | 'read'
+  | 'on_hold'
+  | 'dropped'
 
 export interface Reading {
   status: ReadingStatus

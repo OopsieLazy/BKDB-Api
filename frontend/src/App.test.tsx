@@ -348,13 +348,54 @@ describe('Bookshelf App with routed pages', () => {
       ),
     )
 
-    await user.selectOptions(screen.getByLabelText('Reading status'), 'read')
+    await user.selectOptions(screen.getByLabelText('List'), 'read')
     await waitFor(() =>
       expect(mockedListBooks).toHaveBeenLastCalledWith(
         expect.objectContaining({ reading_status: 'read' }),
         expect.anything(),
       ),
     )
+  })
+
+  it('changes a book status from the main dashboard and saves it per profile', async () => {
+    const user = userEvent.setup()
+    const paused = { ...joy, reading: makeReading({ status: 'on_hold' }) }
+    mockedUpdateReading.mockResolvedValue(paused)
+    render(<App />)
+
+    const statusSelect = await screen.findByLabelText('Status for The Joy of x')
+    expect(statusSelect).toHaveValue('want_to_read')
+    expect(
+      within(statusSelect)
+        .getAllByRole('option')
+        .map((option) => option.textContent),
+    ).toEqual(['Want to read', 'Currently reading', 'Completed', 'On hold', 'Dropped'])
+
+    await user.selectOptions(statusSelect, 'on_hold')
+    await waitFor(() =>
+      expect(mockedUpdateReading).toHaveBeenCalledWith(1, { status: 'on_hold' }, 1),
+    )
+    await waitFor(() =>
+      expect(screen.getByLabelText('Status for The Joy of x')).toHaveValue('on_hold'),
+    )
+  })
+
+  it('filters the dashboard by MAL-style list and remembers it per profile', async () => {
+    const user = userEvent.setup()
+    render(<App />)
+    await screen.findByRole('link', { name: /The Joy of x/ })
+
+    const listSelect = screen.getByLabelText('List')
+    expect(listSelect).toHaveValue('')
+    await user.selectOptions(listSelect, 'dropped')
+    await waitFor(() =>
+      expect(mockedListBooks).toHaveBeenLastCalledWith(
+        expect.objectContaining({ reading_status: 'dropped', profile_id: 1 }),
+        expect.anything(),
+      ),
+    )
+    expect(listSelect).toHaveValue('dropped')
+    expect(window.localStorage.getItem('bookshelf.libraryStatus.1')).toBe('dropped')
   })
 
   it('navigates to /books/new, validates, creates a book, and opens its page', async () => {
@@ -648,7 +689,7 @@ describe('Bookshelf App with routed pages', () => {
     expect(window.location.pathname).toBe('/books/1')
     expect(screen.getByText('Updated reading for “The Joy of x”.')).toBeInTheDocument()
     const detail = screen.getByRole('article')
-    expect(within(detail).getByText('Read · 5/5')).toBeInTheDocument()
+    expect(within(detail).getByText('Completed · 5/5')).toBeInTheDocument()
     expect(within(detail).getByText('Shelves: favorites')).toBeInTheDocument()
     expect(within(detail).getByText('Loved it.')).toBeInTheDocument()
   })
