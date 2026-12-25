@@ -42,7 +42,7 @@ from app.covers import FILENAME_RE, MAX_COVER_BYTES  # noqa: E402
 
 MAX_DATABASE_BYTES = 200 * 1024 * 1024
 MAX_MANIFEST_BYTES = 1024 * 1024
-REQUIRED_TABLES = {"books", "alembic_version"}
+REQUIRED_TABLES = {"books", "reading_entries", "alembic_version"}
 
 
 @dataclass

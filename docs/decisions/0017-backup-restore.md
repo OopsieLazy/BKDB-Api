@@ -39,7 +39,7 @@ requests would be risky; restoring should be an explicit offline operation.
     paths, or other files); manifest format checked; caps manifest 1 MB,
     DB 200 MB, each cover 2 MB;
   - validates SQLite snapshot (`PRAGMA integrity_check`, required tables
-    `books`/`alembic_version`) before touching target paths;
+    `books`/`reading_entries`/`alembic_version`) before touching target paths;
   - refuses existing database or non-empty covers directory without `--force`;
   - with `--force`, copies existing DB to
     `<name>.pre-restore-<timestamp>.bak` and covers dir to
@@ -80,8 +80,11 @@ requests would be risky; restoring should be an explicit offline operation.
 
 - Backend: **87 tests passed** (+3: archive manifest/snapshot/cover check,
   restore round-trip + refusal + forced safety copies, unsafe/invalid archive
-  rejection); ruff check/format clean (101 files); `pip_audit` clean; Alembic
-  check unchanged at `0007_tags`.
+  rejection); ruff check/format clean (103 files); `pip_audit` clean; Alembic
+  check unchanged at `0007_tags`. CLI `main()` smoke as a subprocess in a temp
+  dir: restore exit 0, existing-target refusal exit 1, `--force` exit 0 with
+  pre-restore DB copy; this caught missing `reading_entries` in
+  `REQUIRED_TABLES`, now included.
 - Frontend: **8 files, 63 tests passed** (Profiles page backup link assertion);
   lint/typecheck/build/audit clean; build `index-CHqZhXE6.js` 280.12 kB
   (83.57 kB gzip), `index-BodwsYLE.css` 29.82 kB (6.80 kB gzip).
