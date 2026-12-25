@@ -62,9 +62,9 @@ single-user library.
 | Item | Value |
 | --- | --- |
 | Stack | React 19, Vite 8, strict TypeScript, plain CSS custom-property tokens |
-| Tests | Vitest + Testing Library + jsdom (7 files, 50 tests; Node 22.22.2+) |
+| Tests | Vitest + Testing Library + jsdom (8 files, 54 tests; Node 22.22.2+) |
 | Lint | oxlint (clean, zero warnings) |
-| Build (M4.5) | 82.04 KB gzip JS (`index-B_uVvvn4.js`), 6.38 KB gzip CSS (`index-CL4wtFk7.css`), 0.38 KB gzip HTML |
+| Build (M4.5) | 82.21 KB gzip JS (`index-D2nvDpxh.js`), 6.31 KB gzip CSS (`index-BaygA0P4.css`), 0.38 KB gzip HTML |
 | Dev transport | `npm run dev` at `localhost:5173`; `vite.config.ts` proxies `/api` → `http://127.0.0.1:8000` |
 
 Responsibilities and files:
@@ -73,6 +73,7 @@ Responsibilities and files:
 | --- | --- |
 | `src/api.ts` | Sole fetch layer: `/api` base, JSON headers, query strings, 204 handling, FastAPI string/array error normalization, network/abort handling, typed methods (`listBooks`, `getBook`, `createBook`, `updateBook`, `deleteBook`, `listAuthors`, `listDewey`, `listProfiles`, `createProfile`, `updateProfile`, `deleteProfile`, `lookupIsbn`, `lookupBooksByTitleAuthor`, reading/import helpers); profile-scoped calls pass `profile_id` |
 | `src/types.ts` | TypeScript API shapes mirroring `app/schemas.py` (`Book`, `Author`, `Division`, `DeweyClass`, `BookInput`, `BookFilters`, `IsbnLookup`, `BookLookupCandidate`, `Reading`, `Profile`) |
+| `src/covers.ts` | `sharpCoverUrl`: upgrades provider cover URLs for display (Open Library S/M→L, Google Books http→https and zoom 1/2→3) without changing stored data |
 | `src/wheel.ts` | Circular offset/wrap helpers and visible-wheel index window for the kiosk selector |
 | `src/components/WheelSelector.tsx` | Dependency-free 3D cover wheel: drag/inertia/snap, keyboard/Previous/Next/Open, live selected panel, cover fallback |
 | `src/shelving.ts` | Collection options, editable call-code suggestion (`YA SHU`/`FIC SHU`), DDC→division mapping, list shelf summary (`YA Fiction · YA SHU · DDC 813.6`) |
@@ -84,7 +85,7 @@ Responsibilities and files:
 | `src/App.tsx` | Route state/popstate, metadata/profile loading, active local profile in `localStorage`, session `Map` book cache (cleared on profile switch; seeded on open/create/update, forgotten on delete), notice, skip link + full-width sticky header with profile switcher/`aria-current` links |
 | `src/components/BookForm.tsx` | Shared Add/Edit form: ISBN lookup/prefill/cover preview; title/author edition finder (`Find editions…`, candidate rows, choose edition prefills cover/ISBN); required title/author/division; optional strict Dewey number, Collection select, Shelf call number + Suggest call code, date/pages/publisher/synopsis; mirrored DDC/division and shelf-code validation; inline errors, server error alert, disabled saving state |
 | `src/components/BookDetail.tsx` | Detail view with cover hero/fallback, editorial title/author, rule-bounded metadata ledger, tinted reading band/shelves/review + Update reading link, serif synopsis, Edit link, two-step confirmed Delete, delete error display |
-| `src/styles.css` | Editorial reading-room design system (ADR 0010): parchment/forest/gold tokens, **one tight 4px `--radius` token**, flat list rows with CSS catalogue numbers, print-shadow covers, dark spotlight 3D wheel stage with poster cards, gold-left callout blocks, focus rings, responsive 980/720/560 breakpoints, AA-oriented contrast, reduced-motion rule |
+| `src/styles.css` | Editorial reading-room design system (ADR 0010/0011): parchment/forest/gold tokens, **square edges everywhere (no border-radius)**, flat list rows with CSS catalogue numbers and large 6×9rem covers, dark spotlight 3D wheel stage with large poster cards, gold-left callout blocks, focus rings, responsive 980/720/560 breakpoints, AA-oriented contrast, reduced-motion rule |
 | `src/test/setup.ts` | jest-dom matchers + Testing Library cleanup for Vitest |
 | `src/api.test.ts`, `src/App.test.tsx` | API client tests (mocked fetch) and UI behavior/integration tests (mocked API module) |
 | `vite.config.ts` | React plugin, dev proxy, Vitest jsdom setup |
@@ -449,7 +450,7 @@ Local-only and git-ignored: `deepseek.md`, `AGENTS.md`, `opencode.jsonc`,
   import, reverse title/author lookup, local profiles/isolation/delete scope,
   migration tests; **72 tests**).
 - **Frontend gate (Node 22.22.2+):** `npm run lint`, `npm run typecheck`,
-  `npm run test` (Vitest/RTL; **50 tests**), `npm run build`.
+  `npm run test` (Vitest/RTL; **54 tests**), `npm run build`.
 - **Live dev smoke:** backend on `127.0.0.1:8000` + `npm run dev`; confirm
   `/api` proxy reaches uvicorn (`/api/dewey` 200, book create/list 201/200).
 - Every PR uses the template, updates roadmap/changelog/docs, and adds a dated

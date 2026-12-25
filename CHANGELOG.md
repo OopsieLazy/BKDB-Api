@@ -74,6 +74,12 @@ versioned releases.
 
 ### Changed
 
+- M4.5 owner feedback (ADR 0011): removed all border rounding for square edges
+  everywhere (including brand mark); enlarged covers across the catalogue
+  list (6×9rem desktop), detail hero (11×16.5rem), wheel cards (up to 19rem on
+  a 35rem spotlight stage) and forms; added `sharpCoverUrl` display helper to
+  upgrade Open Library S/M→L and Google Books http/zoom=1|2 thumbnails to
+  https/zoom=3 without changing stored URLs.
 - UI overhaul (M4.5): editorial reading-room visual system across the app —
   parchment/forest/gold palette, serif display hierarchy, full-width sticky
   header with centered column and mobile static header, skip link +

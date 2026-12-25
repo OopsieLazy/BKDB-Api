@@ -23,7 +23,7 @@
 | M3.5 | Kiosk wheel selector (owner-directed) | Library List \| Wheel toggle; wrap-around 3D cover ring, drag/inertia/snap, keyboard/buttons, center-select/open, all filtered books up to 200 | **Done** (2026-12-23) |
 | M3.6 | Reverse title/author lookup + visual polish (owner-directed) | `GET /api/lookup` returns matching editions/ISBNs/covers (Open Library search → Google Books fallback) for Add/Edit prefill; 4px sharp radius, flatter UI, wider poster wheel covers | **Done** (2026-12-23) |
 | M4 | Accounts & profiles | Local profiles (no passwords, loopback-safe), profile CRUD, per-profile reading/shelves scope, shared catalogue, profile switcher + `/profiles` | **Done** (2026-12-23) |
-| M4.5 | UI overhaul (owner-directed, post-skeleton) | Editorial reading-room visual system across header/list/toolbar/wheel/detail/forms/import/profiles, sharp 4px edges, dark kiosk stage, responsive/a11y polish (ADR 0010) | **Done** (2026-12-24) |
+| M4.5 | UI overhaul (owner-directed, post-skeleton) | Editorial reading-room visual system across header/list/toolbar/wheel/detail/forms/import/profiles, square edges everywhere, dark kiosk stage with large poster covers, cover URL sharpener, responsive/a11y polish (ADR 0010/0011) | **Done** (2026-12-24) |
 | M5 | Library organization polish | Full Dewey call numbers/sections, home location/shelf, cover uploads/local cache, stats, backup/restore, release/ops docs | Approved |
 
 ## M0 — Foundation (Done 2026-12-21)
@@ -300,8 +300,9 @@ overhaul so it looks genuinely good rather than merely functional.
   look good, slot in roadmap."
 - [x] ADR 0010 editorial reading-room visual system: parchment/forest/gold
   palette, serif display + sans data type, full-width sticky header with
-  centered inner column (static on phones), single 4px radius token, no
-  framework/remote fonts/runtime JS effects.
+  centered inner column (static on phones), square edges everywhere after
+  owner follow-up (ADR 0011 removed rounding), no framework/remote fonts/
+  runtime JS effects.
 - [x] Full visual pass: editorial library heading+subtitle, ledger toolbar
   (5→2→1 columns), flat catalogue list with CSS counter numbers, gold hover
   edge, print-shadow cover thumbnails, tracked metadata and sharp reading
@@ -320,6 +321,18 @@ overhaul so it looks genuinely good rather than merely functional.
   `/profiles`, `/books/new` (no console warnings/errors, no horizontal
   overflow, wheel bounds checked); backend unchanged (72 tests); review
   `docs/reviews/2026-12-24-m4.5-ui-overhaul-review.md`.
+- [x] Owner follow-up (ADR 0011): removed all border-radius/`--radius`
+  (square edges everywhere, brand mark square too); enlarged covers — list
+  6×9rem desktop / 4.2×6.3rem phone, detail 11×16.5rem, wheel cards
+  `clamp(12.5rem, 30vw, 19rem)` with 35rem stage and larger neighbors; added
+  `src/covers.ts` `sharpCoverUrl` (Open Library S/M→L, Google Books
+  http→https + zoom 1/2→3) used across list/wheel/detail/forms; **8 test files,
+  54 tests** (4 covers-helper tests + wheel drag spacing update), build
+  `index-D2nvDpxh.js` 274.11 kB (82.21 kB gzip) / `index-BaygA0P4.css` 26.65 kB
+  (6.31 kB gzip); browser smoke confirmed computed radius `0px`, list cover
+  67×101 mobile/96×144 desktop token, wheel stage 425×424 + center card 184×303
+  on 449 viewport; review
+  `docs/reviews/2026-12-24-m4.5-square-corners-covers-review.md`.
 - [ ] Follow-ups: owner desktop visual review/tweaks after merge; full
   desktop/tablet + axe/keyboard browser pass (M5); optional visual regression
   screenshots when a browser runner is adopted.
@@ -349,3 +362,4 @@ overhaul so it looks genuinely good rather than merely functional.
 | 2026-12-23 | M3.6 reverse title/author lookup + visual polish added from owner prompt ("name and author, get isbn for cover?", less bubbly UI, 2–6px edges, wider poster-like wheel covers). | Owner prompt |
 | 2026-12-23 | M4 implemented with local profiles (no passwords, loopback-safe, ADR 0009) and per-profile reading/shelf scope; owner also directed a future UI overhaul once the skeleton is done, slotted as M4.5. | Owner prompt ("slot in roadmap. Then continue") |
 | 2026-12-24 | M4.5 UI overhaul implemented (ADR 0010 editorial reading-room system across all pages, dark kiosk stage, a11y skip link/active nav, mobile browser smoke) after owner "merged, verify. Then explain what's next... and continue." | Owner prompt |
+| 2026-12-24 | M4.5 owner feedback: books blurry/small, remove border-radius. Implemented square edges everywhere, larger covers (list/detail/wheel/forms), and `sharpCoverUrl` provider URL upgrade (ADR 0011). | Owner prompt |
