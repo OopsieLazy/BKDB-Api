@@ -417,8 +417,16 @@ all durable library data and core exports/backups exist and are tested.
   (6.71 kB gzip); browser smoke `/books/new` fields + migration 0005→0006.
 - [ ] Optional Dewey section seed support with attribution/licensing note;
   multiple copies/location semantics clarified.
-- [ ] Tags (library-level tags separate from per-profile reading shelves),
-  cover upload/local cache with size/type validation, backup/restore and export.
+- [x] **M5.2 Shared library tags (done 2026-12-24, ADR 0015):** migration
+  `0007_tags` adds `tags`/`book_tags`; BookCreate/Update `tags` list validated
+  (trim/dedupe case-insensitive, <=40 chars, <=30; 422), BookRead `tags`;
+  `GET /api/books?tag=` filter + tag-aware search; `GET /api/tags` used tags;
+  BookForm Tags input + BookDetail Tags + LibraryPage Tag filter; **80 backend
+  tests / 61 frontend tests**; build `index-Bs2dN1co.js` 278.55 kB (83.15 kB
+  gzip) / `index-CSLgt8Cn.css` 29.21 kB (6.71 kB gzip).**
+- [ ] Cover upload/local cache with size/type validation; backup/restore and
+  export; optional Dewey section seed/multiple copies; tag cleanup/rename
+  follow-ups.
 - [ ] Keep active docs/tests/build evidence updated per increment; no release
   tagging in M5.
 
@@ -442,9 +450,12 @@ skeleton, not this rebuild.
 
 ## M7 — Release hardening, hosting & ops (Approved)
 
+- **Hosting target (owner 2026-12-24):** LAN hosting on an always-on station
+  PC. Real authentication/session ADR is required before exposing profiles
+  beyond loopback on the LAN (current local profiles are not auth).
 - [ ] Performance + full accessibility/axe audit, dependency audit, CI/release
-  workflow, tag/artifacts; hosting/deployment docs + SPA fallback; backup/
-  restore runbook; auth ADR before any LAN/internet exposure.
+  workflow, tag/artifacts; station-PC LAN hosting/deployment docs + SPA
+  fallback; backup/restore runbook; auth ADR before any LAN/internet exposure.
 - [ ] Release checklist/tag; CHANGELOG and docs finalized; owner sign-off.
 
 ## Approval log
@@ -464,3 +475,10 @@ skeleton, not this rebuild.
 | 2026-12-24 | M4.6 MAL-style reading lists added from owner prompt: five statuses (Want to read, Currently reading, Completed, On hold, Dropped), compact List dropdown on main dashboard, per-row quick status select, remembered per profile; migration 0005 (ADR 0012). | Owner prompt |
 | 2026-12-24 | M4.7 True list view added from owner prompt ("true list, with no covers, just pure slim height boxes with text"): third view toggle with text-only slim status rows, no covers (ADR 0013). | Owner prompt |
 | 2026-12-24 | Roadmap restructured before skeleton close: M5 = library organization/data completeness (In progress), M6 = full UI rebuild/UX polish (owner-directed expected longest phase), M7 = release hardening/hosting/ops; release moved after M6. | Owner prompt |
+| 2026-12-24 | Owner approvals/housekeeping: delete stale merged remote branches + auto-delete head branches (enabled; 12 branches removed); LAN hosting target is always-on station PC (auth ADR required before LAN exposure); docs numbering sweep (old M5 refs map to M6/M7; covers/location/tags remain M5). | Owner prompt ("1. yes 2. yes 3. can lan host on station pc always on 4. update") |
+
+> **Milestone numbering note (2026-12-24):** earlier dated ADRs/reviews that
+> refer to "M5" for browser/axe/a11y passes, hosting, or release now map to
+> **M6 (UI rebuild/UX polish)** and **M7 (release hardening/hosting/ops)**;
+> M5 remains library organization/data completeness (location, tags, covers,
+> backup/export, optional Dewey sections/multiple copies).
