@@ -31,6 +31,11 @@ def client():
     with engine.begin() as connection:
         Base.metadata.drop_all(bind=connection)
         connection.exec_driver_sql("DROP TABLE IF EXISTS alembic_version")
+    covers_dir = Path(os.environ["COVERS_DIR"])
+    if covers_dir.exists():
+        import shutil
+
+        shutil.rmtree(covers_dir)
     with TestClient(app) as test_client:
         yield test_client
 
