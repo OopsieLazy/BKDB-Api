@@ -96,6 +96,10 @@ export function BookDetail({ book, onDelete }: BookDetailProps) {
           <dd>{homeLocationSummary(book) || 'Not recorded'}</dd>
         </div>
         <div>
+          <dt>Tags</dt>
+          <dd>{book.tags.length ? book.tags.join(', ') : 'None'}</dd>
+        </div>
+        <div>
           <dt>Published</dt>
           <dd>{formatDay(book.date_published)}</dd>
         </div>

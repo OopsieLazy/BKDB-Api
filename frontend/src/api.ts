@@ -16,6 +16,7 @@ import type {
   IsbnLookup,
   Profile,
   ReadingUpdate,
+  Tag,
 } from './types'
 
 const API_BASE = '/api'
@@ -139,6 +140,10 @@ function queryString(params: Record<string, string | number | undefined | null>)
   return text ? `?${text}` : ''
 }
 
+export function listTags(signal?: AbortSignal): Promise<Tag[]> {
+  return request<Tag[]>('/tags', { signal })
+}
+
 export function listProfiles(signal?: AbortSignal): Promise<Profile[]> {
   return request<Profile[]>('/profiles', { signal })
 }
@@ -168,6 +173,7 @@ export function listBooks(filters: BookFilters = {}, signal?: AbortSignal): Prom
     division_id: filters.division_id,
     collection: filters.collection?.trim() || undefined,
     reading_status: filters.reading_status,
+    tag: filters.tag?.trim() || undefined,
     profile_id: filters.profile_id,
     skip: filters.skip,
     limit: filters.limit,

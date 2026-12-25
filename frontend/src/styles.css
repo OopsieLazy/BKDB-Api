@@ -747,7 +747,7 @@ input[type='file']::file-selector-button:hover {
 
 .toolbar {
   display: grid;
-  grid-template-columns: minmax(0, 1.6fr) repeat(3, minmax(0, 1fr));
+  grid-template-columns: minmax(0, 1.5fr) repeat(4, minmax(0, 1fr));
   gap: 0.8rem;
   align-items: end;
   margin-bottom: 1rem;

@@ -5,6 +5,7 @@ import { sharpCoverUrl } from '../covers'
 import {
   COLLECTION_OPTIONS,
   deweyNumberDivision,
+  parseTagsInput,
   suggestCallNumber,
 } from '../shelving'
 import type { Book, BookInput, BookLookupCandidate, DeweyClass } from '../types'
@@ -107,6 +108,7 @@ export function BookForm({
   const [homeRoom, setHomeRoom] = useState(initialBook?.home_room ?? '')
   const [homeShelf, setHomeShelf] = useState(initialBook?.home_shelf ?? '')
   const [homeBox, setHomeBox] = useState(initialBook?.home_box ?? '')
+  const [tagsInput, setTagsInput] = useState(initialBook?.tags.join(', ') ?? '')
   const [fieldErrors, setFieldErrors] = useState<Partial<Record<FieldName, string>>>({})
   const [formError, setFormError] = useState<string | null>(null)
   const [lookupError, setLookupError] = useState<string | null>(null)
@@ -279,6 +281,7 @@ export function BookForm({
         home_room: homeRoom.trim() || null,
         home_shelf: homeShelf.trim() || null,
         home_box: homeBox.trim() || null,
+        tags: parseTagsInput(tagsInput),
       })
     } catch (error) {
       setFormError(errorMessage(error))
@@ -592,6 +595,21 @@ export function BookForm({
           </div>
           <p className="field-hint">Where the physical copy lives; searchable from the library.</p>
         </fieldset>
+
+        <div className="field">
+          <label htmlFor="book-tags">Tags (optional)</label>
+          <input
+            id="book-tags"
+            name="tags"
+            maxLength={1200}
+            placeholder="e.g. favorites, signed copy"
+            value={tagsInput}
+            onChange={(event) => setTagsInput(event.target.value)}
+          />
+          <p className="field-hint">
+            Comma-separated shared library tags; searchable and filterable from the library.
+          </p>
+        </div>
 
         <div className="field-row">
           <div className="field">
