@@ -109,9 +109,13 @@ and AI contributors. It preserves the plain, practical voice of the original
   shelf call codes (e.g. `813.6` vs `YA Fiction · YA SHU`); display both
   plainly, never as competing classification systems.
 - **Reading data:** keep canonical book metadata separate from per-profile
-  reading state (status, rating, review, dates, shelves); form controls stay
-  labelled, nullable fields clear explicitly, and Goodreads import previews
-  and reports row errors/warnings instead of silently guessing.
+  reading state (status, rating, review, dates, shelves); statuses are
+  MAL-like (`Want to read`, `Currently reading`, `Completed`, `On hold`,
+  `Dropped`), form controls stay labelled, nullable fields clear explicitly,
+  and Goodreads import previews and reports row errors/warnings instead of
+  silently guessing. The main dashboard keeps a compact **List** status
+  dropdown and per-row **Status** select that save per active profile; show
+  save failures inline.
 - **Kiosk wheel:** keep the center selected and neighbors visible with depth;
   drag/arrows rotate, side covers spin to center, center/Enter/Open opens the
   book; covers sit poster-wide (4/5) on a dark forest spotlight stage with
