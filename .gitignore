@@ -11,6 +11,7 @@ __pycache__/
 htmlcov/
 
 # --- Local data & secrets ---------------------------------------------------
+data/
 *.db
 *.db-shm
 *.db-wal

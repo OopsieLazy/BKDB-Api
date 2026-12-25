@@ -18,6 +18,7 @@ from urllib.parse import urlparse
 
 from pydantic import BaseModel, ConfigDict, Field, computed_field, field_validator
 
+from app.covers import LOCAL_COVER_RE
 from app.isbn import normalize_isbn
 
 READING_STATUSES = ("want_to_read", "reading", "read", "on_hold", "dropped")
@@ -42,11 +43,13 @@ def _check_cover_url(value: str | None) -> str | None:
     cleaned = value.strip()
     if not cleaned:
         return None
-    parsed = urlparse(cleaned)
-    if parsed.scheme not in {"http", "https"} or not parsed.netloc:
-        raise ValueError("cover_url must be an http(s) URL")
     if len(cleaned) > 500:
         raise ValueError("cover_url must be 500 characters or fewer")
+    if LOCAL_COVER_RE.fullmatch(cleaned):
+        return cleaned
+    parsed = urlparse(cleaned)
+    if parsed.scheme not in {"http", "https"} or not parsed.netloc:
+        raise ValueError("cover_url must be an http(s) URL or local cover path")
     return cleaned
 
 
