@@ -1165,6 +1165,10 @@ describe('Bookshelf App with routed pages', () => {
     await user.click(await screen.findByRole('link', { name: 'Profiles' }))
     expect(window.location.pathname).toBe('/profiles')
     expect(screen.getByRole('heading', { name: 'Local profiles' })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Download backup (ZIP)' })).toHaveAttribute(
+      'href',
+      '/api/backup',
+    )
 
     const list = screen.getByRole('list', { name: 'Profiles' })
     expect(within(list).queryByRole('button', { name: 'Delete profile' })).not.toBeInTheDocument()

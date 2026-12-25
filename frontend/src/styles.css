@@ -1791,8 +1791,20 @@ input[type='file']::file-selector-button:hover {
 
 /* --- Local profiles --------------------------------------------------------- */
 
+.profile-backup {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.6rem;
+  margin-top: 0.9rem;
+}
+
+.profile-backup .field-hint {
+  flex: 1 1 16rem;
+}
+
 .profile-create {
-  margin-top: 1.15rem;
+  margin-top: 1rem;
   padding: 0.9rem;
   background: var(--surface-muted);
   border: 1px solid var(--line);

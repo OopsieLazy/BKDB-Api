@@ -32,7 +32,7 @@ Vite runs at <http://localhost:5173> and proxies `/api` to
 | `/books/:id/edit` | Edit book |
 | `/books/:id/reading` | Reading tracker for active profile: status/rating/dates/progress/shelves/review |
 | `/import` | Goodreads CSV preview + import into active profile |
-| `/profiles` | Local profiles: create/switch/rename/delete (default protected) |
+| `/profiles` | Local profiles: create/switch/rename/delete (default protected); Download backup (ZIP) |
 | unknown | Not-found page with link home |
 
 ## Checks
@@ -46,7 +46,7 @@ Vite runs at <http://localhost:5173> and proxies `/api` to
 
 ## Layout
 
-- `src/api.ts` — all fetch calls (books, authors, Dewey, profiles, ISBN lookup, title/author edition lookup, error parsing)
+- `src/api.ts` — all fetch calls (books, authors, Dewey, profiles, tags, ISBN/title lookup, covers, reading/import, error parsing)
 - `src/types.ts` — shared API types mirroring `app/schemas.py`
 - `src/covers.ts` — `sharpCoverUrl`: upgrade Open Library S/M→L and Google Books http/zoom thumbnails for crisp display
 - `src/shelving.ts` — collection options, call-code suggestion, DDC division mapping, list shelf summary

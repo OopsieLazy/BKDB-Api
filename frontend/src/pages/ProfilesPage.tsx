@@ -115,6 +115,16 @@ export function ProfilesPage({
           reviews, dates, shelves, and notes.
         </p>
 
+        <div className="profile-backup">
+          <a href="/api/backup" className="button button--secondary" download>
+            Download backup (ZIP)
+          </a>
+          <p className="field-hint">
+            Includes the SQLite database and local cover files. Keep it private; stop the
+            server before restoring a backup.
+          </p>
+        </div>
+
         <form
           className="profile-create"
           onSubmit={handleCreate}
