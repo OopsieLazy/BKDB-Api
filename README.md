@@ -71,7 +71,7 @@ Goodreads replacement.
   with title, author, and status select, no covers; alongside List and Wheel;
   57 frontend tests). ADR 0013.
 - **M5 Library organization & data completeness** — **In progress** (M5.1 home
-  location + M5.2 shared tags done; remaining: cover upload/local cache,
+  location, M5.2 shared tags, M5.3 local cover uploads done; remaining:
   backup/restore/export, optional Dewey sections/multiple copies).
 - **M6 UI rebuild & UX polish** — approved next major phase after skeleton
   data is complete; expected longest phase (full frontend rebuild/design system,

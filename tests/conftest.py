@@ -14,6 +14,7 @@ from pathlib import Path
 _TMP_DIR = tempfile.mkdtemp(prefix="bookshelf-tests-")
 _DB_PATH = Path(_TMP_DIR) / "test.db"
 os.environ["DATABASE_URL"] = f"sqlite:///{_DB_PATH.as_posix()}"
+os.environ["COVERS_DIR"] = str(Path(_TMP_DIR) / "covers")
 
 import pytest  # noqa: E402
 from fastapi.testclient import TestClient  # noqa: E402

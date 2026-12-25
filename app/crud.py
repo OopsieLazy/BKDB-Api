@@ -337,6 +337,14 @@ def update_book(db: Session, book: Book, data: BookUpdate) -> Book:
     return get_book(db, book.id) or book
 
 
+def update_book_cover(db: Session, book: Book, cover_url: str | None) -> Book:
+    """Set or clear a book's cover URL and return the eagerly loaded row."""
+    book.cover_url = cover_url
+    db.commit()
+    db.refresh(book)
+    return get_book(db, book.id) or book
+
+
 def delete_book(db: Session, book: Book) -> None:
     """Delete one book; images go with it through the model cascade."""
     db.delete(book)

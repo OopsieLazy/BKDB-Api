@@ -36,9 +36,10 @@ describe('sharpCoverUrl', () => {
     ).toBe('https://books.google.com/books/content?id=abc&zoom=4')
   })
 
-  it('leaves unrelated cover URLs unchanged', () => {
+  it('leaves unrelated cover URLs and local cover paths unchanged', () => {
     expect(sharpCoverUrl('https://example.com/covers/book.jpg')).toBe(
       'https://example.com/covers/book.jpg',
     )
+    expect(sharpCoverUrl('/api/covers/book-1-abc.png')).toBe('/api/covers/book-1-abc.png')
   })
 })

@@ -10,6 +10,13 @@ versioned releases.
 
 ### Added
 
+- Local cover uploads (M5.3): configurable `COVERS_DIR` (default `data/covers`,
+  git-ignored); `POST /api/books/{id}/cover` validates PNG/JPEG/WebP by magic
+  bytes + 2 MB cap, stores generated filenames, sets `/api/covers/...` URL and
+  removes replaced local files; `DELETE /api/books/{id}/cover` clears/deletes
+  local file; `GET /api/covers/{filename}` serves safe files with immutable
+  caching; BookDetail gets upload/remove cover controls with error handling.
+  ADR 0016.
 - Shared library tags (M5.2): migration `0007_tags` adds `tags`/`book_tags`;
   books accept/replace `tags` (trim, case-insensitive dedupe, max 40 chars/30
   tags), return `tags`, search & `?tag=` filter case-insensitively; `GET

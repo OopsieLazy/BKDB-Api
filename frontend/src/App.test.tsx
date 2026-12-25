@@ -6,6 +6,7 @@ import {
   createBook,
   createProfile,
   deleteBook,
+  deleteCover,
   deleteProfile,
   getBook,
   importGoodreads,
@@ -19,6 +20,7 @@ import {
   updateBook,
   updateProfile,
   updateReading,
+  uploadCover,
 } from './api'
 import type {
   Author,
@@ -47,6 +49,8 @@ vi.mock('./api', async (importOriginal) => {
     createBook: vi.fn(),
     updateBook: vi.fn(),
     deleteBook: vi.fn(),
+    uploadCover: vi.fn(),
+    deleteCover: vi.fn(),
     lookupIsbn: vi.fn(),
     lookupBooksByTitleAuthor: vi.fn(),
     updateReading: vi.fn(),
@@ -66,6 +70,8 @@ const mockedGetBook = vi.mocked(getBook)
 const mockedCreateBook = vi.mocked(createBook)
 const mockedUpdateBook = vi.mocked(updateBook)
 const mockedDeleteBook = vi.mocked(deleteBook)
+const mockedUploadCover = vi.mocked(uploadCover)
+const mockedDeleteCover = vi.mocked(deleteCover)
 const mockedLookupIsbn = vi.mocked(lookupIsbn)
 const mockedLookupBooksByTitleAuthor = vi.mocked(lookupBooksByTitleAuthor)
 const mockedUpdateReading = vi.mocked(updateReading)
@@ -667,6 +673,36 @@ describe('Bookshelf App with routed pages', () => {
     expect(within(detail).getByText('813.6')).toBeInTheDocument()
     expect(within(detail).getByText('YA Fiction')).toBeInTheDocument()
     expect(within(detail).getByText('YA SHU')).toBeInTheDocument()
+  })
+
+  it('uploads and removes a local cover from the book page', async () => {
+    const user = userEvent.setup()
+    const uploaded = { ...joy, cover_url: '/api/covers/book-1-abc.png' }
+    mockedUploadCover.mockResolvedValue(uploaded)
+    mockedDeleteCover.mockResolvedValue(joy)
+    render(<App />)
+
+    await user.click(await screen.findByRole('link', { name: /The Joy of x/ }))
+    const file = new File([new Uint8Array([0x89, 0x50, 0x4e, 0x47])], 'cover.png', {
+      type: 'image/png',
+    })
+    const input = screen.getByLabelText('Upload cover (PNG, JPEG, WebP; max 2 MB)')
+    await user.upload(input, file)
+    await waitFor(() => expect(mockedUploadCover).toHaveBeenCalledWith(1, file, 1))
+    await waitFor(() =>
+      expect(screen.getByRole('img', { name: 'Cover of The Joy of x' })).toHaveAttribute(
+        'src',
+        '/api/covers/book-1-abc.png',
+      ),
+    )
+
+    await user.click(screen.getByRole('button', { name: 'Remove uploaded cover' }))
+    await waitFor(() => expect(mockedDeleteCover).toHaveBeenCalledWith(1, 1))
+    await waitFor(() =>
+      expect(
+        screen.queryByRole('button', { name: 'Remove uploaded cover' }),
+      ).not.toBeInTheDocument(),
+    )
   })
 
   it('saves home room, shelf, and box and shows them on book detail', async () => {
