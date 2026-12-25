@@ -23,7 +23,7 @@
 | M3.5 | Kiosk wheel selector (owner-directed) | Library List \| Wheel toggle; wrap-around 3D cover ring, drag/inertia/snap, keyboard/buttons, center-select/open, all filtered books up to 200 | **Done** (2026-12-23) |
 | M3.6 | Reverse title/author lookup + visual polish (owner-directed) | `GET /api/lookup` returns matching editions/ISBNs/covers (Open Library search → Google Books fallback) for Add/Edit prefill; 4px sharp radius, flatter UI, wider poster wheel covers | **Done** (2026-12-23) |
 | M4 | Accounts & profiles | Local profiles (no passwords, loopback-safe), profile CRUD, per-profile reading/shelves scope, shared catalogue, profile switcher + `/profiles` | **Done** (2026-12-23) |
-| M4.5 | UI overhaul (owner-directed, post-skeleton) | After the functional skeleton (M0–M4) is complete, full visual overhaul so the app looks good: cohesive design system, typography/spacing/color/cover treatment, polished list/wheel/detail/forms/reading/import/profile pages, responsive/accessibility pass | Approved |
+| M4.5 | UI overhaul (owner-directed, post-skeleton) | Editorial reading-room visual system across header/list/toolbar/wheel/detail/forms/import/profiles, sharp 4px edges, dark kiosk stage, responsive/a11y polish (ADR 0010) | **Done** (2026-12-24) |
 | M5 | Library organization polish | Full Dewey call numbers/sections, home location/shelf, cover uploads/local cache, stats, backup/restore, release/ops docs | Approved |
 
 ## M0 — Foundation (Done 2026-12-21)
@@ -291,22 +291,40 @@ shared home-library catalogue, with explicit safety boundaries.
 - [ ] Deferred follow-ups: password/session auth only if LAN/hosting exposure
   is approved (new ADR), profile-specific export/backup, per-profile stats.
 
-## M4.5 — UI overhaul (Approved; owner-directed, after functional skeleton)
+## M4.5 — UI overhaul (Done 2026-12-24; owner-directed, after functional skeleton)
 
 **Goal:** once the core skeleton (M0–M4) is done, give the UI a proper visual
 overhaul so it looks genuinely good rather than merely functional.
 
 - Owner note (2026-12-23): "the ui once skeleton done will need over haul to
   look good, slot in roadmap."
-- [ ] Full visual pass across library list, kiosk wheel, book detail,
-  add/edit/reading/import/profiles pages, header/profile switcher, empty/
-  error states; cohesive typography, spacing, palette, cover treatment, and
-  motion (keeping accessibility/reduced-motion and responsive behavior).
-- [ ] Design review with the owner before/after; keep the single-radius token
-  system unless the owner approves changing the visual direction; update
-  screenshots/docs and add browser/axe visual regression checks as useful.
-- Guardrail: this is visual/polish work after functionality; do not block M4
-  completion or silently fold in new backend features.
+- [x] ADR 0010 editorial reading-room visual system: parchment/forest/gold
+  palette, serif display + sans data type, full-width sticky header with
+  centered inner column (static on phones), single 4px radius token, no
+  framework/remote fonts/runtime JS effects.
+- [x] Full visual pass: editorial library heading+subtitle, ledger toolbar
+  (5→2→1 columns), flat catalogue list with CSS counter numbers, gold hover
+  edge, print-shadow cover thumbnails, tracked metadata and sharp reading
+  tags; dark forest spotlight kiosk stage with cream poster cards and
+  gold-rimmed center; detail hero cover/title, metadata ledger, tinted reading
+  band, serif synopsis/review; top-ruled panels, gold-left callout blocks for
+  edition/profile finders/cover preview, ruled banners, flat profile/edition/
+  import rows.
+- [x] Accessibility: skip link to focusable `#main-content`, `aria-current`
+  header styling, light-gold focus ring on dark stage, text Active/Default
+  badges, existing labels/roles/reduced-motion preserved.
+- [x] Verification/doc review: **50 frontend tests / 7 files** (+skip-link/
+  aria-current test), lint/typecheck clean, build `index-B_uVvvn4.js` 273.69 kB
+  (82.04 kB gzip) / `index-CL4wtFk7.css` 27.63 kB (6.38 kB gzip); npm audit
+  clean; in-app browser smoke at 449×528 across `/`, wheel, `/books/7`,
+  `/profiles`, `/books/new` (no console warnings/errors, no horizontal
+  overflow, wheel bounds checked); backend unchanged (72 tests); review
+  `docs/reviews/2026-12-24-m4.5-ui-overhaul-review.md`.
+- [ ] Follow-ups: owner desktop visual review/tweaks after merge; full
+  desktop/tablet + axe/keyboard browser pass (M5); optional visual regression
+  screenshots when a browser runner is adopted.
+- Guardrail: visual/polish work only; no backend/API/schema changes were made
+  in this pass.
 
 ## M5 — Library organization polish & release (Approved)
 
@@ -330,3 +348,4 @@ overhaul so it looks genuinely good rather than merely functional.
 | 2026-12-23 | M3.5 Kiosk wheel selector added from owner prompt and four clarification answers (view toggle, wrap ring, center-select/open, all filtered up to 200). | Owner prompt |
 | 2026-12-23 | M3.6 reverse title/author lookup + visual polish added from owner prompt ("name and author, get isbn for cover?", less bubbly UI, 2–6px edges, wider poster-like wheel covers). | Owner prompt |
 | 2026-12-23 | M4 implemented with local profiles (no passwords, loopback-safe, ADR 0009) and per-profile reading/shelf scope; owner also directed a future UI overhaul once the skeleton is done, slotted as M4.5. | Owner prompt ("slot in roadmap. Then continue") |
+| 2026-12-24 | M4.5 UI overhaul implemented (ADR 0010 editorial reading-room system across all pages, dark kiosk stage, a11y skip link/active nav, mobile browser smoke) after owner "merged, verify. Then explain what's next... and continue." | Owner prompt |

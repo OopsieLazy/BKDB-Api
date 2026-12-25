@@ -55,10 +55,15 @@ Goodreads replacement.
   passwords for loopback use, header switcher + `/profiles` page, per-profile
   reading entries/shelves, shared catalogue, `profile_id` API scoping,
   Goodreads import target profile; 72 backend + 49 frontend tests).
-- **M4.5 UI overhaul** — approved next visual pass once the functional
-  skeleton is done: make the whole interface look genuinely good (owner note,
-  2026-12-23).
-- **M5 Library organization polish & release** — approved after M4.5.
+- **M4.5 UI overhaul** — Done (editorial reading-room visual system across all
+  pages: parchment/forest/gold palette, sticky header + skip link, numbered
+  flat catalogue, dark spotlight wheel with poster cards, ledger detail/form
+  styling; 50 frontend tests, mobile browser smoke clean; owner desktop visual
+  review still welcome). ADR 0010.
+- **M5 Library organization polish & release** — approved next milestone:
+  home location/shelf/box, tags, cover upload/local cache, backup/restore and
+  export, stats/dashboard, fuller indexing/multiple copies, performance +
+  accessibility pass, and release/ops checklist.
 
 Roadmap and feature status: [`docs/ROADMAP.md`](docs/ROADMAP.md). Changes:
 [`CHANGELOG.md`](CHANGELOG.md).

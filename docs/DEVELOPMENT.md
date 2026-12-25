@@ -59,7 +59,7 @@ Open <http://127.0.0.1:8000/docs> for Swagger UI or `/redoc` for ReDoc.
 | `npm run dev` | Vite dev server at <http://localhost:5173>, proxies `/api` → `http://127.0.0.1:8000` |
 | `npm run lint` | oxlint |
 | `npm run typecheck` | `tsc --noEmit` in strict mode |
-| `npm run test` | Vitest + Testing Library (49 tests) |
+| `npm run test` | Vitest + Testing Library (50 tests) |
 | `npm run test:watch` | Vitest in watch mode |
 | `npm run build` | Type-check + production build into `frontend/dist/` (ignored) |
 | `npm run preview` | Preview the built `dist/` (uses its own server; API proxy is configured only for dev) |
@@ -103,10 +103,19 @@ profile removes only its reading data, not books. Profile-aware API calls use
 Unknown profile ids return 404. Do not expose this build to a LAN or the
 internet without adding real authentication (new ADR first).
 
-> **Roadmap note (M4.5):** once the functional skeleton (M0–M4) is complete,
-> the next owner-directed UI milestone is a full visual overhaul so the whole
-> interface looks polished — not just functional. Keep functional changes out
-> of that pass unless the owner approves them.
+### Visual system (M4.5+)
+
+The UI uses an editorial reading-room design system (ADR 0010): warm
+parchment/forest-green/antique-gold tokens, serif display headings with sans
+data text, one 4px `--radius` token, a full-width sticky desktop header
+(static on phones) with a skip link and `aria-current` page styling, a
+flat numbered catalogue list, a dark forest spotlight stage for the kiosk
+wheel, and top-ruled panels with gold-left callout blocks for forms,
+edition/profile finders, cover previews, import reports, and confirmations.
+Visual work stays CSS-only (no framework, remote fonts, or runtime visual
+effects), keeps reduced-motion support, and does not change API behavior.
+Owner desktop visual review/tweaks and the full browser/axe pass remain
+follow-ups before release.
 
 ### Routed URLs (M2.6+)
 

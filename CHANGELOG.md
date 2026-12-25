@@ -74,6 +74,14 @@ versioned releases.
 
 ### Changed
 
+- UI overhaul (M4.5): editorial reading-room visual system across the app —
+  parchment/forest/gold palette, serif display hierarchy, full-width sticky
+  header with centered column and mobile static header, skip link +
+  `aria-current` header states, flat numbered catalogue list with cover print
+  shadows/reading tags, ledger toolbar (5→2→1 columns), dark spotlight kiosk
+  stage with cream poster cards and gold-rimmed center, detail hero/ledger/
+  reading band, top-ruled panels and gold-left callout blocks for
+  forms/import/profiles; ADR 0010.
 - Visual polish (M3.6): tighter 4px `--radius` token and flatter shadows
   (less bubbly), flat wheel stage, wider poster-like wheel cards with 4/5
   covers and responsive spacing; wheel snap animation now uses rAF frame

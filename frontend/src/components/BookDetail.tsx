@@ -58,7 +58,7 @@ export function BookDetail({ book, onDelete }: BookDetailProps) {
             {book.division.code}
           </div>
         )}
-        <div>
+        <div className="detail-heading">
           <h2 id={headingId}>{book.title}</h2>
           <p className="detail-author">by {book.author.name}</p>
         </div>

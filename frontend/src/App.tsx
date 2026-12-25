@@ -32,7 +32,7 @@ function BrandMark() {
       aria-hidden="true"
       focusable="false"
     >
-      <rect x="2" y="2" width="44" height="44" rx="11" className="brand-mark__bg" />
+      <rect x="2" y="2" width="44" height="44" rx="4" className="brand-mark__bg" />
       <path
         d="M10 15.5c4.5-1.2 9-.8 14 1.7v20c-5-2.5-9.5-2.9-14-1.7v-20Z"
         className="brand-mark__page"
@@ -208,8 +208,11 @@ export default function App() {
 
   return (
     <NavigationContext.Provider value={navigate}>
-      <div className="app">
-        <header className="site-header">
+      <a className="skip-link" href="#main-content">
+        Skip to main content
+      </a>
+      <header className="site-header">
+        <div className="header-inner">
           <AppLink to="/" className="brand-link">
             <div className="brand">
               <BrandMark />
@@ -241,6 +244,7 @@ export default function App() {
             <AppLink
               to="/profiles"
               className="button button--ghost"
+              aria-current={route.name === 'profiles' ? 'page' : undefined}
               onClick={() => setNotice(null)}
             >
               Profiles
@@ -248,6 +252,7 @@ export default function App() {
             <AppLink
               to="/import"
               className="button button--ghost"
+              aria-current={route.name === 'import' ? 'page' : undefined}
               onClick={() => setNotice(null)}
             >
               Import
@@ -255,18 +260,21 @@ export default function App() {
             <AppLink
               to="/books/new"
               className="button button--primary"
+              aria-current={route.name === 'new-book' ? 'page' : undefined}
               onClick={() => setNotice(null)}
             >
               Add a book
             </AppLink>
           </div>
-        </header>
+        </div>
+      </header>
 
+      <div className="app">
         <p className="notice" role="status" aria-live="polite">
           {notice}
         </p>
 
-        <main className="route-content">
+        <main id="main-content" className="route-content" tabIndex={-1}>
           {metaError && (
             <div className="banner banner--error" role="alert">
               <span>{metaError}</span>
