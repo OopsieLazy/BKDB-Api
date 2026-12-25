@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import type { CSSProperties, KeyboardEvent, PointerEvent } from 'react'
 import { readingSummary } from '../reading'
 import { shelfSummary } from '../shelving'
+import { sharpCoverUrl } from '../covers'
 import { circularOffset, visibleWheelIndices } from '../wheel'
 import { AppLink } from './AppLink'
 import type { Book } from '../types'
@@ -41,11 +42,12 @@ function WheelCard({
   onPointerAction: (index: number) => void
 }) {
   const [coverFailed, setCoverFailed] = useState(false)
+  const coverSrc = sharpCoverUrl(book.cover_url)
   const distance = Math.abs(offset)
   const visible = distance <= 3.25
   const isCenter = Math.round(offset) === 0 && distance < 0.5
   const style: CSSProperties = {
-    transform: `translate(-50%, -50%) translateX(calc(${offset} * var(--wheel-x))) translateZ(calc(-1 * ${distance} * var(--wheel-z))) rotateY(calc(${offset} * var(--wheel-angle))) scale(${Math.max(0.7, 1 - distance * 0.12)})`,
+    transform: `translate(-50%, -50%) translateX(calc(${offset} * var(--wheel-x))) translateZ(calc(-1 * ${distance} * var(--wheel-z))) rotateY(calc(${offset} * var(--wheel-angle))) scale(${Math.max(0.8, 1 - distance * 0.08)})`,
     opacity: visible ? Math.max(0.15, 1 - distance * 0.26) : 0,
     zIndex: Math.round(100 - distance * 10),
     pointerEvents: visible ? 'auto' : 'none',
@@ -65,8 +67,14 @@ function WheelCard({
       }}
     >
       <span className="wheel-cover" aria-hidden="true">
-        {book.cover_url && !coverFailed ? (
-          <img src={book.cover_url} alt="" draggable={false} onError={() => setCoverFailed(true)} />
+        {coverSrc && !coverFailed ? (
+          <img
+            src={coverSrc}
+            alt=""
+            draggable={false}
+            decoding="async"
+            onError={() => setCoverFailed(true)}
+          />
         ) : (
           <span className="wheel-cover-empty">{book.division.code}</span>
         )}
@@ -194,7 +202,7 @@ export function WheelSelector({ books, onBookOpened }: WheelSelectorProps) {
       setDragging(true)
     }
     const width = stageRef.current?.getBoundingClientRect().width || 760
-    const spacing = Math.min(165, Math.max(70, width * 0.19))
+    const spacing = Math.min(220, Math.max(96, width * 0.22))
     const next = drag.startPos - dx / spacing
     const now = performance.now()
     const dt = Math.max(1, now - drag.lastTime)
