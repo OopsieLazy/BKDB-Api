@@ -47,7 +47,7 @@ Copy `.env.example` to `.env` only if you want to change backend defaults
 | `alembic history` | Show migration revisions (`0001_baseline`, `0002_isbn_covers`, ...) |
 | `ruff check .` | Lint Python |
 | `ruff format --check .` | Verify formatting (use `ruff format .` to apply) |
-| `pytest` | Run all backend tests (68 tests; fresh temp DB per test) |
+| `pytest` | Run all backend tests (72 tests; fresh temp DB per test) |
 | `python scripts/migrate_legacy_db.py old.db --output bookshelf.db` | One-time import from the original single-file DB schema |
 
 Open <http://127.0.0.1:8000/docs> for Swagger UI or `/redoc` for ReDoc.
@@ -59,7 +59,7 @@ Open <http://127.0.0.1:8000/docs> for Swagger UI or `/redoc` for ReDoc.
 | `npm run dev` | Vite dev server at <http://localhost:5173>, proxies `/api` → `http://127.0.0.1:8000` |
 | `npm run lint` | oxlint |
 | `npm run typecheck` | `tsc --noEmit` in strict mode |
-| `npm run test` | Vitest + Testing Library (45 tests) |
+| `npm run test` | Vitest + Testing Library (49 tests) |
 | `npm run test:watch` | Vitest in watch mode |
 | `npm run build` | Type-check + production build into `frontend/dist/` (ignored) |
 | `npm run preview` | Preview the built `dist/` (uses its own server; API proxy is configured only for dev) |
@@ -88,6 +88,26 @@ the form fields, cover preview, and ISBN. Review the fields and save normally;
 nothing is saved by the lookup itself. If no edition matches, keep the typed
 fields or enter an ISBN and use **Look up ISBN**.
 
+### Local profiles (M4+)
+
+The header **Profile** selector switches the active local profile and remembers
+it in this browser (`localStorage` key `bookshelf.activeProfileId`). The `/profiles`
+page lets you create, rename, switch, and delete custom profiles. These are
+local names with no passwords for private localhost use: the book catalogue is
+shared, while reading entries and shelves belong to one profile. The default
+profile (`Owner`, id 1) can be renamed but not deleted; deleting a custom
+profile removes only its reading data, not books. Profile-aware API calls use
+`?profile_id=` (default 1); for example `GET /api/books?profile_id=2`,
+`PATCH /api/books/1/reading?profile_id=2`, and
+`POST /api/import/goodreads?dry_run=false&division_id=810&profile_id=2`.
+Unknown profile ids return 404. Do not expose this build to a LAN or the
+internet without adding real authentication (new ADR first).
+
+> **Roadmap note (M4.5):** once the functional skeleton (M0–M4) is complete,
+> the next owner-directed UI milestone is a full visual overhaul so the whole
+> interface looks polished — not just functional. Keep functional changes out
+> of that pass unless the owner approves them.
+
 ### Routed URLs (M2.6+)
 
 - `/` — library list with search/filters/Load more
@@ -95,7 +115,8 @@ fields or enter an ISBN and use **Look up ISBN**.
 - `/books/:id` - book detail (deep links fetch `GET /api/books/{id}`)
 - `/books/:id/edit` - edit form
 - `/books/:id/reading` - reading tracker editor (status, rating, dates, shelves, review)
-- `/import` - Goodreads CSV preview + import
+- `/import` - Goodreads CSV preview + import (writes reading data to the active profile)
+- `/profiles` - local profiles: create/switch/rename/delete (default protected)
 - anything else — not-found page with a link home
 
 Vite dev serves `index.html` for these browser paths automatically. A
@@ -188,11 +209,22 @@ blank), 502 only when both providers fail. See
   (status `want_to_read|reading|read`, rating 1–5, review/private notes, dates,
   pages, copies, read count, custom shelves) and returns the updated BookRead.
 - `GET /api/books?reading_status=read|reading|want_to_read` filters the library.
+### Goodreads import & local profiles
+
 - Goodreads export: My Books → Import and Export → Export Library. Upload the CSV
   at `/import` (or `POST /api/import/goodreads` multipart); preview is the
   default (`dry_run=true`), and confirmation sends `dry_run=false`. Files are
   capped at 5 MB; new books use the selected default Dewey division/collection.
   Re-import matches Goodreads ID → ISBN → title+author and never duplicates.
+- Imports write status/rating/review/dates/shelves to the active profile
+  (`profile_id` query parameter); new books still get a default `want_to_read`
+  entry for every profile so profile switching shows the full checklist.
+- `GET /api/profiles`, `POST /api/profiles` `{name}`, `PATCH
+  /api/profiles/{id}` `{name}`, and `DELETE /api/profiles/{id}` manage local
+  profiles. Duplicate names are rejected ignoring case (422); deleting the
+  default profile returns 409. No migration was added in M4 because M3's
+  `0004_reading_tracker` already created profiles/shelves/reading entries.
+  See `docs/decisions/0009-local-profiles.md`.
 
 ## 6. Verification expectations
 

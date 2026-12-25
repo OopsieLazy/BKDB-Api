@@ -132,7 +132,7 @@ class Book(Base):
 
     @property
     def reading(self) -> "ReadingEntry | None":
-        """The default profile's reading entry (accounts arrive in M4)."""
+        """Default profile entry for backward compatibility; API uses BookRead.from_book."""
         return next(
             (entry for entry in self.readings if entry.profile_id == DEFAULT_PROFILE_ID),
             self.readings[0] if self.readings else None,
@@ -155,7 +155,7 @@ class BookImage(Base):
 
 
 class Profile(Base):
-    """A library owner. M3 uses one default profile; M4 adds accounts."""
+    """A local library profile (M4: name only, no password)."""
 
     __tablename__ = "profiles"
 

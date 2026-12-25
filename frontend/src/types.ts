@@ -52,6 +52,14 @@ export interface Author {
   name: string
 }
 
+/** A local profile (M4); reading entries and shelves are scoped to its id. */
+export interface Profile {
+  id: number
+  name: string
+  created_at: string
+  is_default: boolean
+}
+
 export interface Division {
   id: number
   code: string
@@ -138,6 +146,7 @@ export interface BookFilters {
   division_id?: number
   collection?: string
   reading_status?: ReadingStatus
+  profile_id?: number
   skip?: number
   limit?: number
 }

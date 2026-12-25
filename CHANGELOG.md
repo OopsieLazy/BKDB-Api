@@ -63,6 +63,15 @@ versioned releases.
   fallback and prefills fields/cover/ISBN for explicit review and save. ADR
   0008.
 
+- Local profiles (M4): `profiles` CRUD (`/api/profiles`) with default profile
+  protected from deletion, case-insensitive unique names, and cascade delete
+  limited to the profile's reading data; `profile_id` query scoping (default
+  1) on books list/detail/create/update, reading updates, and Goodreads
+  import; profile-aware `BookRead` serialization, backfilled entries, scoped
+  status filters; header Profile switcher persisted in localStorage and
+  `/profiles` management page with create/switch/rename/delete flows. ADR
+  0009.
+
 ### Changed
 
 - Visual polish (M3.6): tighter 4px `--radius` token and flatter shadows

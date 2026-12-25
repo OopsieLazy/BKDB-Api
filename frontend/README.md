@@ -28,10 +28,11 @@ Vite runs at <http://localhost:5173> and proxies `/api` to
 | --- | --- |
 | `/` | Library: List | Wheel toggle; search/author/Dewey/collection/status filters; flat list or 3D cover wheel |
 | `/books/new` | Add book with ISBN lookup, title/author edition finder, cover preview, DDC/collection/shelf fields |
-| `/books/:id` | Book detail (deep links fetch `GET /api/books/{id}`) |
+| `/books/:id` | Book detail (deep links fetch `GET /api/books/{id}` for active profile) |
 | `/books/:id/edit` | Edit book |
-| `/books/:id/reading` | Reading tracker: status/rating/dates/progress/shelves/review |
-| `/import` | Goodreads CSV preview + import |
+| `/books/:id/reading` | Reading tracker for active profile: status/rating/dates/progress/shelves/review |
+| `/import` | Goodreads CSV preview + import into active profile |
+| `/profiles` | Local profiles: create/switch/rename/delete (default protected) |
 | unknown | Not-found page with link home |
 
 ## Checks
@@ -40,23 +41,23 @@ Vite runs at <http://localhost:5173> and proxies `/api` to
 | --- | --- |
 | `npm run lint` | Oxlint |
 | `npm run typecheck` | TypeScript strict check (`tsc --noEmit`) |
-| `npm run test` | Vitest + Testing Library (45 tests) |
+| `npm run test` | Vitest + Testing Library (49 tests) |
 | `npm run build` | Type check + production build into `dist/` |
 
 ## Layout
 
-- `src/api.ts` — all fetch calls (books, authors, Dewey, ISBN lookup, title/author edition lookup, error parsing)
+- `src/api.ts` — all fetch calls (books, authors, Dewey, profiles, ISBN lookup, title/author edition lookup, error parsing)
 - `src/types.ts` — shared API types mirroring `app/schemas.py`
 - `src/shelving.ts` — collection options, call-code suggestion, DDC division mapping, list shelf summary
 - `src/reading.ts` — reading status labels, shelves input parsing, list reading summary
 - `src/wheel.ts` — circular offset/wrap helpers and visible-wheel index window
 - `src/components/WheelSelector.tsx` — round 3D cover wheel with drag/inertia/snap, keyboard/Previous/Next/Open and fallback cover
 - `src/router.ts` — typed `parseRoute` + navigation context
-- `src/App.tsx` — route state/`popstate`, metadata load, session book cache, notices
+- `src/App.tsx` — route state/`popstate`, metadata/profile load, active profile persistence, header switcher, session book cache, notices
 - `src/components/AppLink.tsx` — real anchors with modified-click/new-tab support
-- `src/hooks/useBook.ts` — cache-first deep-link loader with abort/retry
-- `src/pages/` — `LibraryPage`, `NewBookPage`, `BookPage`, `BookEditPage`, `ReadingPage`, `ImportPage`, `NotFoundPage`
+- `src/hooks/useBook.ts` — cache-first deep-link loader with abort/retry (profile-aware)
+- `src/pages/` — `LibraryPage`, `NewBookPage`, `BookPage`, `BookEditPage`, `ReadingPage`, `ImportPage`, `ProfilesPage`, `NotFoundPage`
 - `src/components/BookForm.tsx` — accessible Add/Edit form with ISBN + title/author edition lookup, cover preview, validation
 - `src/components/BookDetail.tsx` — cover fallback, metadata, synopsis, confirmed delete
-- `src/styles.css` — one 4px `--radius` token, flat shadows/list rows, poster-wide wheel covers, responsive/reduced-motion rules
+- `src/styles.css` — one 4px `--radius` token, flat shadows/list rows, poster-wide wheel covers, profile switcher/list rows, responsive/reduced-motion rules
 - `src/**/*.test.ts(x)` — API, router, and App route-flow tests (mocked fetch/API per test)

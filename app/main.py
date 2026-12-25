@@ -15,7 +15,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from app.config import settings
 from app.database import SessionLocal
 from app.migrations import run_migrations
-from app.routers import authors, books, dewey, imports, isbn, lookup, reading
+from app.routers import authors, books, dewey, imports, isbn, lookup, profiles, reading
 from app.seed import seed_dewey
 
 
@@ -49,6 +49,7 @@ app.add_middleware(
 # prefix="/api" + router "/books" = "/api/books". Keeping every route under
 # /api lets the Vite dev proxy forward one prefix to this server.
 app.include_router(books.router, prefix="/api")
+app.include_router(profiles.router, prefix="/api")
 app.include_router(authors.router, prefix="/api")
 app.include_router(dewey.router, prefix="/api")
 app.include_router(isbn.router, prefix="/api")

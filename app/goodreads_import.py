@@ -20,7 +20,7 @@ from sqlalchemy.orm import Session
 
 from app import crud
 from app.isbn import normalize_isbn
-from app.models import Book
+from app.models import DEFAULT_PROFILE_ID, Book
 from app.schemas import ImportIssue, ImportReport
 
 MAX_CSV_BYTES = 5 * 1024 * 1024
@@ -213,6 +213,7 @@ def import_goodreads_csv(
     dry_run: bool,
     division_id: int,
     collection: str | None,
+    profile_id: int = DEFAULT_PROFILE_ID,
 ) -> ImportReport:
     """Parse and optionally import a Goodreads library export."""
     try:
@@ -255,6 +256,8 @@ def import_goodreads_csv(
     division = crud.get_division(db, division_id)
     if division is None:
         raise ValueError(f"Dewey division {division_id} does not exist.")
+    if crud.get_profile(db, profile_id) is None:
+        raise ValueError(f"Profile {profile_id} does not exist.")
     created_books = 0
     updated_books = 0
 
@@ -284,6 +287,7 @@ def import_goodreads_csv(
                 )
                 db.add(book)
                 db.flush()
+                crud.create_book_reading_entries(db, book)
                 outcome = "created"
             else:
                 # Fill missing metadata only; re-import must not overwrite user edits.
@@ -301,7 +305,7 @@ def import_goodreads_csv(
                     book.date_published = row.date_published
                 outcome = "updated"
 
-            entry = crud.get_or_create_reading_entry(db, book)
+            entry = crud.get_or_create_reading_entry(db, book, profile_id)
             entry.status = row.status
             entry.rating = row.rating
             entry.review = row.review
@@ -310,7 +314,7 @@ def import_goodreads_csv(
             entry.date_read = row.date_read
             entry.owned_copies = row.owned_copies
             entry.read_count = row.read_count
-            entry.shelf_rows = crud.resolve_shelves(db, row.shelves)
+            entry.shelf_rows = crud.resolve_shelves(db, row.shelves, profile_id)
             entry.updated_at = datetime.now(UTC).replace(tzinfo=None)
             db.commit()
             if outcome == "created":

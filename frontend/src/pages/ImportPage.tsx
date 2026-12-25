@@ -8,9 +8,10 @@ import type { DeweyClass, ImportReport } from '../types'
 interface ImportPageProps {
   dewey: DeweyClass[]
   deweyLoading: boolean
+  profileId: number
 }
 
-export function ImportPage({ dewey, deweyLoading }: ImportPageProps) {
+export function ImportPage({ dewey, deweyLoading, profileId }: ImportPageProps) {
   const [file, setFile] = useState<File | null>(null)
   const [divisionId, setDivisionId] = useState('0')
   const [collection, setCollection] = useState('')
@@ -30,6 +31,7 @@ export function ImportPage({ dewey, deweyLoading }: ImportPageProps) {
         dryRun,
         divisionId: Number(divisionId),
         collection: collection || undefined,
+        profileId,
       })
       setReport(nextReport)
     } catch (caught) {
