@@ -47,7 +47,7 @@ Copy `.env.example` to `.env` only if you want to change backend defaults
 | `alembic history` | Show migration revisions (`0001_baseline`, `0002_isbn_covers`, ...) |
 | `ruff check .` | Lint Python |
 | `ruff format --check .` | Verify formatting (use `ruff format .` to apply) |
-| `pytest` | Run all backend tests (84 tests; fresh temp DB per test) |
+| `pytest` | Run all backend tests (87 tests; fresh temp DB + covers dir per test) |
 | `python scripts/migrate_legacy_db.py old.db --output bookshelf.db` | One-time import from the original single-file DB schema |
 
 Open <http://127.0.0.1:8000/docs> for Swagger UI or `/redoc` for ReDoc.
@@ -89,6 +89,23 @@ fallback, year, publisher, ISBN, and provider; **Use this edition** prefills
 the form fields, cover preview, and ISBN. Review the fields and save normally;
 nothing is saved by the lookup itself. If no edition matches, keep the typed
 fields or enter an ISBN and use **Look up ISBN**.
+
+### Backups & restore (M5.4+)
+
+- `GET /api/backup` (and **Download backup (ZIP)** on `/profiles`) returns a
+  ZIP containing `manifest.json` (`bookshelf-backup/1`), a consistent SQLite
+  online snapshot (`bookshelf.db`), and referenced local cover files under
+  `covers/`. Backups contain all profiles/private notes and local covers: keep
+  them private.
+- Restore while the API server is **stopped**:
+  ```powershell
+  python scripts/restore_backup.py bookshelf-backup-YYYYMMDD-HHMMSS.zip
+  python scripts/restore_backup.py backup.zip --database bookshelf.db --covers-dir data/covers --force
+  ```
+  The script validates archive entries, manifest, size caps, cover filenames
+  and SQLite integrity; existing DB/covers are refused without `--force`, and
+  `--force` keeps `<name>.pre-restore-<timestamp>` safety copies first. See
+  `docs/decisions/0017-backup-restore.md`.
 
 ### Shared library tags (M5.2+)
 
@@ -172,6 +189,8 @@ in. Run from the project root or set an absolute `DATABASE_URL`.
 - Local DB: `bookshelf.db` in the project root by default (git-ignored).
 - Tests: each backend test uses a throwaway temporary SQLite file; your real
   database is never touched. Frontend tests mock the API layer/`fetch`.
+- `scripts/` — `migrate_legacy_db.py` one-time old DB import;
+  `restore_backup.py` offline validated backup restore (ADR 0017)
 - Covers/images: provider covers are hotlinked HTTPS URLs; uploaded covers are
   validated (PNG/JPEG/WebP magic bytes, max 2 MB) and stored as generated files
   under `COVERS_DIR` (`data/covers`, ignored) with `/api/covers/...` URL;
@@ -229,8 +248,11 @@ redirects `/isbn/{isbn}.json` to `/books/OL…M.json`; the client follows one
 redirect only when it stays on an allowlisted provider HTTPS host. Responses
 are cached; 422 = invalid ISBN, 404 = no match, 502 = providers unavailable
 (Google Books can also return 429 when a shared IP hits its daily quota).
-Covers are stored as `books.cover_url` (https URLs) and displayed from the
-provider; cover bytes are not cached locally yet.
+Covers from providers are stored as `books.cover_url` (https URLs) and
+hotlinked; owner-uploaded local covers are validated PNG/JPEG/WebP files under
+`COVERS_DIR` (`data/covers`, max 2 MB) stored via `/api/books/{id}/cover` and
+served at `/api/covers/<filename>` (ADR 0016). Provider cover bytes are not
+auto-cached yet.
 
 Reverse title/author lookup (`GET /api/lookup?title=&author=`) shares the same
 provider safety rules but is live/uncached: Open Library search first, Google

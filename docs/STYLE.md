@@ -130,6 +130,10 @@ and AI contributors. It preserves the plain, practical voice of the original
   book; covers sit poster-wide (4/5) on a dark forest spotlight stage with
   cream cards and a gold-rimmed center, no WebGL dependency, reduced-motion
   snaps instantly, list view remains the dense/accessible alternative.
+- **Backups:** full backup archives contain all profiles/reading notes and
+  local covers; keep downloads private, store off-machine, and stop the server
+  before offline restore (`scripts/restore_backup.py`). Restore refuses
+  overwrite without `--force`, which preserves pre-restore copies.
 - **Covers:** prefer local uploaded covers (sharp, offline) when present; keep
   provider cover URLs working and fallback to division code when image fails.
   Upload controls show busy/error states and never delete remote provider

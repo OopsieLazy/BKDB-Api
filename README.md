@@ -20,7 +20,8 @@ Goodreads replacement.
   reading status, ratings, reviews, shelves, and notes (M4); local names with
   no passwords for private localhost use.
 - **Local-first & private** — SQLite file on your own hardware; no telemetry,
-  no required cloud services.
+  no required cloud services. Shared library tags, home location, local cover
+  uploads, and ZIP backups (DB + covers) with an offline restore script.
 
 ## Status
 
@@ -71,8 +72,9 @@ Goodreads replacement.
   with title, author, and status select, no covers; alongside List and Wheel;
   57 frontend tests). ADR 0013.
 - **M5 Library organization & data completeness** — **In progress** (M5.1 home
-  location, M5.2 shared tags, M5.3 local cover uploads done; remaining:
-  backup/restore/export, optional Dewey sections/multiple copies).
+  location, M5.2 shared tags, M5.3 local cover uploads, M5.4 backup/restore
+  archive done; remaining: optional Dewey sections/multiple copies, tag
+  cleanup, Goodreads CSV export follow-up).
 - **M6 UI rebuild & UX polish** — approved next major phase after skeleton
   data is complete; expected longest phase (full frontend rebuild/design system,
   every screen/flow, responsive/a11y, real-browser E2E/visual/axe checks).
