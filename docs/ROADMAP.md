@@ -25,6 +25,7 @@
 | M4 | Accounts & profiles | Local profiles (no passwords, loopback-safe), profile CRUD, per-profile reading/shelves scope, shared catalogue, profile switcher + `/profiles` | **Done** (2026-12-23) |
 | M4.5 | UI overhaul (owner-directed, post-skeleton) | Editorial reading-room visual system across header/list/toolbar/wheel/detail/forms/import/profiles, square edges everywhere, dark kiosk stage with large poster covers, cover URL sharpener, responsive/a11y polish (ADR 0010/0011) | **Done** (2026-12-24) |
 | M4.6 | MAL-style reading lists (owner-directed) | Five statuses (Want to read, Currently reading, Completed, On hold, Dropped), compact dashboard List dropdown, per-row quick status select, per-profile persistence, migration 0005 (ADR 0012) | **Done** (2026-12-24) |
+| M4.7 | True list view (owner-directed) | Third library view: text-only slim boxes (title, author, status select), no covers; alongside List and Wheel (ADR 0013) | **Done** (2026-12-24) |
 | M5 | Library organization polish | Full Dewey call numbers/sections, home location/shelf, cover uploads/local cache, stats, backup/restore, release/ops docs | Approved |
 
 ## M0 — Foundation (Done 2026-12-21)
@@ -375,6 +376,28 @@ profile.
   cross-device view preference with auth, wheel quick-status editing, owner
   desktop visual review.
 
+## M4.7 — True list view (Done 2026-12-24, owner-directed)
+
+**Goal:** owner addition: "true list, with no covers, just pure slim height
+boxes with text."
+
+- [x] Third library toggle mode `List | True list | Wheel` (ADR 0013);
+  default remains List; selection session-only.
+- [x] `LibraryPage` true-list branch renders `ul.true-list` with square-edged
+  `li.true-list-row` slim boxes: title + author text link + compact status
+  select, **no cover image/placeholder**, no synopsis/year/shelf/counter;
+  inline single-line rows measured 425×38 px at 449 viewport / ~2.3rem desktop;
+  same paginated 12/page fetch, Load more, filters, List dropdown and quick
+  status persistence as cover List. Wheel remains separate 200-book fetch.
+- [x] Tests/docs: **57 frontend tests / 8 files** (+1 App test: True list
+  pressed state, 2 rows, link hrefs, no `.book-cover`, `.true-list-row`,
+  status value); build `index-GTYa6Gqe.js` 275.94 kB (82.57 kB gzip) /
+  `index-DjjKpat6.css` 28.86 kB (6.64 kB gzip); browser smoke rows 38px, no
+  overflow, console clean; backend unchanged (74 tests); review
+  `docs/reviews/2026-12-24-true-list-view-review.md`.
+- [ ] Follow-ups: optional persisted view choice, optional metadata toggle if
+  wanted; no backend/schema changes.
+
 ## M5 — Library organization polish & release (Approved)
 
 - [x] Full Dewey call number (`dewey_number`), local collection and shelf call
@@ -400,3 +423,4 @@ profile.
 | 2026-12-24 | M4.5 UI overhaul implemented (ADR 0010 editorial reading-room system across all pages, dark kiosk stage, a11y skip link/active nav, mobile browser smoke) after owner "merged, verify. Then explain what's next... and continue." | Owner prompt |
 | 2026-12-24 | M4.5 owner feedback: books blurry/small, remove border-radius. Implemented square edges everywhere, larger covers (list/detail/wheel/forms), and `sharpCoverUrl` provider URL upgrade (ADR 0011). | Owner prompt |
 | 2026-12-24 | M4.6 MAL-style reading lists added from owner prompt: five statuses (Want to read, Currently reading, Completed, On hold, Dropped), compact List dropdown on main dashboard, per-row quick status select, remembered per profile; migration 0005 (ADR 0012). | Owner prompt |
+| 2026-12-24 | M4.7 True list view added from owner prompt ("true list, with no covers, just pure slim height boxes with text"): third view toggle with text-only slim status rows, no covers (ADR 0013). | Owner prompt |

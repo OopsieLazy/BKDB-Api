@@ -67,6 +67,9 @@ Goodreads replacement.
   read, Currently reading, Completed, On hold, Dropped; compact List dropdown
   on the main dashboard, quick status select per book row, migration 0005,
   remembered per profile; 74 backend + 56 frontend tests). ADR 0012.
+- **M4.7 True list view** — Done (third library view: text-only slim boxes
+  with title, author, and status select, no covers; alongside List and Wheel;
+  57 frontend tests). ADR 0013.
 - **M5 Library organization polish & release** — approved next milestone:
   home location/shelf/box, tags, cover upload/local cache, backup/restore and
   export, stats/dashboard, fuller indexing/multiple copies, performance +

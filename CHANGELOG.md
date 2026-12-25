@@ -10,6 +10,10 @@ versioned releases.
 
 ### Added
 
+- True list view (M4.7): third library mode `List | True list | Wheel` renders
+  text-only slim bordered boxes (title + author link + compact status select,
+  no covers/placeholders/synopsis/counters) on the existing paginated library
+  query/filters/Load more; ADR 0013.
 - MAL-style reading lists (M4.6): migration `0005_reading_statuses` expands
   reading statuses to `want_to_read` (Want to read), `reading` (Currently
   reading), `read` (Completed; stored value kept for compatibility), `on_hold`

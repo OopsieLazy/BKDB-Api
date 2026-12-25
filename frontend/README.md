@@ -26,7 +26,7 @@ Vite runs at <http://localhost:5173> and proxies `/api` to
 
 | URL | Page |
 | --- | --- |
-| `/` | Library: List | Wheel toggle; compact List status dropdown (All books/Want to read/Currently reading/Completed/On hold/Dropped, remembered per profile); quick per-row status select; search/author/Dewey/collection filters; flat list or 3D cover wheel |
+| `/` | Library: List | True list | Wheel toggle; compact List status dropdown (All books/Want to read/Currently reading/Completed/On hold/Dropped, remembered per profile); quick per-row status select; search/author/Dewey/collection filters; cover list or text-only slim true list or 3D cover wheel |
 | `/books/new` | Add book with ISBN lookup, title/author edition finder, cover preview, DDC/collection/shelf fields |
 | `/books/:id` | Book detail (deep links fetch `GET /api/books/{id}` for active profile) |
 | `/books/:id/edit` | Edit book |
@@ -41,7 +41,7 @@ Vite runs at <http://localhost:5173> and proxies `/api` to
 | --- | --- |
 | `npm run lint` | Oxlint |
 | `npm run typecheck` | TypeScript strict check (`tsc --noEmit`) |
-| `npm run test` | Vitest + Testing Library (56 tests) |
+| `npm run test` | Vitest + Testing Library (57 tests) |
 | `npm run build` | Type check + production build into `dist/` |
 
 ## Layout

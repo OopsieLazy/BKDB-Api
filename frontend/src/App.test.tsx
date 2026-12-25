@@ -1006,6 +1006,34 @@ describe('Bookshelf App with routed pages', () => {
     )
   })
 
+  it('adds a text-only true list view with slim rows and no covers', async () => {
+    const user = userEvent.setup()
+    mockedListBooks.mockResolvedValue([joy, dune])
+    render(<App />)
+
+    await screen.findByRole('link', { name: /The Joy of x/ })
+    expect(document.querySelector('.book-cover')).toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: 'True list' }))
+    expect(screen.getByRole('button', { name: 'True list' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    )
+    const list = await screen.findByRole('list', { name: 'Books in your library' })
+    expect(within(list).getAllByRole('listitem')).toHaveLength(2)
+    expect(within(list).getByRole('link', { name: /The Joy of x/ })).toHaveAttribute(
+      'href',
+      '/books/1',
+    )
+    expect(within(list).getByRole('link', { name: /Dune/ })).toHaveAttribute(
+      'href',
+      '/books/2',
+    )
+    expect(document.querySelector('.book-cover')).toBeNull()
+    expect(document.querySelector('.true-list-row')).toBeInTheDocument()
+    expect(screen.getByLabelText('Status for The Joy of x')).toHaveValue('want_to_read')
+  })
+
   it('creates, switches, renames, and deletes local profiles on /profiles', async () => {
     const user = userEvent.setup()
     mockedListProfiles.mockResolvedValue([ownerProfile])

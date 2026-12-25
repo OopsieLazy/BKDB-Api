@@ -104,7 +104,9 @@ and AI contributors. It preserves the plain, practical voice of the original
 - **List layout:** prefer flat rows inside one bordered list over a bubble
   (border/shadow/radius) per item; show large, sharp cover thumbnails for
   books (upgrade provider size/zoom via `sharpCoverUrl`); avoid decorative
-  noise.
+  noise. Keep the **True list** mode as an additional text-only dense view:
+  slim square-edged boxes with only title/author text and the compact status
+  select, no covers or placeholders (ADR 0013).
 - **Shelf labels:** keep strict DDC numbers separate from local collection and
   shelf call codes (e.g. `813.6` vs `YA Fiction · YA SHU`); display both
   plainly, never as competing classification systems.

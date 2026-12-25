@@ -59,7 +59,7 @@ Open <http://127.0.0.1:8000/docs> for Swagger UI or `/redoc` for ReDoc.
 | `npm run dev` | Vite dev server at <http://localhost:5173>, proxies `/api` → `http://127.0.0.1:8000` |
 | `npm run lint` | oxlint |
 | `npm run typecheck` | `tsc --noEmit` in strict mode |
-| `npm run test` | Vitest + Testing Library (56 tests) |
+| `npm run test` | Vitest + Testing Library (57 tests) |
 | `npm run test:watch` | Vitest in watch mode |
 | `npm run build` | Type-check + production build into `frontend/dist/` (ignored) |
 | `npm run preview` | Preview the built `dist/` (uses its own server; API proxy is configured only for dev) |
@@ -70,12 +70,14 @@ Vite would load the JS one instead and the `/api` proxy would disappear).
 
 ### Library views (M3.5+)
 
-The library toolbar has a **List | Wheel** toggle. List is the default
-12-per-page flat list with Load more. Wheel fetches all filtered books (up to
-API limit 200) and renders a circular 3D cover wheel: drag horizontally or use
-←/→/Home/End on the focused wheel; Enter, the center cover, or **Open book
-details** opens the selected `/books/:id`. Clicking a side cover spins it to
-the center; `prefers-reduced-motion` snaps without animation.
+The library toolbar has a **List | True list | Wheel** toggle. List is the
+default 12-per-page cover list with Load more. **True list** is a dense
+text-only view of slim bordered boxes (title + author + status select, no
+covers) with the same filters and Load more. Wheel fetches all filtered books
+(up to API limit 200) and renders a circular 3D cover wheel: drag horizontally
+or use ←/→/Home/End on the focused wheel; Enter, the center cover, or **Open
+book details** opens the selected `/books/:id`. Clicking a side cover spins it
+to the center; `prefers-reduced-motion` snaps without animation.
 
 ### Title/author lookup (M3.6+)
 
