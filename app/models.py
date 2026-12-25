@@ -113,6 +113,10 @@ class Book(Base):
     # (e.g. "YA SHU"), separate from the strict DDC number.
     collection: Mapped[str | None] = mapped_column(String(80), index=True)
     call_number: Mapped[str | None] = mapped_column(String(40))
+    # Where the physical copy lives at home (room / shelf / box), all optional.
+    home_room: Mapped[str | None] = mapped_column(String(80))
+    home_shelf: Mapped[str | None] = mapped_column(String(80))
+    home_box: Mapped[str | None] = mapped_column(String(80))
     goodreads_book_id: Mapped[int | None] = mapped_column(Integer, index=True)
     author_id: Mapped[int] = mapped_column(ForeignKey("authors.id"), index=True)
     division_id: Mapped[int] = mapped_column(ForeignKey("ddc_divisions.id"), index=True)

@@ -10,6 +10,11 @@ versioned releases.
 
 ### Added
 
+- Home location tracking (M5.1): migration `0006_home_location` adds nullable
+  `books.home_room`/`home_shelf`/`home_box` (whitespace-normalized, max 80,
+  searchable via library search); Add/Edit form gains optional **Home
+  location** fieldset (3 inputs), BookDetail shows a **Home location**
+  summary (`room · shelf · box`). ADR 0014.
 - True list view (M4.7): third library mode `List | True list | Wheel` renders
   text-only slim bordered boxes (title + author link + compact status select,
   no covers/placeholders/synopsis/counters) on the existing paginated library

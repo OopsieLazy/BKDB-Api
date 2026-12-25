@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest'
-import { deweyNumberDivision, shelfSummary, suggestCallNumber } from './shelving'
+import {
+  deweyNumberDivision,
+  homeLocationSummary,
+  shelfSummary,
+  suggestCallNumber,
+} from './shelving'
 
 describe('shelving helpers', () => {
   it('suggests a shelf code from collection and author surname', () => {
@@ -38,5 +43,15 @@ describe('shelving helpers', () => {
     expect(
       shelfSummary({ division, dewey_number: null, collection: 'Reference', call_number: 'REF SHU' }),
     ).toBe('Reference · REF SHU')
+  })
+
+  it('formats optional home room / shelf / box location', () => {
+    expect(
+      homeLocationSummary({ home_room: 'Living room', home_shelf: 'Shelf 2', home_box: null }),
+    ).toBe('Living room · Shelf 2')
+    expect(
+      homeLocationSummary({ home_room: null, home_shelf: null, home_box: 'Box A' }),
+    ).toBe('Box A')
+    expect(homeLocationSummary({ home_room: null, home_shelf: null, home_box: null })).toBe('')
   })
 })

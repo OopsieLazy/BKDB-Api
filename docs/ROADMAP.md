@@ -26,7 +26,9 @@
 | M4.5 | UI overhaul (owner-directed, post-skeleton) | Editorial reading-room visual system across header/list/toolbar/wheel/detail/forms/import/profiles, square edges everywhere, dark kiosk stage with large poster covers, cover URL sharpener, responsive/a11y polish (ADR 0010/0011) | **Done** (2026-12-24) |
 | M4.6 | MAL-style reading lists (owner-directed) | Five statuses (Want to read, Currently reading, Completed, On hold, Dropped), compact dashboard List dropdown, per-row quick status select, per-profile persistence, migration 0005 (ADR 0012) | **Done** (2026-12-24) |
 | M4.7 | True list view (owner-directed) | Third library view: text-only slim boxes (title, author, status select), no covers; alongside List and Wheel (ADR 0013) | **Done** (2026-12-24) |
-| M5 | Library organization polish | Full Dewey call numbers/sections, home location/shelf, cover uploads/local cache, stats, backup/restore, release/ops docs | Approved |
+| M5 | Library organization & data completeness (In progress) | Home location/shelf/box tracking; tags; cover upload/local cache; backup/restore/export; optional Dewey section seed/multiple copies; data model finalized before UI rebuild | **In progress** |
+| M6 | UI rebuild & UX polish (owner-directed, expected longest phase) | Full frontend rebuild after skeleton/data complete: design system & componentization, every screen/flow, responsive/accessibility, motion, browser E2E/visual/axe checks, UX refinement | Approved |
+| M7 | Release hardening, hosting & ops | Performance/a11y audit, dependency audit, backup/restore ops docs, auth ADR if LAN/hosting, release checklist/tag, finalized CHANGELOG/docs | Approved |
 
 ## M0 — Foundation (Done 2026-12-21)
 
@@ -398,15 +400,52 @@ boxes with text."
 - [ ] Follow-ups: optional persisted view choice, optional metadata toggle if
   wanted; no backend/schema changes.
 
-## M5 — Library organization polish & release (Approved)
+## M5 — Library organization & data completeness (In progress; approved)
+
+**Goal:** finish the functional/data skeleton (M0–M5) before the UI rebuild:
+all durable library data and core exports/backups exist and are tested.
 
 - [x] Full Dewey call number (`dewey_number`), local collection and shelf call
-  number delivered early in M2.7; remaining: optional section seed support
-  with attribution/licensing note and multiple copies.
-- [ ] Home location/shelf/box tracking; tags; cover upload/local cache with
-  size/type validation; backup/restore and export.
-- [ ] Stats/dashboard; performance and accessibility pass; dependency audit;
-  release checklist/tag; CHANGELOG and docs finalized.
+  number delivered early in M2.7.
+- [x] **M5.1 Home location/shelf/box (done 2026-12-24, ADR 0014):** optional
+  `books.home_room`/`home_shelf`/`home_box` (migration `0006_home_location`,
+  nullable String(80), whitespace-normalized, blank→null, 80-char validation,
+  searchable); Add/Edit `BookForm` Home location fieldset (3-column desktop,
+  stacked mobile); BookDetail **Home location** summary via
+  `homeLocationSummary`; **77 backend tests / 59 frontend tests**; build
+  `index-DfSFmspi.js` 277.35 kB (82.87 kB gzip) / `index-BaUzarFG.css` 29.21 kB
+  (6.71 kB gzip); browser smoke `/books/new` fields + migration 0005→0006.
+- [ ] Optional Dewey section seed support with attribution/licensing note;
+  multiple copies/location semantics clarified.
+- [ ] Tags (library-level tags separate from per-profile reading shelves),
+  cover upload/local cache with size/type validation, backup/restore and export.
+- [ ] Keep active docs/tests/build evidence updated per increment; no release
+  tagging in M5.
+
+## M6 — UI rebuild & UX polish (Approved; owner-directed, expected longest phase)
+
+**Goal:** rebuild/polish the frontend properly before release so the product
+looks and feels finished. M4.5/M4.7 were visual passes on the functional
+skeleton, not this rebuild.
+
+- Owner direction (2026-12-24): polish/UI rebuild needed before release and is
+  expected to be the longest phase; finish skeleton/data housekeeping first.
+- [ ] Establish frontend architecture/design system (tokens, reusable
+  components, page layouts, motion, themes) while preserving API behavior.
+- [ ] Rework every screen/flow (library list/true list/wheel, book detail,
+  forms, reading, import, profiles, empty/loading/error states) for visual
+  quality, clarity, responsive layouts, keyboard/touch ergonomics and WCAG AA.
+- [ ] Add real-browser E2E/visual regression/axe checks; desktop visual review
+  with owner is part of this phase (not M7).
+- Guardrail: avoid backend/data-model feature creep in M6 unless a UI need is
+  approved.
+
+## M7 — Release hardening, hosting & ops (Approved)
+
+- [ ] Performance + full accessibility/axe audit, dependency audit, CI/release
+  workflow, tag/artifacts; hosting/deployment docs + SPA fallback; backup/
+  restore runbook; auth ADR before any LAN/internet exposure.
+- [ ] Release checklist/tag; CHANGELOG and docs finalized; owner sign-off.
 
 ## Approval log
 
@@ -424,3 +463,4 @@ boxes with text."
 | 2026-12-24 | M4.5 owner feedback: books blurry/small, remove border-radius. Implemented square edges everywhere, larger covers (list/detail/wheel/forms), and `sharpCoverUrl` provider URL upgrade (ADR 0011). | Owner prompt |
 | 2026-12-24 | M4.6 MAL-style reading lists added from owner prompt: five statuses (Want to read, Currently reading, Completed, On hold, Dropped), compact List dropdown on main dashboard, per-row quick status select, remembered per profile; migration 0005 (ADR 0012). | Owner prompt |
 | 2026-12-24 | M4.7 True list view added from owner prompt ("true list, with no covers, just pure slim height boxes with text"): third view toggle with text-only slim status rows, no covers (ADR 0013). | Owner prompt |
+| 2026-12-24 | Roadmap restructured before skeleton close: M5 = library organization/data completeness (In progress), M6 = full UI rebuild/UX polish (owner-directed expected longest phase), M7 = release hardening/hosting/ops; release moved after M6. | Owner prompt |

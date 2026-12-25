@@ -41,3 +41,12 @@ export function shelfSummary(
   if (local) return [local, ddc].filter(Boolean).join(' · ')
   return [`${book.division.code} ${book.division.label}`, ddc].filter(Boolean).join(' · ')
 }
+
+/** Compact home-location label from optional room / shelf / box pieces. */
+export function homeLocationSummary(
+  book: Pick<Book, 'home_room' | 'home_shelf' | 'home_box'>,
+): string {
+  return [book.home_room, book.home_shelf, book.home_box]
+    .filter((part): part is string => Boolean(part))
+    .join(' · ')
+}

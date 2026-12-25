@@ -134,6 +134,9 @@ const joy: Book = {
   dewey_number: '510',
   collection: null,
   call_number: null,
+  home_room: null,
+  home_shelf: null,
+  home_box: null,
   goodreads_book_id: null,
   reading: makeReading(),
   author: { id: 1, name: 'Steven Strogatz' },
@@ -155,6 +158,9 @@ const dune: Book = {
   dewey_number: null,
   collection: null,
   call_number: null,
+  home_room: null,
+  home_shelf: null,
+  home_box: null,
   goodreads_book_id: null,
   reading: makeReading(),
   author: { id: 3, name: 'Frank Herbert' },
@@ -172,6 +178,9 @@ const scythe: Book = {
   dewey_number: '813.6',
   collection: 'YA Fiction',
   call_number: 'YA SHU',
+  home_room: null,
+  home_shelf: null,
+  home_box: null,
   synopsis: 'Two teens are chosen to glean.',
   reading: makeReading({ status: 'read', rating: 4, shelves: ['favorites'] }),
 }
@@ -439,6 +448,9 @@ describe('Bookshelf App with routed pages', () => {
         dewey_number: null,
         collection: null,
         call_number: null,
+        home_room: null,
+        home_shelf: null,
+        home_box: null,
       }, 1),
     )
     expect(await screen.findByRole('heading', { name: 'Dune' })).toBeInTheDocument()
@@ -502,6 +514,9 @@ describe('Bookshelf App with routed pages', () => {
         dewey_number: null,
         collection: null,
         call_number: null,
+        home_room: null,
+        home_shelf: null,
+        home_box: null,
       }, 1),
     )
     expect(await screen.findByRole('img', { name: 'Cover of Dune' })).toBeInTheDocument()
@@ -642,6 +657,45 @@ describe('Bookshelf App with routed pages', () => {
     expect(within(detail).getByText('813.6')).toBeInTheDocument()
     expect(within(detail).getByText('YA Fiction')).toBeInTheDocument()
     expect(within(detail).getByText('YA SHU')).toBeInTheDocument()
+  })
+
+  it('saves home room, shelf, and box and shows them on book detail', async () => {
+    const user = userEvent.setup()
+    mockedListBooks.mockResolvedValue([])
+    const located = {
+      ...dune,
+      home_room: 'Living room',
+      home_shelf: 'Shelf 2',
+      home_box: 'Box A',
+    }
+    mockedCreateBook.mockResolvedValue(located)
+    render(<App />)
+    await screen.findByRole('heading', { name: 'Your shelves are empty' })
+
+    await user.click(screen.getByRole('link', { name: 'Add a book' }))
+    const form = screen.getByRole('form', { name: 'Add a book' })
+    await user.type(within(form).getByLabelText('Title'), 'Dune')
+    await user.type(within(form).getByLabelText('Author'), 'Frank Herbert')
+    await user.selectOptions(within(form).getByLabelText('Dewey division'), '510')
+    await user.type(within(form).getByLabelText('Home room (optional)'), 'Living room')
+    await user.type(within(form).getByLabelText('Home shelf (optional)'), 'Shelf 2')
+    await user.type(within(form).getByLabelText('Home box (optional)'), 'Box A')
+    await user.click(within(form).getByRole('button', { name: 'Add book' }))
+
+    await waitFor(() =>
+      expect(mockedCreateBook).toHaveBeenCalledWith(
+        expect.objectContaining({
+          title: 'Dune',
+          home_room: 'Living room',
+          home_shelf: 'Shelf 2',
+          home_box: 'Box A',
+        }),
+        1,
+      ),
+    )
+    const detail = await screen.findByRole('article')
+    expect(within(detail).getByText('Home location')).toBeInTheDocument()
+    expect(within(detail).getByText('Living room · Shelf 2 · Box A')).toBeInTheDocument()
   })
 
   it('updates reading state and shows it on the book page', async () => {

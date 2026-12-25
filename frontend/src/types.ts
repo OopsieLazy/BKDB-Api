@@ -92,6 +92,9 @@ export interface Book {
   dewey_number: string | null
   collection: string | null
   call_number: string | null
+  home_room: string | null
+  home_shelf: string | null
+  home_box: string | null
   goodreads_book_id: number | null
   reading: Reading | null
   author: Author
@@ -114,6 +117,9 @@ export interface BookInput {
   dewey_number?: string | null
   collection?: string | null
   call_number?: string | null
+  home_room?: string | null
+  home_shelf?: string | null
+  home_box?: string | null
 }
 
 /** Metadata returned by GET /api/isbn/{isbn}; not yet a stored book. */

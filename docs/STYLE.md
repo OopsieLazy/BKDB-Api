@@ -109,7 +109,10 @@ and AI contributors. It preserves the plain, practical voice of the original
   select, no covers or placeholders (ADR 0013).
 - **Shelf labels:** keep strict DDC numbers separate from local collection and
   shelf call codes (e.g. `813.6` vs `YA Fiction · YA SHU`); display both
-  plainly, never as competing classification systems.
+  plainly, never as competing classification systems. Home location is
+  optional shared book metadata (`Home room`, `Home shelf`, `Home box`) shown
+  as a compact `room · shelf · box` summary; don't confuse it with per-profile
+  reading shelves.
 - **Reading data:** keep canonical book metadata separate from per-profile
   reading state (status, rating, review, dates, shelves); statuses are
   MAL-like (`Want to read`, `Currently reading`, `Completed`, `On hold`,
