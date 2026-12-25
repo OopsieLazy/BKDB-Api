@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import type { FormEvent } from 'react'
 import { errorMessage, lookupBooksByTitleAuthor, lookupIsbn } from '../api'
+import { sharpCoverUrl } from '../covers'
 import {
   COLLECTION_OPTIONS,
   deweyNumberDivision,
@@ -40,6 +41,7 @@ function EditionOption({
   onChoose: (candidate: BookLookupCandidate) => void
 }) {
   const [coverFailed, setCoverFailed] = useState(false)
+  const coverSrc = sharpCoverUrl(candidate.cover_url)
   const year = candidate.date_published?.slice(0, 4)
   const details = [year, candidate.publisher, candidate.isbn_13 ?? candidate.isbn_10]
     .filter((part): part is string => Boolean(part))
@@ -47,8 +49,8 @@ function EditionOption({
   return (
     <li className="edition-card">
       <span className="edition-cover" aria-hidden="true">
-        {candidate.cover_url && !coverFailed ? (
-          <img src={candidate.cover_url} alt="" onError={() => setCoverFailed(true)} />
+        {coverSrc && !coverFailed ? (
+          <img src={coverSrc} alt="" onError={() => setCoverFailed(true)} />
         ) : (
           <span>{year ?? '—'}</span>
         )}
@@ -336,7 +338,10 @@ export function BookForm({
 
         {coverUrl && (
           <div className="cover-preview">
-            <img src={coverUrl} alt={`Cover for ${title.trim() || 'this book'}`} />
+            <img
+              src={sharpCoverUrl(coverUrl) ?? coverUrl}
+              alt={`Cover for ${title.trim() || 'this book'}`}
+            />
           </div>
         )}
 

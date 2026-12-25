@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { errorMessage } from '../api'
+import { sharpCoverUrl } from '../covers'
 import { readingSummary } from '../reading'
 import type { Book } from '../types'
 import { AppLink } from './AppLink'
@@ -29,6 +30,7 @@ export function BookDetail({ book, onDelete }: BookDetailProps) {
   const [coverFailed, setCoverFailed] = useState(false)
   const headingId = 'book-detail-title'
   const isbn = book.isbn_13 ?? book.isbn_10
+  const coverSrc = sharpCoverUrl(book.cover_url)
 
   async function handleDelete() {
     setDeleting(true)
@@ -46,11 +48,12 @@ export function BookDetail({ book, onDelete }: BookDetailProps) {
       <p className="eyebrow">Book details</p>
 
       <div className="detail-top">
-        {book.cover_url && !coverFailed ? (
+        {coverSrc && !coverFailed ? (
           <img
             className="detail-cover"
-            src={book.cover_url}
+            src={coverSrc}
             alt={`Cover of ${book.title}`}
+            decoding="async"
             onError={() => setCoverFailed(true)}
           />
         ) : (

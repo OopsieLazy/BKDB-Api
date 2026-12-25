@@ -90,20 +90,21 @@ and AI contributors. It preserves the plain, practical voice of the original
   module with shared error normalization.
 - Plain CSS with custom properties (design tokens); clear focus styles, AA
   contrast, keyboard operation, reduced-motion support.
-- **Visual direction (M4.5+, ADR 0010):** editorial reading room — parchment
+- **Visual direction (M4.5+, ADR 0010/0011):** editorial reading room — parchment
   paper, forest green, antique gold rules, serif display type, flat surfaces
-  and a single 4px corner token. The catalogue stays a flat numbered list with
-  cover print shadows and tracked metadata; the kiosk wheel is a dark forest
-  spotlight stage with cream poster cards and a gold-rimmed center. Include a
-  skip link and `aria-current` for the active header destination; keep header
-  static on phones.
-- **Corner radius:** one tight `--radius` token (4px, keep within 2–6px) for
-  every rounded edge (buttons, inputs, panels, covers, list container); flat
-  shadows keep the UI sharp rather than bubbly. Prefer flush or square nested
-  pieces over inventing extra radii so the single-size rule holds.
+  and **square edges everywhere** (no border-radius). The catalogue stays a
+  flat numbered list with large (6×9rem desktop) print-shadow covers and
+  tracked metadata; the kiosk wheel is a dark forest spotlight stage with large
+  cream poster cards and a gold-rimmed center. Include a skip link and
+  `aria-current` for the active header destination; keep header static on
+  phones.
+- **Corners:** square edges everywhere — no border-radius on buttons, inputs,
+  panels, covers, badges or wheels (ADR 0011). Keep shadows flat and crisp;
+  do not reintroduce rounded corners without owner approval.
 - **List layout:** prefer flat rows inside one bordered list over a bubble
-  (border/shadow/radius) per item; show cover thumbnails for books; avoid
-  decorative noise.
+  (border/shadow/radius) per item; show large, sharp cover thumbnails for
+  books (upgrade provider size/zoom via `sharpCoverUrl`); avoid decorative
+  noise.
 - **Shelf labels:** keep strict DDC numbers separate from local collection and
   shelf call codes (e.g. `813.6` vs `YA Fiction · YA SHU`); display both
   plainly, never as competing classification systems.

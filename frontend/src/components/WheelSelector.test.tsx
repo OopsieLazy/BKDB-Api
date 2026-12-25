@@ -92,10 +92,10 @@ describe('WheelSelector', () => {
 
   it('spins with horizontal pointer drag and selects the nearest center', async () => {
     const { wheel } = renderWheel()
-    fireEvent.pointerDown(wheel, { pointerId: 1, button: 0, clientX: 500 })
-    fireEvent.pointerMove(wheel, { pointerId: 1, clientX: 420 })
+    fireEvent.pointerDown(wheel, { pointerId: 1, button: 0, clientX: 520 })
+    fireEvent.pointerMove(wheel, { pointerId: 1, clientX: 380 })
     await new Promise((resolve) => setTimeout(resolve, 150))
-    fireEvent.pointerUp(wheel, { pointerId: 1, clientX: 420 })
+    fireEvent.pointerUp(wheel, { pointerId: 1, clientX: 380 })
     await waitFor(() =>
       expect(screen.getByRole('heading', { name: 'Dune' })).toBeInTheDocument(),
     )

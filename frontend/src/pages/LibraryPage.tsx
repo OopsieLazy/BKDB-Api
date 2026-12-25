@@ -3,6 +3,7 @@ import type { FormEvent, MouseEvent } from 'react'
 import { errorMessage, isAbortError, listBooks } from '../api'
 import { AppLink } from '../components/AppLink'
 import { WheelSelector } from '../components/WheelSelector'
+import { sharpCoverUrl } from '../covers'
 import { READING_STATUS_OPTIONS, readingSummary } from '../reading'
 import { COLLECTION_OPTIONS, shelfSummary } from '../shelving'
 import type { Author, Book, BookFilters, DeweyClass, ReadingStatus } from '../types'
@@ -34,7 +35,8 @@ const PAGE_SIZE = 12
 
 function BookCover({ book, lazy = true }: { book: Book; lazy?: boolean }) {
   const [failed, setFailed] = useState(false)
-  if (!book.cover_url || failed) {
+  const coverSrc = sharpCoverUrl(book.cover_url)
+  if (!coverSrc || failed) {
     return (
       <span className="book-cover" aria-hidden="true">
         <span className="book-cover-empty">{book.division.code}</span>
@@ -44,9 +46,10 @@ function BookCover({ book, lazy = true }: { book: Book; lazy?: boolean }) {
   return (
     <span className="book-cover" aria-hidden="true">
       <img
-        src={book.cover_url}
+        src={coverSrc}
         alt=""
         loading={lazy ? 'lazy' : undefined}
+        decoding="async"
         onError={() => setFailed(true)}
       />
     </span>

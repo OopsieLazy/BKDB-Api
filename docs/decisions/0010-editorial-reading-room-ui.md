@@ -1,6 +1,7 @@
 # ADR 0010 — Editorial reading-room visual system (M4.5 UI overhaul)
 
-- **Status:** Accepted
+- **Status:** Accepted — palette/typography/layout remain; corner-radius and
+  cover-scale decisions are superseded by ADR 0011 (square edges, larger covers)
 - **Date:** 2026-12-24
 - **Deciders:** Owner, Agent
 - **Related:** ADR 0002 frontend, ADR 0007 kiosk wheel, ADR 0009 local

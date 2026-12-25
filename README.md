@@ -57,9 +57,10 @@ Goodreads replacement.
   Goodreads import target profile; 72 backend + 49 frontend tests).
 - **M4.5 UI overhaul** — Done (editorial reading-room visual system across all
   pages: parchment/forest/gold palette, sticky header + skip link, numbered
-  flat catalogue, dark spotlight wheel with poster cards, ledger detail/form
-  styling; 50 frontend tests, mobile browser smoke clean; owner desktop visual
-  review still welcome). ADR 0010.
+  flat catalogue with large covers, dark spotlight wheel with large poster
+  cards, ledger detail/form styling, square edges everywhere and sharper
+  provider cover URLs; 54 frontend tests, browser smoke clean; owner desktop
+  visual review still welcome). ADR 0010/0011.
 - **M5 Library organization polish & release** — approved next milestone:
   home location/shelf/box, tags, cover upload/local cache, backup/restore and
   export, stats/dashboard, fuller indexing/multiple copies, performance +

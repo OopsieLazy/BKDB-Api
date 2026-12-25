@@ -41,13 +41,14 @@ Vite runs at <http://localhost:5173> and proxies `/api` to
 | --- | --- |
 | `npm run lint` | Oxlint |
 | `npm run typecheck` | TypeScript strict check (`tsc --noEmit`) |
-| `npm run test` | Vitest + Testing Library (50 tests) |
+| `npm run test` | Vitest + Testing Library (54 tests) |
 | `npm run build` | Type check + production build into `dist/` |
 
 ## Layout
 
 - `src/api.ts` — all fetch calls (books, authors, Dewey, profiles, ISBN lookup, title/author edition lookup, error parsing)
 - `src/types.ts` — shared API types mirroring `app/schemas.py`
+- `src/covers.ts` — `sharpCoverUrl`: upgrade Open Library S/M→L and Google Books http/zoom thumbnails for crisp display
 - `src/shelving.ts` — collection options, call-code suggestion, DDC division mapping, list shelf summary
 - `src/reading.ts` — reading status labels, shelves input parsing, list reading summary
 - `src/wheel.ts` — circular offset/wrap helpers and visible-wheel index window
@@ -59,5 +60,5 @@ Vite runs at <http://localhost:5173> and proxies `/api` to
 - `src/pages/` — `LibraryPage`, `NewBookPage`, `BookPage`, `BookEditPage`, `ReadingPage`, `ImportPage`, `ProfilesPage`, `NotFoundPage`
 - `src/components/BookForm.tsx` — accessible Add/Edit form with ISBN + title/author edition lookup, cover preview, validation
 - `src/components/BookDetail.tsx` — cover fallback, metadata, synopsis, confirmed delete
-- `src/styles.css` — editorial reading-room tokens (ADR 0010): one 4px `--radius` token, flat numbered list rows, dark spotlight wheel stage with poster cards, gold-left callout blocks, profile rows, responsive/reduced-motion rules
+- `src/styles.css` — editorial reading-room tokens (ADR 0010/0011): square edges everywhere (no border-radius), flat numbered list rows with large covers, dark spotlight wheel stage with large poster cards, gold-left callout blocks, profile rows, responsive/reduced-motion rules
 - `src/**/*.test.ts(x)` — API, router, and App route-flow tests (mocked fetch/API per test)

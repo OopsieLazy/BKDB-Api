@@ -32,7 +32,7 @@ function BrandMark() {
       aria-hidden="true"
       focusable="false"
     >
-      <rect x="2" y="2" width="44" height="44" rx="4" className="brand-mark__bg" />
+      <rect x="2" y="2" width="44" height="44" className="brand-mark__bg" />
       <path
         d="M10 15.5c4.5-1.2 9-.8 14 1.7v20c-5-2.5-9.5-2.9-14-1.7v-20Z"
         className="brand-mark__page"
