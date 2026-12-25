@@ -47,7 +47,7 @@ Copy `.env.example` to `.env` only if you want to change backend defaults
 | `alembic history` | Show migration revisions (`0001_baseline`, `0002_isbn_covers`, ...) |
 | `ruff check .` | Lint Python |
 | `ruff format --check .` | Verify formatting (use `ruff format .` to apply) |
-| `pytest` | Run all backend tests (74 tests; fresh temp DB per test) |
+| `pytest` | Run all backend tests (77 tests; fresh temp DB per test) |
 | `python scripts/migrate_legacy_db.py old.db --output bookshelf.db` | One-time import from the original single-file DB schema |
 
 Open <http://127.0.0.1:8000/docs> for Swagger UI or `/redoc` for ReDoc.
@@ -59,7 +59,7 @@ Open <http://127.0.0.1:8000/docs> for Swagger UI or `/redoc` for ReDoc.
 | `npm run dev` | Vite dev server at <http://localhost:5173>, proxies `/api` → `http://127.0.0.1:8000` |
 | `npm run lint` | oxlint |
 | `npm run typecheck` | `tsc --noEmit` in strict mode |
-| `npm run test` | Vitest + Testing Library (57 tests) |
+| `npm run test` | Vitest + Testing Library (59 tests) |
 | `npm run test:watch` | Vitest in watch mode |
 | `npm run build` | Type-check + production build into `frontend/dist/` (ignored) |
 | `npm run preview` | Preview the built `dist/` (uses its own server; API proxy is configured only for dev) |
@@ -195,6 +195,9 @@ Alembic lives in `migrations/` with revisions:
 - `0005_reading_statuses` — expands the reading-entry status CHECK constraint
   to `want_to_read`, `reading`, `read`, `on_hold`, `dropped` via SQLite batch
   table recreation (downgrade folds `on_hold`/`dropped` to `want_to_read`)
+- `0006_home_location` — nullable `books.home_room`, `home_shelf`, `home_box`
+  (String 80) for physical home location; searchable and editable in the book
+  form/detail
 
 `uvicorn`/`TestClient` startup calls `app.migrations.run_migrations()`. For a
 brand-new file it runs all revisions; for an existing M1 database without
