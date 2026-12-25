@@ -47,7 +47,7 @@ Copy `.env.example` to `.env` only if you want to change backend defaults
 | `alembic history` | Show migration revisions (`0001_baseline`, `0002_isbn_covers`, ...) |
 | `ruff check .` | Lint Python |
 | `ruff format --check .` | Verify formatting (use `ruff format .` to apply) |
-| `pytest` | Run all backend tests (80 tests; fresh temp DB per test) |
+| `pytest` | Run all backend tests (84 tests; fresh temp DB per test) |
 | `python scripts/migrate_legacy_db.py old.db --output bookshelf.db` | One-time import from the original single-file DB schema |
 
 Open <http://127.0.0.1:8000/docs> for Swagger UI or `/redoc` for ReDoc.
@@ -59,7 +59,7 @@ Open <http://127.0.0.1:8000/docs> for Swagger UI or `/redoc` for ReDoc.
 | `npm run dev` | Vite dev server at <http://localhost:5173>, proxies `/api` → `http://127.0.0.1:8000` |
 | `npm run lint` | oxlint |
 | `npm run typecheck` | `tsc --noEmit` in strict mode |
-| `npm run test` | Vitest + Testing Library (61 tests) |
+| `npm run test` | Vitest + Testing Library (63 tests) |
 | `npm run test:watch` | Vitest in watch mode |
 | `npm run build` | Type-check + production build into `frontend/dist/` (ignored) |
 | `npm run preview` | Preview the built `dist/` (uses its own server; API proxy is configured only for dev) |
@@ -154,6 +154,7 @@ Read in `app/config.py` via pydantic-settings (`.env` supported):
 | Variable | Default | Meaning |
 | --- | --- | --- |
 | `DATABASE_URL` | `sqlite:///./bookshelf.db` | SQLAlchemy database URL. The SQLite file is local-only and ignored by git. |
+| `COVERS_DIR` | `data/covers` | Local uploaded cover-image directory (ignored by git via `data/`); served at `/api/covers/<filename>`. Include in backups. |
 | `CORS_ORIGINS` | `["http://localhost:5173","http://127.0.0.1:5173","http://localhost:3000"]` | Browser origins allowed to call the API directly (JSON list in `.env`). |
 
 Example `.env`:
@@ -171,8 +172,10 @@ in. Run from the project root or set an absolute `DATABASE_URL`.
 - Local DB: `bookshelf.db` in the project root by default (git-ignored).
 - Tests: each backend test uses a throwaway temporary SQLite file; your real
   database is never touched. Frontend tests mock the API layer/`fetch`.
-- Covers/images: `book_images.image_path` stores a path or URL, never bytes in
-  SQLite (provider hotlinks M2.5; local upload/cache in M5).
+- Covers/images: provider covers are hotlinked HTTPS URLs; uploaded covers are
+  validated (PNG/JPEG/WebP magic bytes, max 2 MB) and stored as generated files
+  under `COVERS_DIR` (`data/covers`, ignored) with `/api/covers/...` URL;
+  cover bytes never live in SQLite. Backup/restore must include `COVERS_DIR`.
 - Legacy DB: keep your original `bookshelf.db` backed up; migration reads it
   and writes a new file, never modifies the original.
 

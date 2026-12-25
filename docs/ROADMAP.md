@@ -424,9 +424,17 @@ all durable library data and core exports/backups exist and are tested.
   BookForm Tags input + BookDetail Tags + LibraryPage Tag filter; **80 backend
   tests / 61 frontend tests**; build `index-Bs2dN1co.js` 278.55 kB (83.15 kB
   gzip) / `index-CSLgt8Cn.css` 29.21 kB (6.71 kB gzip).**
-- [ ] Cover upload/local cache with size/type validation; backup/restore and
-  export; optional Dewey section seed/multiple copies; tag cleanup/rename
-  follow-ups.
+- [x] **M5.3 Local cover uploads (done 2026-12-25, ADR 0016):**
+  `COVERS_DIR` (`data/covers`, git-ignored) + `app/covers.py`; `POST/DELETE
+  /api/books/{id}/cover` (2 MB cap, PNG/JPEG/WebP magic validation, uuid
+  filenames, local file cleanup, profile-aware BookRead) and `GET
+  /api/covers/{filename}` (safe regex, immutable cache); local `/api/covers/...`
+  paths accepted by cover_url schema; BookDetail upload/remove UI with cache
+  update/errors; **84 backend tests / 63 frontend tests**; build
+  `index-BKyle6xk.js` 279.80 kB (83.46 kB gzip) / `index-Bsqu8ccd.css` 29.69 kB
+  (6.78 kB gzip); live temp API smoke upload/serve/delete/404.
+- [ ] Backup/restore and export (must include local cover files); optional
+  Dewey section seed/multiple copies; tag cleanup/rename follow-ups.
 - [ ] Keep active docs/tests/build evidence updated per increment; no release
   tagging in M5.
 

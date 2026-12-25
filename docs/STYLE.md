@@ -130,6 +130,10 @@ and AI contributors. It preserves the plain, practical voice of the original
   book; covers sit poster-wide (4/5) on a dark forest spotlight stage with
   cream cards and a gold-rimmed center, no WebGL dependency, reduced-motion
   snaps instantly, list view remains the dense/accessible alternative.
+- **Covers:** prefer local uploaded covers (sharp, offline) when present; keep
+  provider cover URLs working and fallback to division code when image fails.
+  Upload controls show busy/error states and never delete remote provider
+  files.
 - **Edition prefill:** title/author search returns candidate editions; show
   them as flat rows with cover, year, publisher, ISBN, and provider, and only
   prefill the form when the owner chooses one. Never save automatically from a

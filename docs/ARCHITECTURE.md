@@ -62,9 +62,9 @@ single-user library.
 | Item | Value |
 | --- | --- |
 | Stack | React 19, Vite 8, strict TypeScript, plain CSS custom-property tokens |
-| Tests | Vitest + Testing Library + jsdom (8 files, 61 tests; Node 22.22.2+) |
+| Tests | Vitest + Testing Library + jsdom (8 files, 63 tests; Node 22.22.2+) |
 | Lint | oxlint (clean, zero warnings) |
-| Build (M5.2) | 83.15 KB gzip JS (`index-Bs2dN1co.js`), 6.71 KB gzip CSS (`index-CSLgt8Cn.css`), 0.38 KB gzip HTML |
+| Build (M5.3) | 83.46 KB gzip JS (`index-BKyle6xk.js`), 6.78 KB gzip CSS (`index-Bsqu8ccd.css`), 0.38 KB gzip HTML |
 | Dev transport | `npm run dev` at `localhost:5173`; `vite.config.ts` proxies `/api` → `http://127.0.0.1:8000` |
 
 Responsibilities and files:
@@ -393,6 +393,9 @@ Local-only and git-ignored: `deepseek.md`, `AGENTS.md`, `opencode.jsonc`,
 | GET | `/api/lookup?title=&author=` | Reverse lookup: up to 5 matching editions with ISBNs/covers from Open Library search → Google Books fallback; metadata only (not saved) | 200 / 422 / 502 |
 | PATCH | `/api/books/{book_id}/reading` | Partial reading entry update for `profile_id` (default 1; status `want_to_read`/`reading`/`read`/`on_hold`/`dropped`, rating, review, notes, dates, pages, copies, read count, shelves); returns updated BookRead | 200 / 404 / 422 |
 | POST | `/api/import/goodreads` | Multipart Goodreads CSV preview (`dry_run=true` default) or confirmed import (`dry_run=false`) for `profile_id`; optional `division_id`, `collection` | 200 / 404 / 413 / 422 |
+| GET | `/api/covers/{filename}` | Serve validated locally uploaded cover (safe generated filename, immutable cache) | 200 / 404 |
+| POST | `/api/books/{book_id}/cover` | Upload PNG/JPEG/WebP cover (multipart, max 2 MB), replace local file, return BookRead for profile | 200 / 404 / 413 / 422 |
+| DELETE | `/api/books/{book_id}/cover` | Clear cover URL and delete local cover file if local | 200 / 404 |
 | GET | `/api/profiles` | List local profiles (default first, `is_default`) | 200 |
 | POST | `/api/profiles` | Create local profile `{name}` and backfill default reading entries | 201 / 422 |
 | PATCH | `/api/profiles/{profile_id}` | Rename a local profile | 200 / 404 / 422 |
@@ -452,9 +455,9 @@ Local-only and git-ignored: `deepseek.md`, `AGENTS.md`, `opencode.jsonc`,
   upgrade + `alembic check`, `pytest` (fresh temp DB per test; FK, validation,
   CORS, seed-once, ISBN/provider/cache, shelving/call numbers, reading/shelves/
   statuses/import, reverse title/author lookup, local profiles/isolation/delete
-  scope, migration tests; **80 tests**).
+  scope, migration tests; **84 tests**).
 - **Frontend gate (Node 22.22.2+):** `npm run lint`, `npm run typecheck`,
-  `npm run test` (Vitest/RTL; **61 tests**), `npm run build`.
+  `npm run test` (Vitest/RTL; **63 tests**), `npm run build`.
 - **Live dev smoke:** backend on `127.0.0.1:8000` + `npm run dev`; confirm
   `/api` proxy reaches uvicorn (`/api/dewey` 200, book create/list 201/200).
 - Every PR uses the template, updates roadmap/changelog/docs, and adds a dated
