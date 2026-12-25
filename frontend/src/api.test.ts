@@ -4,6 +4,7 @@ import {
   createBook,
   createProfile,
   deleteBook,
+  deleteCover,
   deleteProfile,
   getBook,
   importGoodreads,
@@ -17,6 +18,7 @@ import {
   updateBook,
   updateProfile,
   updateReading,
+  uploadCover,
 } from './api'
 import type { Book, BookInput } from './types'
 
@@ -156,6 +158,30 @@ describe('books API client', () => {
     expect(url).toBe('/api/books/7/reading')
     expect(init?.method).toBe('PATCH')
     expect(init?.body).toBe(JSON.stringify({ status: 'read', rating: 5, shelves: ['favorites'] }))
+  })
+
+  it('uploads and deletes a local cover with profile_id', async () => {
+    fetchMock
+      .mockResolvedValueOnce(jsonResponse({ ...book, cover_url: '/api/covers/book-7-a.png' }))
+      .mockResolvedValueOnce(jsonResponse({ ...book, cover_url: null }))
+    const file = new File([new Uint8Array([0x89, 0x50, 0x4e, 0x47])], 'cover.png', {
+      type: 'image/png',
+    })
+
+    await uploadCover(7, file, 2)
+    const [uploadUrl, uploadInit] = fetchMock.mock.calls[0]
+    expect(uploadUrl).toBe('/api/books/7/cover?profile_id=2')
+    expect(uploadInit?.method).toBe('POST')
+    expect(uploadInit?.body).toBeInstanceOf(FormData)
+    if (uploadInit?.body instanceof FormData) {
+      expect(uploadInit.body.get('file')).toBeInstanceOf(File)
+    }
+    expect(new Headers(uploadInit?.headers).has('Content-Type')).toBe(false)
+
+    await deleteCover(7, 2)
+    const [deleteUrl, deleteInit] = fetchMock.mock.calls[1]
+    expect(deleteUrl).toBe('/api/books/7/cover?profile_id=2')
+    expect(deleteInit?.method).toBe('DELETE')
   })
 
   it('imports Goodreads CSV with FormData and query options', async () => {

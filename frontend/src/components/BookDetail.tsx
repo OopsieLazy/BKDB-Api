@@ -9,6 +9,8 @@ import { AppLink } from './AppLink'
 interface BookDetailProps {
   book: Book
   onDelete: () => Promise<void>
+  onCoverUpload: (file: File) => Promise<void>
+  onCoverRemove: () => Promise<void>
 }
 
 function formatDay(value: string | null): string {
@@ -24,14 +26,47 @@ function formatDay(value: string | null): string {
   })
 }
 
-export function BookDetail({ book, onDelete }: BookDetailProps) {
+export function BookDetail({
+  book,
+  onDelete,
+  onCoverUpload,
+  onCoverRemove,
+}: BookDetailProps) {
   const [confirmingDelete, setConfirmingDelete] = useState(false)
   const [deleting, setDeleting] = useState(false)
   const [deleteError, setDeleteError] = useState<string | null>(null)
   const [coverFailed, setCoverFailed] = useState(false)
+  const [coverBusy, setCoverBusy] = useState<'upload' | 'remove' | null>(null)
+  const [coverError, setCoverError] = useState<string | null>(null)
   const headingId = 'book-detail-title'
   const isbn = book.isbn_13 ?? book.isbn_10
   const coverSrc = sharpCoverUrl(book.cover_url)
+
+  async function handleCoverUpload(file: File) {
+    setCoverBusy('upload')
+    setCoverError(null)
+    try {
+      await onCoverUpload(file)
+      setCoverFailed(false)
+    } catch (error) {
+      setCoverError(errorMessage(error))
+    } finally {
+      setCoverBusy(null)
+    }
+  }
+
+  async function handleCoverRemove() {
+    setCoverBusy('remove')
+    setCoverError(null)
+    try {
+      await onCoverRemove()
+      setCoverFailed(false)
+    } catch (error) {
+      setCoverError(errorMessage(error))
+    } finally {
+      setCoverBusy(null)
+    }
+  }
 
   async function handleDelete() {
     setDeleting(true)
@@ -66,6 +101,38 @@ export function BookDetail({ book, onDelete }: BookDetailProps) {
           <h2 id={headingId}>{book.title}</h2>
           <p className="detail-author">by {book.author.name}</p>
         </div>
+      </div>
+
+      <div className="cover-upload">
+        <label htmlFor="book-cover-file">Upload cover (PNG, JPEG, WebP; max 2 MB)</label>
+        <div className="cover-upload-row">
+          <input
+            id="book-cover-file"
+            type="file"
+            accept="image/png,image/jpeg,image/webp"
+            disabled={coverBusy !== null}
+            onChange={(event) => {
+              const file = event.target.files?.[0]
+              event.target.value = ''
+              if (file) void handleCoverUpload(file)
+            }}
+          />
+          {book.cover_url?.startsWith('/api/covers/') && (
+            <button
+              type="button"
+              className="button button--ghost"
+              onClick={() => void handleCoverRemove()}
+              disabled={coverBusy !== null}
+            >
+              {coverBusy === 'remove' ? 'Removing…' : 'Remove uploaded cover'}
+            </button>
+          )}
+        </div>
+        {coverError && (
+          <p className="form-error" role="alert">
+            {coverError}
+          </p>
+        )}
       </div>
 
       <dl className="detail-grid">

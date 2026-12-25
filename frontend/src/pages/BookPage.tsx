@@ -1,4 +1,4 @@
-import { deleteBook } from '../api'
+import { deleteBook, deleteCover, uploadCover } from '../api'
 import { AppLink } from '../components/AppLink'
 import { BookDetail } from '../components/BookDetail'
 import { useBook } from '../hooks/useBook'
@@ -27,6 +27,18 @@ export function BookPage({
     onDeleted(book)
   }
 
+  async function handleCoverUpload(file: File) {
+    if (!book) return
+    const updated = await uploadCover(book.id, file, profileId)
+    onBookLoaded(updated)
+  }
+
+  async function handleCoverRemove() {
+    if (!book) return
+    const updated = await deleteCover(book.id, profileId)
+    onBookLoaded(updated)
+  }
+
   return (
     <div className="page">
       <p>
@@ -53,7 +65,14 @@ export function BookPage({
         </div>
       )}
 
-      {book && <BookDetail book={book} onDelete={handleDelete} />}
+      {book && (
+        <BookDetail
+          book={book}
+          onDelete={handleDelete}
+          onCoverUpload={handleCoverUpload}
+          onCoverRemove={handleCoverRemove}
+        />
+      )}
     </div>
   )
 }

@@ -232,6 +232,25 @@ export function lookupBooksByTitleAuthor(
   return request<BookLookupCandidate[]>(`/lookup${query}`)
 }
 
+export function uploadCover(
+  bookId: number,
+  file: File,
+  profileId?: number,
+): Promise<Book> {
+  const query = queryString({ profile_id: profileId })
+  const form = new FormData()
+  form.append('file', file)
+  return request<Book>(`/books/${bookId}/cover${query}`, {
+    method: 'POST',
+    body: form,
+  })
+}
+
+export function deleteCover(bookId: number, profileId?: number): Promise<Book> {
+  const query = queryString({ profile_id: profileId })
+  return request<Book>(`/books/${bookId}/cover${query}`, { method: 'DELETE' })
+}
+
 export function updateReading(
   bookId: number,
   changes: ReadingUpdate,

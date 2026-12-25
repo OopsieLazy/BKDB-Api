@@ -1563,6 +1563,40 @@ input[type='file']::file-selector-button:hover {
   font-weight: 500;
 }
 
+.cover-upload {
+  margin: 0.95rem 0 0.3rem;
+  padding: 0.7rem 0.8rem;
+  background: var(--surface-muted);
+  border: 1px solid var(--line);
+  border-left: 3px solid var(--gold);
+}
+
+.cover-upload label {
+  display: block;
+  margin-bottom: 0.35rem;
+  color: var(--ink-soft);
+  font-size: 0.66rem;
+  font-weight: 700;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+}
+
+.cover-upload-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.cover-upload-row input[type='file'] {
+  flex: 1 1 14rem;
+  min-width: 0;
+}
+
+.cover-upload .form-error {
+  margin: 0.5rem 0 0;
+}
+
 .detail-grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
