@@ -1010,6 +1010,83 @@ input[type='file']::file-selector-button:hover {
   -webkit-line-clamp: 2;
 }
 
+/* --- True list: text-only slim rows --------------------------------------- */
+
+.true-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+.true-list-row {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  min-height: 2.3rem;
+  padding: 0.24rem 0.55rem 0.24rem 0.65rem;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  box-shadow: var(--shadow-sm);
+  transition:
+    border-color 140ms ease,
+    background-color 140ms ease;
+}
+
+.true-list-row:hover {
+  background: var(--surface-muted);
+  border-color: var(--line-strong);
+}
+
+.true-list-row:focus-within {
+  border-color: var(--green);
+}
+
+.true-list-link {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: baseline;
+  gap: 0.65rem;
+  padding: 0.12rem 0;
+  color: inherit;
+  text-decoration: none;
+}
+
+.true-list-title {
+  min-width: 0;
+  overflow: hidden;
+  color: var(--ink);
+  font-family: var(--font-display);
+  font-size: 1.02rem;
+  font-weight: 600;
+  line-height: 1.25;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.true-list-author {
+  overflow: hidden;
+  color: var(--muted);
+  font-size: 0.8rem;
+  font-weight: 600;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.true-list-select {
+  flex: none;
+  width: 9rem;
+  min-height: 1.9rem;
+  height: 1.9rem;
+  padding: 0.1rem 1.65rem 0.1rem 0.45rem;
+  background-color: var(--surface);
+  font-size: 0.72rem;
+  font-weight: 650;
+}
+
 .load-more {
   display: flex;
   justify-content: center;
@@ -1901,6 +1978,35 @@ input[type='file']::file-selector-button:hover {
   .book-status-select {
     width: auto;
     min-width: 9.75rem;
+  }
+
+  .true-list-row {
+    gap: 0.4rem;
+    min-height: 2.05rem;
+    padding: 0.2rem 0.45rem;
+  }
+
+  .true-list-link {
+    align-items: baseline;
+    gap: 0.45rem;
+    padding: 0.06rem 0;
+  }
+
+  .true-list-title {
+    font-size: 0.92rem;
+  }
+
+  .true-list-author {
+    font-size: 0.72rem;
+  }
+
+  .true-list-select {
+    width: 7.15rem;
+    min-width: 7.15rem;
+    min-height: 1.85rem;
+    height: 1.85rem;
+    font-size: 0.68rem;
+    padding-right: 1.5rem;
   }
 
   .book-cover {

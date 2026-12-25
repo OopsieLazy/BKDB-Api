@@ -32,6 +32,7 @@ const EMPTY_FILTERS: FilterState = {
 }
 // Fetch one extra row to learn whether another page exists without a count endpoint.
 const PAGE_SIZE = 12
+type ViewMode = 'list' | 'true-list' | 'wheel'
 const LIST_STATUS_KEY_PREFIX = 'bookshelf.libraryStatus.'
 
 function readStoredListStatus(profileId: number): string {
@@ -96,7 +97,7 @@ export function LibraryPage({
     ...EMPTY_FILTERS,
     readingStatus: readStoredListStatus(profileId),
   }))
-  const [viewMode, setViewMode] = useState<'list' | 'wheel'>('list')
+  const [viewMode, setViewMode] = useState<ViewMode>('list')
   const [statusBusyId, setStatusBusyId] = useState<number | null>(null)
   const [statusError, setStatusError] = useState<string | null>(null)
 
@@ -190,7 +191,7 @@ export function LibraryPage({
     applyFilters(EMPTY_FILTERS)
   }
 
-  function changeView(next: 'list' | 'wheel') {
+  function changeView(next: ViewMode) {
     if (next === viewMode) return
     loadMoreAbortRef.current?.abort()
     setLoadingMore(false)
@@ -267,6 +268,27 @@ export function LibraryPage({
     }
   }
 
+  function renderStatusSelect(book: Book, className = 'book-status-select') {
+    return (
+      <select
+        id={`book-status-${book.id}`}
+        className={className}
+        aria-label={`Status for ${book.title}`}
+        value={book.reading?.status ?? 'want_to_read'}
+        disabled={statusBusyId === book.id}
+        onChange={(event) =>
+          void handleStatusChange(book, event.target.value as ReadingStatus)
+        }
+      >
+        {READING_STATUS_OPTIONS.map((option) => (
+          <option key={option.value} value={option.value}>
+            {option.label}
+          </option>
+        ))}
+      </select>
+    )
+  }
+
   return (
     <section className="library" aria-labelledby="library-heading" aria-busy={booksLoading}>
       <div className="section-heading">
@@ -274,8 +296,8 @@ export function LibraryPage({
           <p className="eyebrow">Catalogue</p>
           <h2 id="library-heading">Your library</h2>
           <p className="library-subtitle">
-            Search the shelves, switch to the wheel for a cover-forward browse, or add a new
-            book.
+            Search the shelves, flip between cover list, true list, and wheel, or add a
+            new book.
           </p>
         </div>
         <div className="section-controls">
@@ -309,6 +331,14 @@ export function LibraryPage({
               onClick={() => changeView('list')}
             >
               List
+            </button>
+            <button
+              type="button"
+              className="view-toggle-button"
+              aria-pressed={viewMode === 'true-list'}
+              onClick={() => changeView('true-list')}
+            >
+              True list
             </button>
             <button
               type="button"
@@ -439,71 +469,74 @@ export function LibraryPage({
             </AppLink>
           )}
         </div>
-      ) : books.length > 0 && viewMode === 'wheel' ? (
-        <WheelSelector
-          key={JSON.stringify(apiFilters)}
-          books={books}
-          onBookOpened={onBookOpened}
-        />
       ) : books.length > 0 ? (
         <div className="library-results">
-          <ul className="book-list" aria-label="Books in your library">
-            {books.map((book) => (
-              <li key={book.id}>
-                <div className="book-card">
+          {viewMode === 'wheel' ? (
+            <WheelSelector
+              key={JSON.stringify(apiFilters)}
+              books={books}
+              onBookOpened={onBookOpened}
+            />
+          ) : viewMode === 'true-list' ? (
+            <ul className="true-list" aria-label="Books in your library">
+              {books.map((book) => (
+                <li key={book.id} className="true-list-row">
                   <AppLink
                     to={`/books/${book.id}`}
-                    className="book-card-link"
+                    className="true-list-link"
                     onClick={(event) => handleBookClick(event, book)}
                   >
-                    <BookCover book={book} />
-                    <span className="book-card-body">
-                      <span className="book-card-topline">
-                        <span className="book-card-title">{book.title}</span>
-                        <span className="book-card-year">
-                          {book.date_published ? book.date_published.slice(0, 4) : '—'}
-                        </span>
-                      </span>
-                      <span className="book-card-author">{book.author.name}</span>
-                      <span className="book-card-meta">{shelfSummary(book)}</span>
-                      {book.synopsis && (
-                        <span className="book-card-synopsis">{book.synopsis}</span>
-                      )}
-                    </span>
+                    <span className="true-list-title">{book.title}</span>
+                    <span className="true-list-author">{book.author.name}</span>
                   </AppLink>
-                  <div className="book-card-actions">
-                    <label className="book-status-label" htmlFor={`book-status-${book.id}`}>
-                      Status
-                    </label>
-                    <select
-                      id={`book-status-${book.id}`}
-                      className="book-status-select"
-                      aria-label={`Status for ${book.title}`}
-                      value={book.reading?.status ?? 'want_to_read'}
-                      disabled={statusBusyId === book.id}
-                      onChange={(event) =>
-                        void handleStatusChange(book, event.target.value as ReadingStatus)
-                      }
+                  {renderStatusSelect(book, 'book-status-select true-list-select')}
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <ul className="book-list" aria-label="Books in your library">
+              {books.map((book) => (
+                <li key={book.id}>
+                  <div className="book-card">
+                    <AppLink
+                      to={`/books/${book.id}`}
+                      className="book-card-link"
+                      onClick={(event) => handleBookClick(event, book)}
                     >
-                      {READING_STATUS_OPTIONS.map((option) => (
-                        <option key={option.value} value={option.value}>
-                          {option.label}
-                        </option>
-                      ))}
-                    </select>
+                      <BookCover book={book} />
+                      <span className="book-card-body">
+                        <span className="book-card-topline">
+                          <span className="book-card-title">{book.title}</span>
+                          <span className="book-card-year">
+                            {book.date_published ? book.date_published.slice(0, 4) : '—'}
+                          </span>
+                        </span>
+                        <span className="book-card-author">{book.author.name}</span>
+                        <span className="book-card-meta">{shelfSummary(book)}</span>
+                        {book.synopsis && (
+                          <span className="book-card-synopsis">{book.synopsis}</span>
+                        )}
+                      </span>
+                    </AppLink>
+                    <div className="book-card-actions">
+                      <label className="book-status-label" htmlFor={`book-status-${book.id}`}>
+                        Status
+                      </label>
+                      {renderStatusSelect(book)}
+                    </div>
                   </div>
-                </div>
-              </li>
-            ))}
-          </ul>
+                </li>
+              ))}
+            </ul>
+          )}
 
-          {loadMoreError && (
+          {viewMode !== 'wheel' && loadMoreError && (
             <div className="banner banner--error" role="alert">
               <span>{loadMoreError}</span>
             </div>
           )}
 
-          {hasMore && (
+          {viewMode !== 'wheel' && hasMore && (
             <div className="load-more">
               <button
                 type="button"
