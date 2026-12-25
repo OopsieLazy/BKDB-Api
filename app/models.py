@@ -211,7 +211,7 @@ class ReadingEntry(Base):
     __table_args__ = (
         UniqueConstraint("profile_id", "book_id", name="uq_reading_entries_profile_book"),
         CheckConstraint(
-            "status IN ('want_to_read', 'reading', 'read')",
+            "status IN ('want_to_read', 'reading', 'read', 'on_hold', 'dropped')",
             name="ck_reading_entries_status",
         ),
         CheckConstraint(

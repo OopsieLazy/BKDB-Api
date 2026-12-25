@@ -20,7 +20,8 @@ from pydantic import BaseModel, ConfigDict, Field, computed_field, field_validat
 
 from app.isbn import normalize_isbn
 
-ReadingStatus = Literal["want_to_read", "reading", "read"]
+READING_STATUSES = ("want_to_read", "reading", "read", "on_hold", "dropped")
+ReadingStatus = Literal["want_to_read", "reading", "read", "on_hold", "dropped"]
 
 
 def _check_isbn(value: str | None) -> str | None:

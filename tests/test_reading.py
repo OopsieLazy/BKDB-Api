@@ -110,6 +110,29 @@ def test_reading_status_filter(client, make_book):
     assert client.get("/api/books", params={"reading_status": "nope"}).status_code == 422
 
 
+def test_reading_supports_on_hold_and_dropped_and_filters(client, make_book):
+    paused = make_book(title="Paused Book")
+    dropped = make_book(title="Dropped Book")
+    finished = make_book(title="Finished Book")
+    for book, status in [
+        (paused, "on_hold"),
+        (dropped, "dropped"),
+        (finished, "read"),
+    ]:
+        response = client.patch(f"/api/books/{book['id']}/reading", json={"status": status})
+        assert response.status_code == 200, response.text
+        assert response.json()["reading"]["status"] == status
+
+    def titles(**params):
+        return [b["title"] for b in client.get("/api/books", params=params).json()]
+
+    assert titles(reading_status="on_hold") == ["Paused Book"]
+    assert titles(reading_status="dropped") == ["Dropped Book"]
+    assert titles(reading_status="read") == ["Finished Book"]
+    assert titles(reading_status="want_to_read") == []
+    assert client.get("/api/books", params={"reading_status": "nope"}).status_code == 422
+
+
 def test_reading_validation(client, make_book):
     book = make_book()
     url = f"/api/books/{book['id']}/reading"
