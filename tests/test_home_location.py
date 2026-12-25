@@ -100,7 +100,7 @@ def test_home_location_migration_preserves_books(tmp_path):
     con.commit()
     con.close()
 
-    _alembic(db_path, "upgrade", "head")
+    _alembic(db_path, "upgrade", "0006_home_location")
     con = sqlite3.connect(db_path)
     assert con.execute("SELECT title FROM books").fetchall() == [("Existing",)]
     assert con.execute("SELECT version_num FROM alembic_version").fetchone() == (

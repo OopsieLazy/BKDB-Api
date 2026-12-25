@@ -102,6 +102,28 @@ def _check_location_part(value: str | None, field: str) -> str | None:
     return cleaned
 
 
+def _check_tags(value: list[str] | None) -> list[str] | None:
+    """Tidy comma-separated tag names; trim/dedupe case-insensitively."""
+    if value is None:
+        return None
+    cleaned: list[str] = []
+    seen: set[str] = set()
+    for raw in value:
+        name = " ".join(raw.split())
+        if not name:
+            continue
+        if len(name) > 40:
+            raise ValueError("tag names must be 40 characters or fewer")
+        key = name.casefold()
+        if key in seen:
+            continue
+        seen.add(key)
+        cleaned.append(name)
+    if len(cleaned) > 30:
+        raise ValueError("at most 30 tags per book")
+    return cleaned
+
+
 # --- Dewey (output only) ----------------------------------------------------
 
 
@@ -252,6 +274,7 @@ class BookCreate(BaseModel):
     home_room: str | None = None
     home_shelf: str | None = None
     home_box: str | None = None
+    tags: list[str] | None = None
     # The client sends an author NAME; crud.py finds or creates the row.
     author_name: str = Field(min_length=1, max_length=200)
     # 0..990 covers every real division; the router checks that the row exists.
@@ -297,6 +320,11 @@ class BookCreate(BaseModel):
     def _validate_home_box(cls, value: str | None) -> str | None:
         return _check_location_part(value, "home_box")
 
+    @field_validator("tags")
+    @classmethod
+    def _validate_tags(cls, value: list[str] | None) -> list[str] | None:
+        return _check_tags(value)
+
 
 class BookUpdate(BaseModel):
     """The body of PATCH /api/books/{id}; send only fields you want to change."""
@@ -316,6 +344,7 @@ class BookUpdate(BaseModel):
     home_room: str | None = None
     home_shelf: str | None = None
     home_box: str | None = None
+    tags: list[str] | None = None
     author_name: str | None = Field(default=None, min_length=1, max_length=200)
     division_id: int | None = Field(default=None, ge=0, le=990)
 
@@ -367,6 +396,18 @@ class BookUpdate(BaseModel):
     @classmethod
     def _validate_home_box(cls, value: str | None) -> str | None:
         return _check_location_part(value, "home_box")
+
+    @field_validator("tags")
+    @classmethod
+    def _validate_tags(cls, value: list[str] | None) -> list[str] | None:
+        return _check_tags(value)
+
+
+class TagRead(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    name: str
 
 
 class ReadingRead(BaseModel):
@@ -477,6 +518,7 @@ class BookRead(BaseModel):
     home_room: str | None = None
     home_shelf: str | None = None
     home_box: str | None = None
+    tags: list[str] = Field(default_factory=list)
     goodreads_book_id: int | None = None
     reading: ReadingRead | None = None
     author: AuthorRead

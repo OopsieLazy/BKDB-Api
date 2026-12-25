@@ -21,6 +21,7 @@ function book(id: number, title: string, author: string): Book {
     home_room: null,
     home_shelf: null,
     home_box: null,
+    tags: [],
     goodreads_book_id: null,
     reading: {
       status: 'want_to_read',

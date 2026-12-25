@@ -57,6 +57,12 @@ export interface Author {
   name: string
 }
 
+/** A shared library tag (M5.2); not profile-scoped. */
+export interface Tag {
+  id: number
+  name: string
+}
+
 /** A local profile (M4); reading entries and shelves are scoped to its id. */
 export interface Profile {
   id: number
@@ -95,6 +101,7 @@ export interface Book {
   home_room: string | null
   home_shelf: string | null
   home_box: string | null
+  tags: string[]
   goodreads_book_id: number | null
   reading: Reading | null
   author: Author
@@ -120,6 +127,7 @@ export interface BookInput {
   home_room?: string | null
   home_shelf?: string | null
   home_box?: string | null
+  tags?: string[] | null
 }
 
 /** Metadata returned by GET /api/isbn/{isbn}; not yet a stored book. */
@@ -157,6 +165,7 @@ export interface BookFilters {
   division_id?: number
   collection?: string
   reading_status?: ReadingStatus
+  tag?: string
   profile_id?: number
   skip?: number
   limit?: number

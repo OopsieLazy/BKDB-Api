@@ -71,13 +71,14 @@ Goodreads replacement.
   with title, author, and status select, no covers; alongside List and Wheel;
   57 frontend tests). ADR 0013.
 - **M5 Library organization & data completeness** — **In progress** (M5.1 home
-  location/shelf/box tracking done; remaining: tags, cover upload/local cache,
+  location + M5.2 shared tags done; remaining: cover upload/local cache,
   backup/restore/export, optional Dewey sections/multiple copies).
 - **M6 UI rebuild & UX polish** — approved next major phase after skeleton
   data is complete; expected longest phase (full frontend rebuild/design system,
   every screen/flow, responsive/a11y, real-browser E2E/visual/axe checks).
 - **M7 Release hardening, hosting & ops** — approved after M6: final audits,
-  backlog restore/hosting/auth ADR, release checklist/tag, finalized docs.
+  backup/restore runbook, auth ADR before LAN exposure, station-PC LAN hosting
+  (always-on PC target), release checklist/tag, finalized docs.
 
 Roadmap and feature status: [`docs/ROADMAP.md`](docs/ROADMAP.md). Changes:
 [`CHANGELOG.md`](CHANGELOG.md).

@@ -6,11 +6,12 @@ import { WheelSelector } from '../components/WheelSelector'
 import { sharpCoverUrl } from '../covers'
 import { isReadingStatus, READING_STATUS_OPTIONS } from '../reading'
 import { COLLECTION_OPTIONS, shelfSummary } from '../shelving'
-import type { Author, Book, BookFilters, DeweyClass, ReadingStatus } from '../types'
+import type { Author, Book, BookFilters, DeweyClass, ReadingStatus, Tag } from '../types'
 
 interface LibraryPageProps {
   dewey: DeweyClass[]
   authors: Author[]
+  tags: Tag[]
   profileId: number
   onBookOpened: (book: Book) => void
 }
@@ -21,6 +22,7 @@ interface FilterState {
   divisionId: string
   collection: string
   readingStatus: string
+  tag: string
 }
 
 const EMPTY_FILTERS: FilterState = {
@@ -29,6 +31,7 @@ const EMPTY_FILTERS: FilterState = {
   divisionId: '',
   collection: '',
   readingStatus: '',
+  tag: '',
 }
 // Fetch one extra row to learn whether another page exists without a count endpoint.
 const PAGE_SIZE = 12
@@ -80,6 +83,7 @@ function BookCover({ book, lazy = true }: { book: Book; lazy?: boolean }) {
 export function LibraryPage({
   dewey,
   authors,
+  tags,
   profileId,
   onBookOpened,
 }: LibraryPageProps) {
@@ -110,6 +114,7 @@ export function LibraryPage({
       reading_status: filters.readingStatus
         ? (filters.readingStatus as ReadingStatus)
         : undefined,
+      tag: filters.tag || undefined,
       profile_id: profileId,
     }),
     [filters, profileId],
@@ -150,6 +155,7 @@ export function LibraryPage({
       filters.divisionId ||
       filters.collection ||
       filters.readingStatus ||
+      filters.tag ||
       searchInput,
   )
 
@@ -159,7 +165,8 @@ export function LibraryPage({
       next.authorId === filters.authorId &&
       next.divisionId === filters.divisionId &&
       next.collection === filters.collection &&
-      next.readingStatus === filters.readingStatus
+      next.readingStatus === filters.readingStatus &&
+      next.tag === filters.tag
     ) {
       return
     }
@@ -180,7 +187,7 @@ export function LibraryPage({
   }
 
   function handleFilterChange(
-    field: 'authorId' | 'divisionId' | 'collection' | 'readingStatus',
+    field: 'authorId' | 'divisionId' | 'collection' | 'readingStatus' | 'tag',
     value: string,
   ) {
     applyFilters({ ...filters, [field]: value })
@@ -416,6 +423,22 @@ export function LibraryPage({
             {COLLECTION_OPTIONS.map((option) => (
               <option key={option} value={option}>
                 {option}
+              </option>
+            ))}
+          </select>
+        </div>
+
+        <div className="field">
+          <label htmlFor="filter-tag">Tag</label>
+          <select
+            id="filter-tag"
+            value={filters.tag}
+            onChange={(event) => handleFilterChange('tag', event.target.value)}
+          >
+            <option value="">All tags</option>
+            {tags.map((tag) => (
+              <option key={tag.id} value={tag.name}>
+                {tag.name}
               </option>
             ))}
           </select>

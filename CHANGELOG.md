@@ -10,6 +10,11 @@ versioned releases.
 
 ### Added
 
+- Shared library tags (M5.2): migration `0007_tags` adds `tags`/`book_tags`;
+  books accept/replace `tags` (trim, case-insensitive dedupe, max 40 chars/30
+  tags), return `tags`, search & `?tag=` filter case-insensitively; `GET
+  /api/tags` lists used tags; Add/Edit form Tags input, Detail Tags, library
+  Tag filter. ADR 0015.
 - Home location tracking (M5.1): migration `0006_home_location` adds nullable
   `books.home_room`/`home_shelf`/`home_box` (whitespace-normalized, max 80,
   searchable via library search); Add/Edit form gains optional **Home

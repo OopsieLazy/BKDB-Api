@@ -42,6 +42,21 @@ export function shelfSummary(
   return [`${book.division.code} ${book.division.label}`, ddc].filter(Boolean).join(' · ')
 }
 
+/** Parse a comma-separated tags input into trimmed, case-insensitively unique names. */
+export function parseTagsInput(value: string): string[] {
+  const tags: string[] = []
+  const seen = new Set<string>()
+  for (const raw of value.split(',')) {
+    const name = raw.trim().split(/\s+/).join(' ')
+    if (!name) continue
+    const key = name.toLowerCase()
+    if (seen.has(key)) continue
+    seen.add(key)
+    tags.push(name)
+  }
+  return tags
+}
+
 /** Compact home-location label from optional room / shelf / box pieces. */
 export function homeLocationSummary(
   book: Pick<Book, 'home_room' | 'home_shelf' | 'home_box'>,

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { errorMessage, isAbortError, listAuthors, listDewey, listProfiles } from './api'
+import { errorMessage, isAbortError, listAuthors, listDewey, listProfiles, listTags } from './api'
 import { AppLink } from './components/AppLink'
 import { BookEditPage } from './pages/BookEditPage'
 import { BookPage } from './pages/BookPage'
@@ -10,7 +10,7 @@ import { NotFoundPage } from './pages/NotFoundPage'
 import { ProfilesPage } from './pages/ProfilesPage'
 import { ReadingPage } from './pages/ReadingPage'
 import { NavigationContext, parseRoute } from './router'
-import type { Author, Book, DeweyClass, Profile } from './types'
+import type { Author, Book, DeweyClass, Profile, Tag } from './types'
 
 const ACTIVE_PROFILE_KEY = 'bookshelf.activeProfileId'
 
@@ -50,6 +50,7 @@ export default function App() {
   const [pathname, setPathname] = useState(() => window.location.pathname)
   const [dewey, setDewey] = useState<DeweyClass[]>([])
   const [authors, setAuthors] = useState<Author[]>([])
+  const [tags, setTags] = useState<Tag[]>([])
   const [profiles, setProfiles] = useState<Profile[]>([])
   const [activeProfileId, setActiveProfileId] = useState(readStoredProfileId)
   const [deweyLoading, setDeweyLoading] = useState(true)
@@ -80,11 +81,13 @@ export default function App() {
       listDewey(controller.signal),
       listAuthors(controller.signal),
       listProfiles(controller.signal),
+      listTags(controller.signal),
     ])
-      .then(([deweyData, authorData, profileData]) => {
+      .then(([deweyData, authorData, profileData, tagData]) => {
         if (!active) return
         setDewey(deweyData)
         setAuthors(authorData)
+        setTags(tagData)
         setProfiles(profileData)
         setActiveProfileId((previous) =>
           profileData.some((profile) => profile.id === previous)
@@ -289,6 +292,7 @@ export default function App() {
               key={`library-${activeProfileId}`}
               dewey={dewey}
               authors={authors}
+              tags={tags}
               profileId={activeProfileId}
               onBookOpened={handleBookOpened}
             />

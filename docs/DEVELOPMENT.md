@@ -47,7 +47,7 @@ Copy `.env.example` to `.env` only if you want to change backend defaults
 | `alembic history` | Show migration revisions (`0001_baseline`, `0002_isbn_covers`, ...) |
 | `ruff check .` | Lint Python |
 | `ruff format --check .` | Verify formatting (use `ruff format .` to apply) |
-| `pytest` | Run all backend tests (77 tests; fresh temp DB per test) |
+| `pytest` | Run all backend tests (80 tests; fresh temp DB per test) |
 | `python scripts/migrate_legacy_db.py old.db --output bookshelf.db` | One-time import from the original single-file DB schema |
 
 Open <http://127.0.0.1:8000/docs> for Swagger UI or `/redoc` for ReDoc.
@@ -59,7 +59,7 @@ Open <http://127.0.0.1:8000/docs> for Swagger UI or `/redoc` for ReDoc.
 | `npm run dev` | Vite dev server at <http://localhost:5173>, proxies `/api` → `http://127.0.0.1:8000` |
 | `npm run lint` | oxlint |
 | `npm run typecheck` | `tsc --noEmit` in strict mode |
-| `npm run test` | Vitest + Testing Library (59 tests) |
+| `npm run test` | Vitest + Testing Library (61 tests) |
 | `npm run test:watch` | Vitest in watch mode |
 | `npm run build` | Type-check + production build into `frontend/dist/` (ignored) |
 | `npm run preview` | Preview the built `dist/` (uses its own server; API proxy is configured only for dev) |
@@ -89,6 +89,16 @@ fallback, year, publisher, ISBN, and provider; **Use this edition** prefills
 the form fields, cover preview, and ISBN. Review the fields and save normally;
 nothing is saved by the lookup itself. If no edition matches, keep the typed
 fields or enter an ISBN and use **Look up ISBN**.
+
+### Shared library tags (M5.2+)
+
+Books can carry shared library tags (e.g. `favorites`, `signed copy`) through
+`tags: [..]` on create/PATCH and `GET /api/books?tag=...` or search. Tags are
+catalogue metadata shared by all profiles, separate from per-profile reading
+shelves. `GET /api/tags` returns tags currently attached to at least one book;
+the library toolbar has a **Tag** filter and the book form/detail show tags.
+Migration `0007_tags` creates `tags`/`book_tags`; see
+`docs/decisions/0015-shared-library-tags.md`.
 
 ### Local profiles (M4+)
 
@@ -134,7 +144,7 @@ browser/axe pass remain follow-ups before release.
 - anything else — not-found page with a link home
 
 Vite dev serves `index.html` for these browser paths automatically. A
-production host (M5) must also fall back to `index.html` for non-`/api` paths,
+production host (M7) must also fall back to `index.html` for non-`/api` paths,
 otherwise refreshing `/books/1` returns 404.
 
 ## 4. Environment variables
@@ -162,7 +172,7 @@ in. Run from the project root or set an absolute `DATABASE_URL`.
 - Tests: each backend test uses a throwaway temporary SQLite file; your real
   database is never touched. Frontend tests mock the API layer/`fetch`.
 - Covers/images: `book_images.image_path` stores a path or URL, never bytes in
-  SQLite (cover upload/cache arrives in M2.5/M5).
+  SQLite (provider hotlinks M2.5; local upload/cache in M5).
 - Legacy DB: keep your original `bookshelf.db` backed up; migration reads it
   and writes a new file, never modifies the original.
 
@@ -198,6 +208,8 @@ Alembic lives in `migrations/` with revisions:
 - `0006_home_location` — nullable `books.home_room`, `home_shelf`, `home_box`
   (String 80) for physical home location; searchable and editable in the book
   form/detail
+- `0007_tags` — shared `tags` table + `book_tags` join for library-level tags
+  (separate from per-profile reading shelves); searchable/filterable
 
 `uvicorn`/`TestClient` startup calls `app.migrations.run_migrations()`. For a
 brand-new file it runs all revisions; for an existing M1 database without

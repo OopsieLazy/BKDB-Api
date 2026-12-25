@@ -133,6 +133,9 @@ class Book(Base):
     readings: Mapped[list["ReadingEntry"]] = relationship(
         back_populates="book", cascade="all, delete-orphan"
     )
+    tag_rows: Mapped[list["Tag"]] = relationship(
+        secondary="book_tags", back_populates="books", order_by="Tag.name"
+    )
 
     @property
     def reading(self) -> "ReadingEntry | None":
@@ -141,6 +144,11 @@ class Book(Base):
             (entry for entry in self.readings if entry.profile_id == DEFAULT_PROFILE_ID),
             self.readings[0] if self.readings else None,
         )
+
+    @property
+    def tags(self) -> list[str]:
+        """Library-level tag names (shared across profiles), sorted case-insensitively."""
+        return sorted((tag.name for tag in self.tag_rows), key=str.casefold)
 
 
 class BookImage(Base):
@@ -153,6 +161,38 @@ class BookImage(Base):
     image_path: Mapped[str] = mapped_column(String(500))
 
     book: Mapped[Book] = relationship(back_populates="images")
+
+
+# --- Library-level tags (M5) ------------------------------------------------
+
+
+class Tag(Base):
+    """A shared catalogue tag, e.g. 'signed' or 'favorites' (not profile-scoped)."""
+
+    __tablename__ = "tags"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    name: Mapped[str] = mapped_column(String(40), unique=True, index=True)
+    created_at: Mapped[datetime] = mapped_column(server_default=func.now())
+
+    books: Mapped[list[Book]] = relationship(secondary="book_tags", back_populates="tag_rows")
+
+
+book_tags = Table(
+    "book_tags",
+    Base.metadata,
+    Column(
+        "book_id",
+        ForeignKey("books.id", ondelete="CASCADE"),
+        primary_key=True,
+    ),
+    Column(
+        "tag_id",
+        ForeignKey("tags.id", ondelete="CASCADE"),
+        primary_key=True,
+        index=True,
+    ),
+)
 
 
 # --- Reading tracker (M3) ---------------------------------------------------

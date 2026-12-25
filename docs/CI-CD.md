@@ -75,7 +75,7 @@ Squash merge is preferred so `main` reads as a list of Conventional Commits.
   checks production dependencies. Dev-only findings are reviewed with
   Dependabot updates rather than blocking the build on transient test tooling.
 - Never place tokens, `.env` files, or database files in workflow logs or
-  artifacts. Production auth tokens/database backups are M5+ deployment
+  artifacts. Production auth tokens/database backups are M7 deployment
   concerns and belong in GitHub Environments/deployment host secrets, not in
   CI artifacts.
 
@@ -114,11 +114,11 @@ library database.
 
 - Every successful frontend build uploads `frontend-dist-<sha>` for 7 days.
   It is a review/debugging artifact, not yet an automatic deploy.
-- **Release workflow (M5, not yet wired):** tag pushes `v*` should run the same
+- **Release workflow (M7, not yet wired):** tag pushes `v*` should run the same
   full gate, build `frontend/dist`, create a source/static bundle with
   `SHA256SUMS.txt`, and publish a GitHub Release. A manual approval /
   environment gate should guard publishing.
-- **Deployment (M5+, once the always-on workstation host and auth are ready):**
+- **Deployment (M7+, once the always-on station PC LAN host and auth ADR are ready):**
   prefer pull-based deployment (a self-hosted runner or Task Scheduler/systemd
   job on the workstation pulls a verified release artifact, runs backups, runs
   Alembic migrations, restarts the service, and checks `/health`). Keep
@@ -129,7 +129,7 @@ library database.
 
 1. **Now:** enable `main` branch protection with the three required checks;
    review Dependabot PRs weekly.
-2. **Before M3/M5:** add browser-level smoke tests (Playwright CDP against the
+2. **Before M6/M7:** add browser-level smoke tests (Playwright CDP against the
    built UI + FastAPI temp DB) and an accessibility scan (axe) as a CI job.
 3. **Before release:** add the tag-triggered release workflow, checksums, and
    SPA-fallback static hosting smoke test (includes refreshing `/books/1`).

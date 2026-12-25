@@ -13,6 +13,7 @@ import {
   listBooks,
   listDewey,
   listProfiles,
+  listTags,
   lookupBooksByTitleAuthor,
   lookupIsbn,
   updateBook,
@@ -27,6 +28,7 @@ import type {
   IsbnLookup,
   Profile,
   Reading,
+  Tag,
 } from './types'
 
 vi.mock('./api', async (importOriginal) => {
@@ -37,6 +39,7 @@ vi.mock('./api', async (importOriginal) => {
     listAuthors: vi.fn(),
     listDewey: vi.fn(),
     listProfiles: vi.fn(),
+    listTags: vi.fn(),
     createProfile: vi.fn(),
     updateProfile: vi.fn(),
     deleteProfile: vi.fn(),
@@ -55,6 +58,7 @@ const mockedListBooks = vi.mocked(listBooks)
 const mockedListAuthors = vi.mocked(listAuthors)
 const mockedListDewey = vi.mocked(listDewey)
 const mockedListProfiles = vi.mocked(listProfiles)
+const mockedListTags = vi.mocked(listTags)
 const mockedCreateProfile = vi.mocked(createProfile)
 const mockedUpdateProfile = vi.mocked(updateProfile)
 const mockedDeleteProfile = vi.mocked(deleteProfile)
@@ -137,6 +141,7 @@ const joy: Book = {
   home_room: null,
   home_shelf: null,
   home_box: null,
+  tags: [],
   goodreads_book_id: null,
   reading: makeReading(),
   author: { id: 1, name: 'Steven Strogatz' },
@@ -161,6 +166,7 @@ const dune: Book = {
   home_room: null,
   home_shelf: null,
   home_box: null,
+  tags: [],
   goodreads_book_id: null,
   reading: makeReading(),
   author: { id: 3, name: 'Frank Herbert' },
@@ -181,6 +187,7 @@ const scythe: Book = {
   home_room: null,
   home_shelf: null,
   home_box: null,
+  tags: [],
   synopsis: 'Two teens are chosen to glean.',
   reading: makeReading({ status: 'read', rating: 4, shelves: ['favorites'] }),
 }
@@ -221,6 +228,7 @@ beforeEach(() => {
   mockedListDewey.mockResolvedValue(dewey)
   mockedListAuthors.mockResolvedValue(authors)
   mockedListProfiles.mockResolvedValue([ownerProfile])
+  mockedListTags.mockResolvedValue([])
   mockedListBooks.mockResolvedValue([joy])
   mockedGetBook.mockResolvedValue(joy)
 })
@@ -451,6 +459,7 @@ describe('Bookshelf App with routed pages', () => {
         home_room: null,
         home_shelf: null,
         home_box: null,
+        tags: [],
       }, 1),
     )
     expect(await screen.findByRole('heading', { name: 'Dune' })).toBeInTheDocument()
@@ -517,6 +526,7 @@ describe('Bookshelf App with routed pages', () => {
         home_room: null,
         home_shelf: null,
         home_box: null,
+        tags: [],
       }, 1),
     )
     expect(await screen.findByRole('img', { name: 'Cover of Dune' })).toBeInTheDocument()
@@ -667,6 +677,7 @@ describe('Bookshelf App with routed pages', () => {
       home_room: 'Living room',
       home_shelf: 'Shelf 2',
       home_box: 'Box A',
+      tags: ['favorites', 'signed copy'],
     }
     mockedCreateBook.mockResolvedValue(located)
     render(<App />)
@@ -680,6 +691,7 @@ describe('Bookshelf App with routed pages', () => {
     await user.type(within(form).getByLabelText('Home room (optional)'), 'Living room')
     await user.type(within(form).getByLabelText('Home shelf (optional)'), 'Shelf 2')
     await user.type(within(form).getByLabelText('Home box (optional)'), 'Box A')
+    await user.type(within(form).getByLabelText('Tags (optional)'), 'favorites, signed copy')
     await user.click(within(form).getByRole('button', { name: 'Add book' }))
 
     await waitFor(() =>
@@ -689,6 +701,7 @@ describe('Bookshelf App with routed pages', () => {
           home_room: 'Living room',
           home_shelf: 'Shelf 2',
           home_box: 'Box A',
+          tags: ['favorites', 'signed copy'],
         }),
         1,
       ),
@@ -696,6 +709,26 @@ describe('Bookshelf App with routed pages', () => {
     const detail = await screen.findByRole('article')
     expect(within(detail).getByText('Home location')).toBeInTheDocument()
     expect(within(detail).getByText('Living room · Shelf 2 · Box A')).toBeInTheDocument()
+    expect(within(detail).getByText('favorites, signed copy')).toBeInTheDocument()
+  })
+
+  it('filters the dashboard by shared library tag', async () => {
+    const user = userEvent.setup()
+    const tags: Tag[] = [{ id: 1, name: 'favorites' }]
+    mockedListTags.mockResolvedValue(tags)
+    render(<App />)
+    await screen.findByRole('link', { name: /The Joy of x/ })
+    await waitFor(() =>
+      expect(screen.getByRole('option', { name: 'favorites' })).toBeInTheDocument(),
+    )
+    const tagSelect = screen.getByLabelText('Tag')
+    await user.selectOptions(tagSelect, 'favorites')
+    await waitFor(() =>
+      expect(mockedListBooks).toHaveBeenLastCalledWith(
+        expect.objectContaining({ tag: 'favorites' }),
+        expect.anything(),
+      ),
+    )
   })
 
   it('updates reading state and shows it on the book page', async () => {

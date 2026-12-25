@@ -113,6 +113,10 @@ and AI contributors. It preserves the plain, practical voice of the original
   optional shared book metadata (`Home room`, `Home shelf`, `Home box`) shown
   as a compact `room · shelf · box` summary; don't confuse it with per-profile
   reading shelves.
+- **Library tags:** shared catalogue tags (e.g. `signed`, `favorites`) are
+  separate from per-profile reading shelves; show them as plain text lists/
+  filters, reuse spelling case-insensitively, and keep tag input comma-
+  separated with clear validation (max 40 chars, 30 tags).
 - **Reading data:** keep canonical book metadata separate from per-profile
   reading state (status, rating, review, dates, shelves); statuses are
   MAL-like (`Want to read`, `Currently reading`, `Completed`, `On hold`,

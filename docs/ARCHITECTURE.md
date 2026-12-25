@@ -62,9 +62,9 @@ single-user library.
 | Item | Value |
 | --- | --- |
 | Stack | React 19, Vite 8, strict TypeScript, plain CSS custom-property tokens |
-| Tests | Vitest + Testing Library + jsdom (8 files, 59 tests; Node 22.22.2+) |
+| Tests | Vitest + Testing Library + jsdom (8 files, 61 tests; Node 22.22.2+) |
 | Lint | oxlint (clean, zero warnings) |
-| Build (M5.1) | 82.87 KB gzip JS (`index-DfSFmspi.js`), 6.71 KB gzip CSS (`index-BaUzarFG.css`), 0.38 KB gzip HTML |
+| Build (M5.2) | 83.15 KB gzip JS (`index-Bs2dN1co.js`), 6.71 KB gzip CSS (`index-CSLgt8Cn.css`), 0.38 KB gzip HTML |
 | Dev transport | `npm run dev` at `localhost:5173`; `vite.config.ts` proxies `/api` → `http://127.0.0.1:8000` |
 
 Responsibilities and files:
@@ -310,7 +310,8 @@ import.
 │       ├── 0003_shelving.py
 │       ├── 0004_reading_tracker.py
 │       ├── 0005_reading_statuses.py
-│       └── 0006_home_location.py
+│       ├── 0006_home_location.py
+│       └── 0007_tags.py
 ├── frontend/
 │   ├── src/
 │   │   ├── App.tsx              route state, book cache, metadata/profiles, notices
@@ -379,7 +380,8 @@ Local-only and git-ignored: `deepseek.md`, `AGENTS.md`, `opencode.jsonc`,
 | Method | Path | Behavior | Success |
 | --- | --- | --- | --- |
 | GET | `/health` | Liveness | 200 `{"status":"ok"}` |
-| GET | `/api/books?search=&author_id=&division_id=&collection=&reading_status=&profile_id=&skip=&limit=` | List/search books; `reading_status` accepts `want_to_read`, `reading`, `read`, `on_hold`, `dropped` for the selected profile | 200 / 404 / 422 |
+| GET | `/api/books?search=&author_id=&division_id=&collection=&reading_status=&tag=&profile_id=&skip=&limit=` | List/search books; `tag` filters shared tag case-insensitively; `reading_status` accepts want_to_read/reading/read/on_hold/dropped for selected profile | 200 / 404 / 422 |
+| GET | `/api/tags` | Shared library tags attached to at least one book (alphabetical) | 200 |
 | POST | `/api/books` | Create book (JSON body) | 201 `BookRead` |
 | GET | `/api/books/{book_id}` | One book | 200 / 404 |
 | PATCH | `/api/books/{book_id}` | Partial update | 200 / 404 / 422 |
@@ -450,9 +452,9 @@ Local-only and git-ignored: `deepseek.md`, `AGENTS.md`, `opencode.jsonc`,
   upgrade + `alembic check`, `pytest` (fresh temp DB per test; FK, validation,
   CORS, seed-once, ISBN/provider/cache, shelving/call numbers, reading/shelves/
   statuses/import, reverse title/author lookup, local profiles/isolation/delete
-  scope, migration tests; **77 tests**).
+  scope, migration tests; **80 tests**).
 - **Frontend gate (Node 22.22.2+):** `npm run lint`, `npm run typecheck`,
-  `npm run test` (Vitest/RTL; **59 tests**), `npm run build`.
+  `npm run test` (Vitest/RTL; **61 tests**), `npm run build`.
 - **Live dev smoke:** backend on `127.0.0.1:8000` + `npm run dev`; confirm
   `/api` proxy reaches uvicorn (`/api/dewey` 200, book create/list 201/200).
 - Every PR uses the template, updates roadmap/changelog/docs, and adds a dated

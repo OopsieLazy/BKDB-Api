@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import {
   deweyNumberDivision,
   homeLocationSummary,
+  parseTagsInput,
   shelfSummary,
   suggestCallNumber,
 } from './shelving'
@@ -53,5 +54,13 @@ describe('shelving helpers', () => {
       homeLocationSummary({ home_room: null, home_shelf: null, home_box: 'Box A' }),
     ).toBe('Box A')
     expect(homeLocationSummary({ home_room: null, home_shelf: null, home_box: null })).toBe('')
+  })
+
+  it('parses comma-separated tags with trimming and case-insensitive dedupe', () => {
+    expect(parseTagsInput(' favorites,  Signed  Copy, favorites, , ')).toEqual([
+      'favorites',
+      'Signed Copy',
+    ])
+    expect(parseTagsInput(' , ')).toEqual([])
   })
 })
