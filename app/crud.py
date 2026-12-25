@@ -202,6 +202,9 @@ def list_books(
                 Book.dewey_number.ilike(pattern, escape="\\"),
                 Book.collection.ilike(pattern, escape="\\"),
                 Book.call_number.ilike(pattern, escape="\\"),
+                Book.home_room.ilike(pattern, escape="\\"),
+                Book.home_shelf.ilike(pattern, escape="\\"),
+                Book.home_box.ilike(pattern, escape="\\"),
             )
         )
     if author_id is not None:
@@ -247,6 +250,9 @@ def create_book(db: Session, data: BookCreate) -> Book:
         dewey_number=data.dewey_number,
         collection=data.collection,
         call_number=data.call_number,
+        home_room=data.home_room,
+        home_shelf=data.home_shelf,
+        home_box=data.home_box,
         author=author,
         division=division,
     )

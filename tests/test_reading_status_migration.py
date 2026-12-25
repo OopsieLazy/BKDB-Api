@@ -38,7 +38,7 @@ def test_reading_status_migration_preserves_rows_and_adds_statuses(tmp_path):
     con.commit()
     con.close()
 
-    _alembic(db_path, "upgrade", "head")
+    _alembic(db_path, "upgrade", "0005_reading_statuses")
 
     con = sqlite3.connect(db_path)
     rows = con.execute("SELECT book_id, status FROM reading_entries").fetchall()

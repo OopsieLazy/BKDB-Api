@@ -90,6 +90,18 @@ def _check_call_number(value: str | None) -> str | None:
     return cleaned
 
 
+def _check_location_part(value: str | None, field: str) -> str | None:
+    """Tidy one optional home-location field (room, shelf, or box)."""
+    if value is None:
+        return None
+    cleaned = " ".join(value.split())
+    if not cleaned:
+        return None
+    if len(cleaned) > 80:
+        raise ValueError(f"{field} must be 80 characters or fewer")
+    return cleaned
+
+
 # --- Dewey (output only) ----------------------------------------------------
 
 
@@ -237,6 +249,9 @@ class BookCreate(BaseModel):
     dewey_number: str | None = None
     collection: str | None = None
     call_number: str | None = None
+    home_room: str | None = None
+    home_shelf: str | None = None
+    home_box: str | None = None
     # The client sends an author NAME; crud.py finds or creates the row.
     author_name: str = Field(min_length=1, max_length=200)
     # 0..990 covers every real division; the router checks that the row exists.
@@ -267,6 +282,21 @@ class BookCreate(BaseModel):
     def _validate_call_number(cls, value: str | None) -> str | None:
         return _check_call_number(value)
 
+    @field_validator("home_room")
+    @classmethod
+    def _validate_home_room(cls, value: str | None) -> str | None:
+        return _check_location_part(value, "home_room")
+
+    @field_validator("home_shelf")
+    @classmethod
+    def _validate_home_shelf(cls, value: str | None) -> str | None:
+        return _check_location_part(value, "home_shelf")
+
+    @field_validator("home_box")
+    @classmethod
+    def _validate_home_box(cls, value: str | None) -> str | None:
+        return _check_location_part(value, "home_box")
+
 
 class BookUpdate(BaseModel):
     """The body of PATCH /api/books/{id}; send only fields you want to change."""
@@ -283,6 +313,9 @@ class BookUpdate(BaseModel):
     dewey_number: str | None = None
     collection: str | None = None
     call_number: str | None = None
+    home_room: str | None = None
+    home_shelf: str | None = None
+    home_box: str | None = None
     author_name: str | None = Field(default=None, min_length=1, max_length=200)
     division_id: int | None = Field(default=None, ge=0, le=990)
 
@@ -319,6 +352,21 @@ class BookUpdate(BaseModel):
     @classmethod
     def _validate_call_number(cls, value: str | None) -> str | None:
         return _check_call_number(value)
+
+    @field_validator("home_room")
+    @classmethod
+    def _validate_home_room(cls, value: str | None) -> str | None:
+        return _check_location_part(value, "home_room")
+
+    @field_validator("home_shelf")
+    @classmethod
+    def _validate_home_shelf(cls, value: str | None) -> str | None:
+        return _check_location_part(value, "home_shelf")
+
+    @field_validator("home_box")
+    @classmethod
+    def _validate_home_box(cls, value: str | None) -> str | None:
+        return _check_location_part(value, "home_box")
 
 
 class ReadingRead(BaseModel):
@@ -426,6 +474,9 @@ class BookRead(BaseModel):
     dewey_number: str | None
     collection: str | None
     call_number: str | None
+    home_room: str | None = None
+    home_shelf: str | None = None
+    home_box: str | None = None
     goodreads_book_id: int | None = None
     reading: ReadingRead | None = None
     author: AuthorRead
