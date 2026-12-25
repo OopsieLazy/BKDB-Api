@@ -945,6 +945,26 @@ describe('Bookshelf App with routed pages', () => {
     )
   })
 
+  it('provides a skip link and marks the active header destination', async () => {
+    const user = userEvent.setup()
+    render(<App />)
+    expect(screen.getByRole('link', { name: 'Skip to main content' })).toHaveAttribute(
+      'href',
+      '#main-content',
+    )
+    expect(document.getElementById('main-content')).toBeInTheDocument()
+
+    await user.click(screen.getByRole('link', { name: 'Profiles' }))
+    expect(window.location.pathname).toBe('/profiles')
+    expect(screen.getByRole('link', { name: 'Profiles' })).toHaveAttribute(
+      'aria-current',
+      'page',
+    )
+    expect(screen.getByRole('link', { name: 'Add a book' })).not.toHaveAttribute(
+      'aria-current',
+    )
+  })
+
   it('creates, switches, renames, and deletes local profiles on /profiles', async () => {
     const user = userEvent.setup()
     mockedListProfiles.mockResolvedValue([ownerProfile])

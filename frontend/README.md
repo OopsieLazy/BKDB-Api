@@ -41,7 +41,7 @@ Vite runs at <http://localhost:5173> and proxies `/api` to
 | --- | --- |
 | `npm run lint` | Oxlint |
 | `npm run typecheck` | TypeScript strict check (`tsc --noEmit`) |
-| `npm run test` | Vitest + Testing Library (49 tests) |
+| `npm run test` | Vitest + Testing Library (50 tests) |
 | `npm run build` | Type check + production build into `dist/` |
 
 ## Layout
@@ -59,5 +59,5 @@ Vite runs at <http://localhost:5173> and proxies `/api` to
 - `src/pages/` — `LibraryPage`, `NewBookPage`, `BookPage`, `BookEditPage`, `ReadingPage`, `ImportPage`, `ProfilesPage`, `NotFoundPage`
 - `src/components/BookForm.tsx` — accessible Add/Edit form with ISBN + title/author edition lookup, cover preview, validation
 - `src/components/BookDetail.tsx` — cover fallback, metadata, synopsis, confirmed delete
-- `src/styles.css` — one 4px `--radius` token, flat shadows/list rows, poster-wide wheel covers, profile switcher/list rows, responsive/reduced-motion rules
+- `src/styles.css` — editorial reading-room tokens (ADR 0010): one 4px `--radius` token, flat numbered list rows, dark spotlight wheel stage with poster cards, gold-left callout blocks, profile rows, responsive/reduced-motion rules
 - `src/**/*.test.ts(x)` — API, router, and App route-flow tests (mocked fetch/API per test)

@@ -220,6 +220,10 @@ export function LibraryPage({
         <div>
           <p className="eyebrow">Catalogue</p>
           <h2 id="library-heading">Your library</h2>
+          <p className="library-subtitle">
+            Search the shelves, switch to the wheel for a cover-forward browse, or add a new
+            book.
+          </p>
         </div>
         <div className="section-controls">
           <p className="library-count" role="status" aria-live="polite">
