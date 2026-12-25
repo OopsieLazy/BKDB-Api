@@ -90,6 +90,13 @@ and AI contributors. It preserves the plain, practical voice of the original
   module with shared error normalization.
 - Plain CSS with custom properties (design tokens); clear focus styles, AA
   contrast, keyboard operation, reduced-motion support.
+- **Visual direction (M4.5+, ADR 0010):** editorial reading room — parchment
+  paper, forest green, antique gold rules, serif display type, flat surfaces
+  and a single 4px corner token. The catalogue stays a flat numbered list with
+  cover print shadows and tracked metadata; the kiosk wheel is a dark forest
+  spotlight stage with cream poster cards and a gold-rimmed center. Include a
+  skip link and `aria-current` for the active header destination; keep header
+  static on phones.
 - **Corner radius:** one tight `--radius` token (4px, keep within 2–6px) for
   every rounded edge (buttons, inputs, panels, covers, list container); flat
   shadows keep the UI sharp rather than bubbly. Prefer flush or square nested
@@ -106,9 +113,9 @@ and AI contributors. It preserves the plain, practical voice of the original
   and reports row errors/warnings instead of silently guessing.
 - **Kiosk wheel:** keep the center selected and neighbors visible with depth;
   drag/arrows rotate, side covers spin to center, center/Enter/Open opens the
-  book; covers sit poster-wide (4/5) on a flat stage, no WebGL dependency,
-  reduced-motion snaps instantly, list view remains the dense/accessible
-  alternative.
+  book; covers sit poster-wide (4/5) on a dark forest spotlight stage with
+  cream cards and a gold-rimmed center, no WebGL dependency, reduced-motion
+  snaps instantly, list view remains the dense/accessible alternative.
 - **Edition prefill:** title/author search returns candidate editions; show
   them as flat rows with cover, year, publisher, ISBN, and provider, and only
   prefill the form when the owner chooses one. Never save automatically from a
@@ -118,8 +125,8 @@ and AI contributors. It preserves the plain, practical voice of the original
   a two-step confirmation for profile deletion and never expose delete for the
   default profile. Profiles are local names with no passwords, so copy must not
   imply account security; keep the catalogue shared and reading state scoped
-  to the active profile. See ADR 0009 and the planned M4.5 UI overhaul for
-  making the overall interface look polished once the skeleton is complete.
+  to the active profile. See ADR 0009 and the M4.5 editorial visual system in
+  ADR 0010.
 - **Routed pages:** library list is `/`; add/detail/edit are separate URL
   pages (`/books/new`, `/books/:id`, `/books/:id/edit`) built with `AppLink`
   and the small History router; keep list view as the home page.
