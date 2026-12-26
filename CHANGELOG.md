@@ -10,6 +10,12 @@ versioned releases.
 
 ### Added
 
+- Goodreads CSV export (M5.5): `GET /api/export/goodreads?profile_id=`
+  downloads the active profile’s books, ratings, reviews, private notes,
+  dates, shelves, read count, and owned copies as UTF-8 Goodreads Export
+  Library CSV (23 standard columns, BOM for spreadsheets); Import page gets a
+  **Download Goodreads CSV** link and notes that On hold/Dropped export as
+  `to-read`; round-trip covered through the Goodreads importer.
 - Backup/restore (M5.4): `GET /api/backup` ZIP with consistent SQLite online
   snapshot, `manifest.json` (`bookshelf-backup/1`, revision/counts/covers), and
   referenced local cover files; ProfilesPage **Download backup (ZIP)** link;

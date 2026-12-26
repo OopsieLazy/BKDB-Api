@@ -210,6 +210,29 @@ export function ImportPage({ dewey, deweyLoading, profileId }: ImportPageProps) 
           </section>
         )}
       </div>
+
+      <div className="panel-card">
+        <p className="eyebrow">Goodreads</p>
+        <h2>Export Goodreads CSV</h2>
+        <p className="panel-intro">
+          Download the active profile’s books, ratings, reviews, dates, and shelves as a
+          Goodreads-compatible CSV. Import it into Goodreads or keep it with your backups.
+        </p>
+
+        <div className="download-action">
+          <a
+            href={`/api/export/goodreads?profile_id=${profileId}`}
+            className="button button--secondary"
+            download
+          >
+            Download Goodreads CSV
+          </a>
+          <p className="field-hint">
+            Goodreads has only three exclusive shelves, so On hold and Dropped export as
+            to-read. Use the ZIP backup for a lossless copy of every status.
+          </p>
+        </div>
+      </div>
     </div>
   )
 }

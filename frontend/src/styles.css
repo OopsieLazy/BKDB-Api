@@ -624,6 +624,10 @@ input[type='file']::file-selector-button:hover {
   margin: 0.15rem 0 0.5rem;
 }
 
+.panel-card + .panel-card {
+  margin-top: 1rem;
+}
+
 .panel-card h2 {
   padding-top: 0.1rem;
 }
@@ -1791,7 +1795,7 @@ input[type='file']::file-selector-button:hover {
 
 /* --- Local profiles --------------------------------------------------------- */
 
-.profile-backup {
+.download-action {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -1799,7 +1803,7 @@ input[type='file']::file-selector-button:hover {
   margin-top: 0.9rem;
 }
 
-.profile-backup .field-hint {
+.download-action .field-hint {
   flex: 1 1 16rem;
 }
 

@@ -442,8 +442,18 @@ all durable library data and core exports/backups exist and are tested.
   frontend tests**; build `index-CHqZhXE6.js` 280.12 kB (83.57 kB gzip) /
   `index-BodwsYLE.css` 29.82 kB (6.80 kB gzip). AGENTS/docs audit + local
   skills updated; deepseek.md amendments proposed (not edited without owner).
+- [x] **M5.5 Goodreads CSV export (done 2026-12-25):**
+  `GET /api/export/goodreads?profile_id=` returns the active profile’s books
+  as UTF-8 Goodreads Export Library CSV (23 standard columns, BOM; ratings 0
+  when unrated, `YYYY/MM/DD` dates, sorted shelves/positions, review/notes,
+  read count, owned copies); five Bookshelf statuses map to Goodreads’
+  `to-read`/`currently-reading`/`read` (On hold/Dropped → `to-read`, ZIP backup
+  stays lossless); Import page adds **Download Goodreads CSV** link + hint;
+  **92 backend tests / 63 frontend tests**; build `index-xqQk0CBq.js` 280.87
+  kB (83.74 kB gzip) / `index-B3Gkwbdg.css` 29.86 kB (6.81 kB gzip); includes
+  profile scoping and round-trip through `/api/import/goodreads`.
 - [ ] Optional Dewey section seed support/multiple copies; tag cleanup/rename;
-  Goodreads CSV export follow-up; scheduled/off-machine backup runbook (M7).
+  scheduled/off-machine backup runbook (M7).
 - [ ] Keep active docs/tests/build evidence updated per increment; no release
   tagging in M5.
 
@@ -494,6 +504,7 @@ skeleton, not this rebuild.
 | 2026-12-24 | Roadmap restructured before skeleton close: M5 = library organization/data completeness (In progress), M6 = full UI rebuild/UX polish (owner-directed expected longest phase), M7 = release hardening/hosting/ops; release moved after M6. | Owner prompt |
 | 2026-12-24 | Owner approvals/housekeeping: delete stale merged remote branches + auto-delete head branches (enabled; 12 branches removed); LAN hosting target is always-on station PC (auth ADR required before LAN exposure); docs numbering sweep (old M5 refs map to M6/M7; covers/location/tags remain M5). | Owner prompt ("1. yes 2. yes 3. can lan host on station pc always on 4. update") |
 | 2026-12-25 | M5.4 backup archive (`GET /api/backup` DB snapshot + manifest + referenced local covers) and offline `scripts/restore_backup.py` (validated/path-safe/force safety copies); AGENTS.md operational notes + tracked docs drift fixes + local skills refresh; deepseek.md amendments proposed, not edited. | Owner prompt ("Review agents.md and documentation ... tweaks as needed") |
+| 2026-12-25 | PR #21 (M5.4) verified/merged; M5.5 Goodreads CSV export implemented (profile-scoped CSV endpoint + Import page download link); owner future scraper/local-import idea noted for clarifying questions, not implemented. | Owner prompt ("Rest is good, continue") |
 
 > **Milestone numbering note (2026-12-24):** earlier dated ADRs/reviews that
 > refer to "M5" for browser/axe/a11y passes, hosting, or release now map to

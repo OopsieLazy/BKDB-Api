@@ -847,6 +847,10 @@ describe('Bookshelf App with routed pages', () => {
     expect(
       screen.getByRole('heading', { name: 'Import Goodreads library' }),
     ).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Download Goodreads CSV' })).toHaveAttribute(
+      'href',
+      '/api/export/goodreads?profile_id=1',
+    )
 
     const file = new File(['Title,Author\nScythe,Neal Shusterman\n'], 'goodreads.csv', {
       type: 'text/csv',
