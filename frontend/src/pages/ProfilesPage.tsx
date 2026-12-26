@@ -115,7 +115,7 @@ export function ProfilesPage({
           reviews, dates, shelves, and notes.
         </p>
 
-        <div className="profile-backup">
+        <div className="download-action">
           <a href="/api/backup" className="button button--secondary" download>
             Download backup (ZIP)
           </a>
