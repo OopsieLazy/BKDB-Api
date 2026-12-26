@@ -64,7 +64,7 @@ single-user library.
 | Stack | React 19, Vite 8, strict TypeScript, plain CSS custom-property tokens |
 | Tests | Vitest + Testing Library + jsdom (8 files, 63 tests; Node 22.22.2+) |
 | Lint | oxlint (clean, zero warnings) |
-| Build (M5.3) | 83.46 KB gzip JS (`index-BKyle6xk.js`), 6.78 KB gzip CSS (`index-Bsqu8ccd.css`), 0.38 KB gzip HTML |
+| Build (M5.4) | 83.57 KB gzip JS (`index-CHqZhXE6.js`), 6.80 KB gzip CSS (`index-BodwsYLE.css`), 0.38 KB gzip HTML |
 | Dev transport | `npm run dev` at `localhost:5173`; `vite.config.ts` proxies `/api` → `http://127.0.0.1:8000` |
 
 Responsibilities and files:
@@ -122,16 +122,16 @@ React form (BookForm) → api.ts POST /api/books (JSON body)
 | Layer | File(s) | Responsibility |
 | --- | --- | --- |
 | Entry point | `app/main.py` | FastAPI app, lifespan startup (create tables + seed), CORS, router registration, `/health` |
-| Settings | `app/config.py` | `DATABASE_URL`, `CORS_ORIGINS` from env/`.env` via pydantic-settings |
+| Settings | `app/config.py` | `DATABASE_URL`, `CORS_ORIGINS`, `COVERS_DIR` from env/`.env` via pydantic-settings |
 | Migrations | `alembic.ini`, `migrations/env.py`, `migrations/versions/0001_baseline.py`, `0002_isbn_covers.py`, `app/migrations.py` | Alembic revisions (forward-only); startup upgrade; stamps pre-Alembic M1 databases then upgrades preserving rows |
 | Database plumbing | `app/database.py` | Engine, session factory, `get_db()` yield dependency, SQLite `PRAGMA foreign_keys = ON` connect hook, `Base` |
 | ISBN helpers | `app/isbn.py` | Strip/normalize ISBN-10/13, validate checksums, convert forms (979 → no ISBN-10) |
 | ISBN lookup | `app/isbn_lookup.py` | Open Library (`/isbn/{isbn}.json` + author + cover ID) → Google Books fallback; fixed URLs, 8 s timeout, User-Agent, careful parsing, only same-provider HTTPS redirects (Open Library redirects ISBNs to `/books/OL…M.json`) |
 | Title/author lookup | `app/title_lookup.py` | Reverse search by title/author: Open Library `/search.json` → Google Books volumes fallback; shared fixed-URL JSON client; normalized ISBN-13/10 preference, https cover upgrade, date/page caps, max 5 deduped `BookLookupCandidate`s |
-| Tables | `app/models.py` | `DeweyClass`, `DeweyDivision`, `DeweySection`, `Author`, `Book`, `BookImage`, `Profile` (local, no password), `Shelf`, `ReadingEntry`, `reading_entry_shelves`, `IsbnLookupCache` |
+| Tables | `app/models.py` | `DeweyClass`, `DeweyDivision`, `DeweySection`, `Author`, `Book`, `BookImage`, `Tag`, `book_tags`, `Profile` (local, no password), `Shelf`, `ReadingEntry`, `reading_entry_shelves`, `IsbnLookupCache` |
 | Schemas | `app/schemas.py` | Input/output validation and JSON shapes (`BookCreate`, `BookUpdate`, `BookRead`, `AuthorRead`, `DeweyClassRead`, `DivisionRead`) |
 | Database operations | `app/crud.py` | Pure DB logic, no HTTP: authors, Dewey tree, local profiles CRUD + backfill/delete scope, books, reading/shelves; joined queries avoid N+1; escaped search/filter/pagination; cascade delete images |
-| Routers | `app/routers/books.py`, `authors.py`, `dewey.py`, `isbn.py`, `lookup.py`, `profiles.py`, `reading.py`, `imports.py` | HTTP endpoints, shared `get_book_or_404` and `ProfileId` dependencies, status codes, error mapping; ISBN cache; reverse title/author lookup; local profile CRUD; PATCH reading; Goodreads multipart preview/import |
+| Routers | `app/routers/books.py`, `authors.py`, `dewey.py`, `isbn.py`, `lookup.py`, `profiles.py`, `tags.py`, `covers.py`, `backup.py`, `reading.py`, `imports.py` | HTTP endpoints, shared `get_book_or_404`/`ProfileId` deps, status codes/error mapping; ISBN cache; reverse lookup; profiles; tags; cover upload/serve; backup ZIP; PATCH reading; Goodreads import |
 | Reading/import | `app/goodreads_import.py` | CSV parser/validator, per-row errors/warnings, idempotent book matching (Goodreads ID → ISBN → title+author), fill-missing metadata, shelves/status/rating/dates mapping |
 | Seed | `app/seed.py` | Idempotent DDC 23 class/division labels (200s corrected) |
 | Legacy import | `scripts/migrate_legacy_db.py` | One-time copy from old `book_store`/`author_information`/`ddc_*` schema into new tables; original file read-only |
@@ -231,7 +231,7 @@ reading_entries
   id            INTEGER PK AUTOINCREMENT
   profile_id    INTEGER FK profiles.id NOT NULL (indexed)
   book_id       INTEGER FK books.id ON DELETE CASCADE NOT NULL (indexed)
-  status        TEXT NOT NULL DEFAULT 'want_to_read' CHECK want_to_read|reading|read
+  status        TEXT NOT NULL DEFAULT 'want_to_read' CHECK want_to_read|reading|read|on_hold|dropped
   rating        INTEGER NULL CHECK 1..5
   review        TEXT NULL
   private_notes TEXT NULL
@@ -273,7 +273,10 @@ import.
   `collection` + `call_number` describe local shelving (e.g. YA Fiction / YA
   SHU). Blank strings normalize to NULL; PATCH nulls clear fields.
 - **Publication dates from providers may be approximate** (year-only → Jan 1);
-  cover URLs are hotlinked provider HTTPS URLs until M5 local caching/uploads.
+  cover URLs are provider HTTPS hotlinks or validated local `/api/covers/...`
+  upload paths; local cover files live under `COVERS_DIR` (git-ignored) and
+  are included in backup ZIPs. Home location and shared tags are catalogue
+  metadata across profiles; reading entries/shelves remain per profile.
 
 ## 5. Folder map
 
@@ -382,6 +385,7 @@ Local-only and git-ignored: `deepseek.md`, `AGENTS.md`, `opencode.jsonc`,
 | GET | `/health` | Liveness | 200 `{"status":"ok"}` |
 | GET | `/api/books?search=&author_id=&division_id=&collection=&reading_status=&tag=&profile_id=&skip=&limit=` | List/search books; `tag` filters shared tag case-insensitively; `reading_status` accepts want_to_read/reading/read/on_hold/dropped for selected profile | 200 / 404 / 422 |
 | GET | `/api/tags` | Shared library tags attached to at least one book (alphabetical) | 200 |
+| GET | `/api/backup` | Download full local backup ZIP: consistent SQLite snapshot + manifest + referenced local cover files | 200 / 404 / 500 |
 | POST | `/api/books` | Create book (JSON body) | 201 `BookRead` |
 | GET | `/api/books/{book_id}` | One book | 200 / 404 |
 | PATCH | `/api/books/{book_id}` | Partial update | 200 / 404 / 422 |
@@ -455,7 +459,8 @@ Local-only and git-ignored: `deepseek.md`, `AGENTS.md`, `opencode.jsonc`,
   upgrade + `alembic check`, `pytest` (fresh temp DB per test; FK, validation,
   CORS, seed-once, ISBN/provider/cache, shelving/call numbers, reading/shelves/
   statuses/import, reverse title/author lookup, local profiles/isolation/delete
-  scope, migration tests; **84 tests**).
+  fresh temp DB + temp covers dir per test; **87 tests**) with `ruff check .`
+  and `ruff format --check .`.
 - **Frontend gate (Node 22.22.2+):** `npm run lint`, `npm run typecheck`,
   `npm run test` (Vitest/RTL; **63 tests**), `npm run build`.
 - **Live dev smoke:** backend on `127.0.0.1:8000` + `npm run dev`; confirm

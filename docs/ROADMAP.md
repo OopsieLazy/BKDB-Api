@@ -433,8 +433,17 @@ all durable library data and core exports/backups exist and are tested.
   update/errors; **84 backend tests / 63 frontend tests**; build
   `index-BKyle6xk.js` 279.80 kB (83.46 kB gzip) / `index-Bsqu8ccd.css` 29.69 kB
   (6.78 kB gzip); live temp API smoke upload/serve/delete/404.
-- [ ] Backup/restore and export (must include local cover files); optional
-  Dewey section seed/multiple copies; tag cleanup/rename follow-ups.
+- [x] **M5.4 Backup/restore/export (done 2026-12-25, ADR 0017):**
+  `GET /api/backup` ZIP (consistent sqlite3 online snapshot + `manifest.json`
+  format `bookshelf-backup/1` + referenced local covers only); ProfilesPage
+  **Download backup (ZIP)** link/privacy note; offline `scripts/restore_backup.py`
+  archive/path/size/SQLite validation, refuses overwrite without `--force`,
+  keeps pre-restore DB/covers copies, JSON report; **87 backend tests / 63
+  frontend tests**; build `index-CHqZhXE6.js` 280.12 kB (83.57 kB gzip) /
+  `index-BodwsYLE.css` 29.82 kB (6.80 kB gzip). AGENTS/docs audit + local
+  skills updated; deepseek.md amendments proposed (not edited without owner).
+- [ ] Optional Dewey section seed support/multiple copies; tag cleanup/rename;
+  Goodreads CSV export follow-up; scheduled/off-machine backup runbook (M7).
 - [ ] Keep active docs/tests/build evidence updated per increment; no release
   tagging in M5.
 
@@ -484,6 +493,7 @@ skeleton, not this rebuild.
 | 2026-12-24 | M4.7 True list view added from owner prompt ("true list, with no covers, just pure slim height boxes with text"): third view toggle with text-only slim status rows, no covers (ADR 0013). | Owner prompt |
 | 2026-12-24 | Roadmap restructured before skeleton close: M5 = library organization/data completeness (In progress), M6 = full UI rebuild/UX polish (owner-directed expected longest phase), M7 = release hardening/hosting/ops; release moved after M6. | Owner prompt |
 | 2026-12-24 | Owner approvals/housekeeping: delete stale merged remote branches + auto-delete head branches (enabled; 12 branches removed); LAN hosting target is always-on station PC (auth ADR required before LAN exposure); docs numbering sweep (old M5 refs map to M6/M7; covers/location/tags remain M5). | Owner prompt ("1. yes 2. yes 3. can lan host on station pc always on 4. update") |
+| 2026-12-25 | M5.4 backup archive (`GET /api/backup` DB snapshot + manifest + referenced local covers) and offline `scripts/restore_backup.py` (validated/path-safe/force safety copies); AGENTS.md operational notes + tracked docs drift fixes + local skills refresh; deepseek.md amendments proposed, not edited. | Owner prompt ("Review agents.md and documentation ... tweaks as needed") |
 
 > **Milestone numbering note (2026-12-24):** earlier dated ADRs/reviews that
 > refer to "M5" for browser/axe/a11y passes, hosting, or release now map to

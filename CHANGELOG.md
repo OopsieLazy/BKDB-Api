@@ -10,6 +10,12 @@ versioned releases.
 
 ### Added
 
+- Backup/restore (M5.4): `GET /api/backup` ZIP with consistent SQLite online
+  snapshot, `manifest.json` (`bookshelf-backup/1`, revision/counts/covers), and
+  referenced local cover files; ProfilesPage **Download backup (ZIP)** link;
+  `scripts/restore_backup.py` offline validated restore with path/size/SQLite
+  checks, overwrite refusal unless `--force`, pre-restore safety copies, JSON
+  report. ADR 0017.
 - Local cover uploads (M5.3): configurable `COVERS_DIR` (default `data/covers`,
   git-ignored); `POST /api/books/{id}/cover` validates PNG/JPEG/WebP by magic
   bytes + 2 MB cap, stores generated filenames, sets `/api/covers/...` URL and
