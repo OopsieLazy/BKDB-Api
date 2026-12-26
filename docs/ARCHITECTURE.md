@@ -64,7 +64,7 @@ single-user library.
 | Stack | React 19, Vite 8, strict TypeScript, plain CSS custom-property tokens |
 | Tests | Vitest + Testing Library + jsdom (8 files, 63 tests; Node 22.22.2+) |
 | Lint | oxlint (clean, zero warnings) |
-| Build (M5.4) | 83.57 KB gzip JS (`index-CHqZhXE6.js`), 6.80 KB gzip CSS (`index-BodwsYLE.css`), 0.38 KB gzip HTML |
+| Build (M5.5) | 83.74 KB gzip JS (`index-xqQk0CBq.js`), 6.81 KB gzip CSS (`index-B3Gkwbdg.css`), 0.38 KB gzip HTML |
 | Dev transport | `npm run dev` at `localhost:5173`; `vite.config.ts` proxies `/api` → `http://127.0.0.1:8000` |
 
 Responsibilities and files:
@@ -81,7 +81,7 @@ Responsibilities and files:
 | `src/router.ts` | Typed `parseRoute` for `/`, `/books/new`, `/books/:id`, `/books/:id/edit`, not-found; navigation context (History API `pushState`/`popstate`) |
 | `src/components/AppLink.tsx` | Real anchor links using in-app navigation on plain clicks; modifier/right-click/new-tab stay native |
 | `src/hooks/useBook.ts` | Cache-first book detail loader; deep links fetch `GET /api/books/{id}` with abort + retry |
-| `src/pages/` | `LibraryPage` (List | True list | Wheel toggle; compact List status dropdown remembered per profile; quick per-row status select on main dashboard; List cover rows, True list text-only slim boxes without covers, or wheel; search/author/Dewey/collection filters), `NewBookPage`, `BookPage`, `BookEditPage`, `ReadingPage`, `ImportPage`, `ProfilesPage` (local profile create/switch/rename/delete), `NotFoundPage` |
+| `src/pages/` | `LibraryPage` (List | True list | Wheel toggle; compact List status dropdown remembered per profile; quick per-row status select on main dashboard; List cover rows, True list text-only slim boxes without covers, or wheel; search/author/Dewey/collection filters), `NewBookPage`, `BookPage`, `BookEditPage`, `ReadingPage`, `ImportPage` (Goodreads preview/import + Download Goodreads CSV link), `ProfilesPage` (local profile create/switch/rename/delete + Download backup ZIP link), `NotFoundPage` |
 | `src/App.tsx` | Route state/popstate, metadata/profile loading, active local profile in `localStorage`, session `Map` book cache (cleared on profile switch; seeded on open/create/update, forgotten on delete), notice, skip link + full-width sticky header with profile switcher/`aria-current` links |
 | `src/components/BookForm.tsx` | Shared Add/Edit form: ISBN lookup/prefill/cover preview; title/author edition finder (`Find editions…`, candidate rows, choose edition prefills cover/ISBN); required title/author/division; optional strict Dewey number, Collection select, Shelf call number + Suggest call code, date/pages/publisher/synopsis; mirrored DDC/division and shelf-code validation; inline errors, server error alert, disabled saving state |
 | `src/components/BookDetail.tsx` | Detail view with cover hero/fallback, editorial title/author, rule-bounded metadata ledger, tinted reading band/shelves/review + Update reading link, serif synopsis, Edit link, two-step confirmed Delete, delete error display |
@@ -131,8 +131,8 @@ React form (BookForm) → api.ts POST /api/books (JSON body)
 | Tables | `app/models.py` | `DeweyClass`, `DeweyDivision`, `DeweySection`, `Author`, `Book`, `BookImage`, `Tag`, `book_tags`, `Profile` (local, no password), `Shelf`, `ReadingEntry`, `reading_entry_shelves`, `IsbnLookupCache` |
 | Schemas | `app/schemas.py` | Input/output validation and JSON shapes (`BookCreate`, `BookUpdate`, `BookRead`, `AuthorRead`, `DeweyClassRead`, `DivisionRead`) |
 | Database operations | `app/crud.py` | Pure DB logic, no HTTP: authors, Dewey tree, local profiles CRUD + backfill/delete scope, books, reading/shelves; joined queries avoid N+1; escaped search/filter/pagination; cascade delete images |
-| Routers | `app/routers/books.py`, `authors.py`, `dewey.py`, `isbn.py`, `lookup.py`, `profiles.py`, `tags.py`, `covers.py`, `backup.py`, `reading.py`, `imports.py` | HTTP endpoints, shared `get_book_or_404`/`ProfileId` deps, status codes/error mapping; ISBN cache; reverse lookup; profiles; tags; cover upload/serve; backup ZIP; PATCH reading; Goodreads import |
-| Reading/import | `app/goodreads_import.py` | CSV parser/validator, per-row errors/warnings, idempotent book matching (Goodreads ID → ISBN → title+author), fill-missing metadata, shelves/status/rating/dates mapping |
+| Routers | `app/routers/books.py`, `authors.py`, `dewey.py`, `isbn.py`, `lookup.py`, `profiles.py`, `tags.py`, `covers.py`, `backup.py`, `reading.py`, `imports.py`, `exports.py` | HTTP endpoints, shared `get_book_or_404`/`ProfileId` deps, status codes/error mapping; ISBN cache; reverse lookup; profiles; tags; cover upload/serve; backup ZIP; PATCH reading; Goodreads import and CSV export |
+| Reading/import/export | `app/goodreads_import.py`, `app/goodreads_export.py` | CSV parser/validator, per-row errors/warnings, idempotent book matching (Goodreads ID → ISBN → title+author), fill-missing metadata, shelves/status/rating/dates mapping; profile CSV export with 23 standard Goodreads columns (On hold/Dropped map to `to-read`) |
 | Seed | `app/seed.py` | Idempotent DDC 23 class/division labels (200s corrected) |
 | Legacy import | `scripts/migrate_legacy_db.py` | One-time copy from old `book_store`/`author_information`/`ddc_*` schema into new tables; original file read-only |
 
@@ -303,7 +303,8 @@ import.
 │       ├── lookup.py    /api/lookup
 │       ├── profiles.py  /api/profiles (+ ProfileId dependency)
 │       ├── reading.py   /api/books/{id}/reading
-│       └── imports.py   /api/import/goodreads
+│       ├── imports.py   /api/import/goodreads
+│       └── exports.py   /api/export/goodreads
 ├── alembic.ini
 ├── migrations/
 │   ├── env.py
@@ -359,6 +360,7 @@ import.
 │   ├── test_shelving.py
 │   ├── test_reading.py
 │   ├── test_goodreads_import.py
+│   ├── test_goodreads_export.py
 │   ├── test_title_lookup.py
 │   └── test_profiles.py
 ├── docs/                architecture, roadmap, style, development, ADRs, reviews
@@ -376,9 +378,9 @@ import.
 Local-only and git-ignored: `deepseek.md`, `AGENTS.md`, `opencode.jsonc`,
 `.opencode/`, `docs/HANDOFF.md`, `docs/skills.md`, `Bookshelf API explained.html`,
 `Research Papers/`, `venv/`, `frontend/node_modules/`, `frontend/dist/`,
-`*.db`, `.env`.
+`data/`, `*.db`, `.env`.
 
-## 6. API surface (M1–M4)
+## 6. API surface (M1–M5)
 
 | Method | Path | Behavior | Success |
 | --- | --- | --- | --- |
@@ -397,6 +399,7 @@ Local-only and git-ignored: `deepseek.md`, `AGENTS.md`, `opencode.jsonc`,
 | GET | `/api/lookup?title=&author=` | Reverse lookup: up to 5 matching editions with ISBNs/covers from Open Library search → Google Books fallback; metadata only (not saved) | 200 / 422 / 502 |
 | PATCH | `/api/books/{book_id}/reading` | Partial reading entry update for `profile_id` (default 1; status `want_to_read`/`reading`/`read`/`on_hold`/`dropped`, rating, review, notes, dates, pages, copies, read count, shelves); returns updated BookRead | 200 / 404 / 422 |
 | POST | `/api/import/goodreads` | Multipart Goodreads CSV preview (`dry_run=true` default) or confirmed import (`dry_run=false`) for `profile_id`; optional `division_id`, `collection` | 200 / 404 / 413 / 422 |
+| GET | `/api/export/goodreads?profile_id=` | Download the selected profile’s reading data as Goodreads-compatible CSV (23 columns; On hold/Dropped map to `to-read`) | 200 / 404 |
 | GET | `/api/covers/{filename}` | Serve validated locally uploaded cover (safe generated filename, immutable cache) | 200 / 404 |
 | POST | `/api/books/{book_id}/cover` | Upload PNG/JPEG/WebP cover (multipart, max 2 MB), replace local file, return BookRead for profile | 200 / 404 / 413 / 422 |
 | DELETE | `/api/books/{book_id}/cover` | Clear cover URL and delete local cover file if local | 200 / 404 |
@@ -456,11 +459,11 @@ Local-only and git-ignored: `deepseek.md`, `AGENTS.md`, `opencode.jsonc`,
 ## 9. Verification and change discipline
 
 - **Backend gate:** `ruff check .`, `ruff format --check .`, Alembic
-  upgrade + `alembic check`, `pytest` (fresh temp DB per test; FK, validation,
-  CORS, seed-once, ISBN/provider/cache, shelving/call numbers, reading/shelves/
-  statuses/import, reverse title/author lookup, local profiles/isolation/delete
-  fresh temp DB + temp covers dir per test; **87 tests**) with `ruff check .`
-  and `ruff format --check .`.
+  upgrade + `alembic check`, `pytest` (ISBN/provider/cache, shelving/call
+  numbers, reading/shelves/statuses/import/export round-trip, reverse
+  title/author lookup, local profiles/isolation/delete, covers, tags, backup/
+  restore; fresh temp DB + temp covers dir per test; **92 tests**) with
+  `ruff check .` and `ruff format --check .`.
 - **Frontend gate (Node 22.22.2+):** `npm run lint`, `npm run typecheck`,
   `npm run test` (Vitest/RTL; **63 tests**), `npm run build`.
 - **Live dev smoke:** backend on `127.0.0.1:8000` + `npm run dev`; confirm

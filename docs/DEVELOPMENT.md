@@ -47,7 +47,7 @@ Copy `.env.example` to `.env` only if you want to change backend defaults
 | `alembic history` | Show migration revisions (`0001_baseline`, `0002_isbn_covers`, ...) |
 | `ruff check .` | Lint Python |
 | `ruff format --check .` | Verify formatting (use `ruff format .` to apply) |
-| `pytest` | Run all backend tests (87 tests; fresh temp DB + covers dir per test) |
+| `pytest` | Run all backend tests (92 tests; fresh temp DB + covers dir per test) |
 | `python scripts/migrate_legacy_db.py old.db --output bookshelf.db` | One-time import from the original single-file DB schema |
 
 Open <http://127.0.0.1:8000/docs> for Swagger UI or `/redoc` for ReDoc.
@@ -156,7 +156,7 @@ browser/axe pass remain follow-ups before release.
 - `/books/:id` - book detail (deep links fetch `GET /api/books/{id}`)
 - `/books/:id/edit` - edit form
 - `/books/:id/reading` - reading tracker editor (status, rating, dates, shelves, review)
-- `/import` - Goodreads CSV preview + import (writes reading data to the active profile)
+- `/import` - Goodreads CSV preview + import and **Download Goodreads CSV** export (active profile)
 - `/profiles` - local profiles: create/switch/rename/delete (default protected)
 - anything else — not-found page with a link home
 
@@ -262,10 +262,12 @@ blank), 502 only when both providers fail. See
 
 ## 5.3 Reading tracker & Goodreads import notes
 
-- `PATCH /api/books/{id}/reading` updates the default profile's reading entry
-  (status `want_to_read|reading|read`, rating 1–5, review/private notes, dates,
-  pages, copies, read count, custom shelves) and returns the updated BookRead.
-- `GET /api/books?reading_status=read|reading|want_to_read` filters the library.
+- `PATCH /api/books/{id}/reading` updates the selected profile's reading entry
+  (status `want_to_read|reading|read|on_hold|dropped`, rating 1–5,
+  review/private notes, dates, pages, copies, read count, custom shelves) and
+  returns the updated BookRead.
+- `GET /api/books?reading_status=want_to_read|reading|read|on_hold|dropped`
+  filters the library by the active profile's reading entry.
 ### Goodreads import & local profiles
 
 - Goodreads export: My Books → Import and Export → Export Library. Upload the CSV
@@ -273,6 +275,13 @@ blank), 502 only when both providers fail. See
   default (`dry_run=true`), and confirmation sends `dry_run=false`. Files are
   capped at 5 MB; new books use the selected default Dewey division/collection.
   Re-import matches Goodreads ID → ISBN → title+author and never duplicates.
+- Download a Goodreads-compatible CSV of the active profile from the `/import`
+  page (or `GET /api/export/goodreads?profile_id=2`) with 23 standard columns:
+  ratings (0 when unrated), `YYYY/MM/DD` dates, shelves/positions, review,
+  private notes, read count, owned copies. Goodreads has only three exclusive
+  shelves, so On hold/Dropped export as `to-read`; the ZIP backup remains the
+  lossless copy of all five statuses. Exporting and re-importing into another
+  profile round-trips read/rating/review/notes/dates/shelves.
 - Imports write status/rating/review/dates/shelves to the active profile
   (`profile_id` query parameter); new books still get a default `want_to_read`
   entry for every profile so profile switching shows the full checklist.

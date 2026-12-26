@@ -15,7 +15,8 @@ Goodreads replacement.
 - **ISBN metadata & covers** — look up Open Library / Google Books by ISBN to
   prefill title, author, date, publisher, pages, synopsis, and cover (M2.5), or
   search by title + author to pick matching editions with ISBNs/covers (M3.6).
-- **Goodreads companion** — import your Goodreads library export CSV (M3).
+- **Goodreads companion** — import your Goodreads library export CSV and
+  download a Goodreads-compatible CSV of the active profile (M3/M5.5).
 - **Multiple local profiles** — shared book catalogue with per-profile
   reading status, ratings, reviews, shelves, and notes (M4); local names with
   no passwords for private localhost use.
@@ -73,8 +74,8 @@ Goodreads replacement.
   57 frontend tests). ADR 0013.
 - **M5 Library organization & data completeness** — **In progress** (M5.1 home
   location, M5.2 shared tags, M5.3 local cover uploads, M5.4 backup/restore
-  archive done; remaining: optional Dewey sections/multiple copies, tag
-  cleanup, Goodreads CSV export follow-up).
+  archive, M5.5 Goodreads CSV export done; remaining: optional Dewey
+  sections/multiple copies, tag cleanup).
 - **M6 UI rebuild & UX polish** — approved next major phase after skeleton
   data is complete; expected longest phase (full frontend rebuild/design system,
   every screen/flow, responsive/a11y, real-browser E2E/visual/axe checks).
