@@ -21,6 +21,7 @@ from app.routers import (
     books,
     covers,
     dewey,
+    exports,
     imports,
     isbn,
     lookup,
@@ -71,6 +72,7 @@ app.include_router(isbn.router, prefix="/api")
 app.include_router(lookup.router, prefix="/api")
 app.include_router(reading.router, prefix="/api")
 app.include_router(imports.router, prefix="/api")
+app.include_router(exports.router, prefix="/api")
 
 
 @app.get("/health", tags=["meta"])

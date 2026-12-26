@@ -233,6 +233,11 @@ def list_books(
     return db.scalars(stmt).all()
 
 
+def list_all_books(db: Session) -> Sequence[Book]:
+    """Return every book in title order for exports (no pagination)."""
+    return db.scalars(_book_query().order_by(Book.title, Book.id)).all()
+
+
 def resolve_tags(db: Session, names: Sequence[str]) -> list[Tag]:
     """Reuse tags case-insensitively or create them; preserve first spelling."""
     resolved: list[Tag] = []
